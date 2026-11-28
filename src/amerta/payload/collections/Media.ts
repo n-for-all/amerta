@@ -4,7 +4,8 @@
  * @description This module defines the collections related to the media functionality in Amerta, including media details, file uploads, and related handlers.
  */
 
-import type { CollectionAfterChangeHook, CollectionBeforeOperationHook, CollectionConfig } from "payload";
+import type { CollectionAfterChangeHook, CollectionBeforeOperationHook, CollectionConfig, Plugin } from "payload";
+import { s3Storage } from "@payloadcms/storage-s3";
 import fs from "fs";
 import path from "path";
 import sharp from "sharp";
@@ -23,6 +24,31 @@ export const uploadDir = (folder: string) => {
   const cwd = process.cwd();
   const root = cwd.endsWith(path.join(".next", "standalone")) ? path.resolve(cwd, "../..") : cwd;
   return path.join(root, "public", folder);
+};
+
+/**
+ * Where uploaded files are kept. By default they stay on this server, in public/media and public/products.
+ * When S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are set, they go to that bucket instead:
+ * Amazon S3, or any S3-compatible storage such as Cloudflare R2 (S3_ENDPOINT = the provider's address,
+ * S3_REGION = "auto" for R2). Links to the files do not change (/api/media/file/...): the shop fetches
+ * them from the bucket, which can stay private. Existing files are not moved by switching this on.
+ */
+export const usesCloudStorage = (): boolean => !!(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+
+export const storagePlugins = (): Plugin[] => {
+  if (!usesCloudStorage()) return [];
+  return [
+    s3Storage({
+      bucket: process.env.S3_BUCKET as string,
+      // Same folders inside the bucket as on disk
+      collections: { media: { prefix: "media" }, "product-media": { prefix: "products" } },
+      config: {
+        credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID as string, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY as string },
+        region: process.env.S3_REGION || "auto",
+        ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT, forcePathStyle: true } : {}),
+      },
+    }),
+  ];
 };
 
 /**
@@ -60,8 +86,9 @@ export const compressUpload: CollectionBeforeOperationHook = async ({ args, oper
 };
 
 /**
- * Compresses the resized copies sharp made of a new upload (thumbnail, medium, ...), in place and in
- * their own format, then records their new weight. Only for files kept in the collection's folder on this server.
+ * Compresses the resized copies sharp made of a new upload (thumbnail, medium, ...), in their own
+ * format, then records their new weight. On this server's disk the saved files are compressed in place;
+ * with cloud storage the copies are compressed in memory, before they are sent to the bucket.
  */
 export const compressUploadSizes =
   (folder: string): CollectionAfterChangeHook =>
@@ -69,15 +96,26 @@ export const compressUploadSizes =
     if (!req.file || !doc?.sizes) return doc;
 
     let changed = false;
-    for (const size of Object.values<any>(doc.sizes)) {
+    // The resized copies still in memory; cloud storage uploads these after this hook
+    const pending = (req as { payloadUploadSizes?: Record<string, Buffer> }).payloadUploadSizes;
+
+    for (const [name, size] of Object.entries<any>(doc.sizes)) {
       if (!size?.filename) continue;
       const filePath = path.join(uploadDir(folder), size.filename);
       try {
-        if (!fs.existsSync(filePath)) continue;
-        const compressed = await compressPicture(await fs.promises.readFile(filePath), size.mimeType);
-        if (!compressed) continue;
-        await fs.promises.writeFile(filePath, compressed);
-        size.filesize = compressed.length;
+        if (usesCloudStorage() && pending?.[name]) {
+          const compressed = await compressPicture(pending[name], size.mimeType);
+          if (!compressed) continue;
+          pending[name] = compressed;
+          size.filesize = compressed.length;
+        } else if (fs.existsSync(filePath)) {
+          const compressed = await compressPicture(await fs.promises.readFile(filePath), size.mimeType);
+          if (!compressed) continue;
+          await fs.promises.writeFile(filePath, compressed);
+          size.filesize = compressed.length;
+        } else {
+          continue;
+        }
         changed = true;
       } catch (error) {
         req.payload.logger.warn({ err: error, msg: `Could not compress "${size.filename}"; it is kept as it was.` });

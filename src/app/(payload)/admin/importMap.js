@@ -76,6 +76,7 @@ import { LoyaltySettingsView as LoyaltySettingsView_529dfbc1819d5e59f192fed1067f
 import { CatalogView as CatalogView_5388872a6de4a3e68847f44eedfc670b } from '@/amerta/apps/shopify-catalog/components/CatalogView'
 import { CatalogSettingsView as CatalogSettingsView_2fb901ea6f421c7cb5efc1af7f68c54a } from '@/amerta/apps/catalog/components/CatalogSettingsView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
+import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
 /** @type import('payload').ImportMap */
 export const importMap = {
@@ -156,5 +157,6 @@ export const importMap = {
   "@/amerta/apps/loyalty/components/LoyaltySettingsView#LoyaltySettingsView": LoyaltySettingsView_529dfbc1819d5e59f192fed1067fbd37,
   "@/amerta/apps/shopify-catalog/components/CatalogView#CatalogView": CatalogView_5388872a6de4a3e68847f44eedfc670b,
   "@/amerta/apps/catalog/components/CatalogSettingsView#CatalogSettingsView": CatalogSettingsView_2fb901ea6f421c7cb5efc1af7f68c54a,
-  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
+  "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
+  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

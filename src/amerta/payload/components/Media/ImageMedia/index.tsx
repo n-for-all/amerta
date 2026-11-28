@@ -60,7 +60,8 @@ export const ImageMedia: React.FC<{
     height = fullHeight!;
     alt = altFromResource || altFromProps || "";
     const cacheTag = resource.filesize || "";
-    src = `${url}?v=${cacheTag}`;
+    // A link from cloud storage already carries a query (?prefix=...), so the version is added with "&" there
+    src = `${url}${url?.includes("?") ? "&" : "?"}v=${cacheTag}`;
   }
 
   let imageUrl = typeof src === "string" ? src : "";

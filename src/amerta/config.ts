@@ -3,7 +3,7 @@ import { BlocksField, Config } from "payload";
 import { defaultLexical } from "@/amerta/fields/defaultLexical";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
 import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
-import { Media } from "@/amerta/collections/Media";
+import { Media, storagePlugins } from "@/amerta/collections/Media";
 import { Orders } from "@/amerta/collections/Orders";
 import { Pages } from "@/amerta/collections/Pages";
 import ProductsConfig from "@/amerta/collections/Products";
@@ -238,6 +238,8 @@ export function withAmerta(config: Config): Config {
       filterAvailableLocales: filterAvailableLocales,
     },
     plugins: [
+      // Uploaded files go to an S3-compatible bucket when one is configured; otherwise they stay on this server
+      ...storagePlugins(),
       nestedDocsPlugin({
         collections: ["categories", "collections"],
         generateURL: (docs: Array<Record<string, unknown>>) => docs.reduce((url, doc) => `${url}/${doc.slug || ""}`, "") as any,
