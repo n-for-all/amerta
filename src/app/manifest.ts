@@ -92,3 +92,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   manifest.id = settings.pwaId;
   return manifest;
 }
+
+// Read from the shop's settings on each request (the settings themselves are cached), so the shop's name and icons
+// are never frozen at compile time, and Amerta can compile without reaching the shop's database.
+export const dynamic = "force-dynamic";
