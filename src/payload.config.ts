@@ -2,7 +2,7 @@ import { mongooseAdapter } from "@payloadcms/db-mongodb";
 import { mcpPlugin } from "@payloadcms/plugin-mcp";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "path";
-import { buildConfig } from "payload";
+import { buildConfig, type Config } from "payload";
 import { fileURLToPath } from "url";
 import sharp from "sharp";
 import { z } from "zod/v3"; // the MCP plugin expects zod v3 schemas
@@ -207,8 +207,133 @@ export const replaceTextTool: MCPTool = {
   },
 };
 
+/**
+ * Keys and passwords kept in the settings (mail password, AI key, sign-in provider secrets, app keys).
+ * They are recognised by the end of the field's name, so a field added later is covered without a list to keep.
+ */
+const SECRET_FIELD = /(password|secret|secretkey|privatekey|apikey|token)$/i;
+/** What an AI tool is shown in place of a saved key. Sending it back unchanged keeps the saved key. */
+const HIDDEN = "[hidden]";
+const SECRET_IN_JSON = /"([A-Za-z0-9_]*(?:password|secret|secretkey|privatekey|apikey|token))":"(?:[^"\\]|\\.)+"/gi;
+
+type MCPAnswer = { content: Array<{ text: string; type: string }> };
+/** Every answer of the MCP tools passes here: saved keys are replaced by "[hidden]" wherever they appear. */
+const hideSecretsInAnswer = (response: MCPAnswer): MCPAnswer => ({
+  ...response,
+  content: response.content.map((part) => (typeof part.text === "string" ? { ...part, text: part.text.replace(SECRET_IN_JSON, `"$1":"${HIDDEN}"`) } : part)),
+});
+const quiet = <T extends Record<string, Record<string, unknown>>>(entries: T): T =>
+  Object.fromEntries(Object.entries(entries).map(([slug, entry]) => [slug, { ...entry, overrideResponse: hideSecretsInAnswer }])) as unknown as T;
+
+/** A copy without the fields that hold keys, for readers who are not signed in as an admin. */
+const withoutSecrets = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(withoutSecrets);
+  if (!value || typeof value !== "object" || value instanceof Date) return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([key, inner]) => !(SECRET_FIELD.test(key) && typeof inner === "string"))
+      .map(([key, inner]) => [key, withoutSecrets(inner)]),
+  );
+};
+
+/** Where "[hidden]" comes back in a save, the saved value is put in its place (rows of a list are matched by position). */
+const keepHidden = (data: unknown, saved: unknown): unknown => {
+  if (data === HIDDEN) return typeof saved === "string" ? saved : undefined;
+  if (Array.isArray(data)) return data.map((item, index) => keepHidden(item, Array.isArray(saved) ? saved[index] : undefined));
+  if (!data || typeof data !== "object" || data instanceof Date) return data;
+  return Object.fromEntries(Object.entries(data as Record<string, unknown>).map(([key, inner]) => [key, keepHidden(inner, (saved as Record<string, unknown> | undefined)?.[key])]));
+};
+
+/**
+ * The settings are public to read, because the storefront needs them, and they also hold keys. So:
+ * - over the web (REST, GraphQL) only an admin gets the keys; the shop's own server code still does;
+ * - a save that carries "[hidden]" for a key (an AI tool sending back what it read) keeps the saved key.
+ */
+const guardSecrets = (config: Config): Config => ({
+  ...config,
+  globals: (config.globals || []).map((global) => ({
+    ...global,
+    hooks: {
+      ...global.hooks,
+      afterRead: [...(global.hooks?.afterRead || []), ({ doc, req }) => (req.payloadAPI === "local" || ((req.user as any)?.roles || []).includes("admin") ? doc : withoutSecrets(doc))],
+      beforeChange: [...(global.hooks?.beforeChange || []), ({ data, originalDoc }) => keepHidden(data, originalDoc) as typeof data],
+    },
+  })),
+});
+
+/** The lists whose rows `updateRows` may change: those the other tools can already update. */
+const ROW_GLOBALS = ["ecommerce-settings", "settings", "header", "footer"] as const;
+const ROW_COLLECTIONS = ["shipping", "menu", "products", "collections", "pages", "posts", "coupons", "cart-rules", "tax-rate", "currency", "country"] as const;
+
+/**
+ * MCP tool: change rows of a list in one language without replacing the list.
+ * The built-in update tools send a list as a whole; its rows then count as new, and what the other
+ * languages had in them (a city's Arabic name, a message's English text) is lost. Here every row keeps
+ * its id, so Payload keeps the other languages, and fields that are not passed stay as they are.
+ */
+const updateRowsTool: MCPTool = {
+  name: "updateRows",
+  description:
+    "Change, add or remove rows of a list (array field) in ONE language without replacing the list, so every row keeps its text in the other languages. Use it for lists with translated text: the announcement bar at the top of the site (global `ecommerce-settings`, path `announcementBar.announcements`, field `text`), a shipping method's cities (collection `shipping`, path `specificCities`, field `city`). Read the document first to get each row's `id`. Rows with an `id` are changed (only the fields you pass), rows without one are added at the end. Call once per language.",
+  parameters: {
+    global: z.enum(ROW_GLOBALS).optional().describe("The global that holds the list (or use collection + id)"),
+    collection: z.enum(ROW_COLLECTIONS).optional().describe("The collection that holds the list (with id)"),
+    id: z.string().optional().describe("Document id, with collection"),
+    path: z.string().describe("Path of the list inside the document, with dots, e.g. announcementBar.announcements or specificCities"),
+    locale: z.string().describe("Language to write, e.g. en or ar"),
+    rows: z.array(z.record(z.string(), z.any())).optional().describe("Rows to change ({ id, ...fields }) or add ({ ...fields })"),
+    removeIds: z.array(z.string()).optional().describe("Ids of rows to remove (in every language)"),
+  } as unknown as MCPTool["parameters"],
+  handler: async (args, req) => {
+    const { global, collection, id, path: listPath, locale, rows = [], removeIds = [] } = args as { global?: (typeof ROW_GLOBALS)[number]; collection?: (typeof ROW_COLLECTIONS)[number]; id?: string; path: string; locale: string; rows?: Record<string, any>[]; removeIds?: string[] };
+    const fail = (msg: string) => ({ content: [{ type: "text" as const, text: `updateRows failed: ${msg}` }] });
+    try {
+      if (!global === !collection) return fail("pass exactly one of global or collection");
+      if (collection && !id) return fail("id is required with collection");
+      const keys = listPath.split(".").filter(Boolean);
+      if (!keys.length || keys.some((key) => !/^[A-Za-z0-9_]+$/.test(key))) return fail("path must be field names joined by dots");
+      // Same as the other custom tools: the key's "updateRows" permission (checked by the plugin) is the authorization.
+      const attempt = async (fallbackLocale: false | undefined) => {
+        const doc: any = global
+          ? await req.payload.findGlobal({ slug: global as any, locale: locale as any, fallbackLocale: fallbackLocale as any, depth: 0, req, overrideAccess: true })
+          : await req.payload.findByID({ collection: collection as any, id: id!, locale: locale as any, fallbackLocale: fallbackLocale as any, depth: 0, req, overrideAccess: true });
+        const current = keys.reduce((value: any, key) => value?.[key], doc);
+        if (!Array.isArray(current)) return { problem: `there is no list at "${listPath}"` };
+        const unknown = [...rows.filter((row) => row.id).map((row) => String(row.id)), ...removeIds].filter((rowId) => !current.some((row) => String(row.id) === rowId));
+        if (unknown.length) return { problem: `no row with id ${unknown.join(", ")}; the list has: ${current.map((row) => row.id).join(", ")}` };
+        const next = current
+          .filter((row) => !removeIds.includes(String(row.id)))
+          .map((row) => ({ ...row, ...(rows.find((change) => change.id && String(change.id) === String(row.id)) || {}) }))
+          .concat(rows.filter((row) => !row.id));
+        // Only the list is sent, inside its parents, so nothing else in the document is touched
+        const data = keys.reduceRight((value: any, key) => ({ [key]: value }), next as any);
+        const saved: any = global
+          ? await req.payload.updateGlobal({ slug: global as any, locale: locale as any, data, depth: 0, req, overrideAccess: true })
+          : await req.payload.update({ collection: collection as any, id: id!, locale: locale as any, data, depth: 0, req, overrideAccess: true });
+        return { saved };
+      };
+      // First without borrowing from the default language, so a field nobody translated stays untranslated.
+      // Where that leaves a required field empty in this language, the default language's text fills it,
+      // which is what the site shows there anyway.
+      let outcome: { problem?: string; saved?: any };
+      try {
+        outcome = await attempt(false);
+      } catch (err: any) {
+        if (!err?.data?.errors) throw err;
+        outcome = await attempt(undefined);
+      }
+      if (outcome.problem) return fail(outcome.problem);
+      const saved = outcome.saved;
+      const result = keys.reduce((value: any, key) => value?.[key], saved);
+      return { content: [{ type: "text" as const, text: JSON.stringify({ saved: true, locale, path: listPath, rows: result }).replace(SECRET_IN_JSON, `"$1":"${HIDDEN}"`) }] };
+    } catch (err: any) {
+      return fail(err?.data?.errors ? JSON.stringify(err.data.errors) : err?.message || String(err));
+    }
+  },
+};
+
 export default buildConfig(
-  withAmerta({
+  guardSecrets(withAmerta({
     telemetry: false,
     debug: process.env.NODE_ENV !== "production",
     admin: {
@@ -242,7 +367,8 @@ export default buildConfig(
     plugins: [
       mcpPlugin({
         // Delete is intentionally not exposed anywhere; payment-method and integrations (API keys/secrets) are not exposed.
-        collections: {
+        // Saved keys inside what is exposed (mail password, AI key, sign-in secrets, app keys) are answered as "[hidden]".
+        collections: quiet({
           // Catalog
           products: { enabled: { find: true, create: true, update: true }, description: "Store products. Images go in `images` (ids from product-media, upload with uploadMedia). Set _status: 'published' to publish." },
           "product-media": { enabled: { find: true, update: true }, description: "Product images. Upload new ones with the uploadMedia tool (collection: product-media)." },
@@ -270,22 +396,23 @@ export default buildConfig(
           country: { enabled: { find: true, update: true } },
           "tax-rate": { enabled: { find: true, create: true, update: true } },
           "sales-channel": { enabled: { find: true } },
-        },
-        globals: {
+        }),
+        globals: quiet({
           settings: { enabled: true },
           "ecommerce-settings": { enabled: true },
           header: { enabled: true },
           footer: { enabled: true },
           apps: { enabled: true, description: "Active apps (activeApps) and their settings (appSettings), e.g. loyalty" },
-        },
+        }),
         mcp: {
           tools: [
             uploadMediaTool,
             updateLayoutTool,
             replaceTextTool,
+            updateRowsTool,
           ],
         },
       }),
     ],
-  }),
+  })),
 );
