@@ -64,6 +64,7 @@ import { Integrations } from "@/amerta/globals/Integrations";
 import { EcommerceSettings } from "@/amerta/globals/EcommerceSettings";
 import { AppSettings } from "./apps/globals";
 import { availableApps } from "./apps";
+import themeExtension from "@/amerta/theme/extend";
 
 const generateDescription: GenerateDescription<Post | Page> = async ({ doc, req }) => {
   const settings = await req.payload.findGlobal({
@@ -501,6 +502,24 @@ export function withAmerta(config: Config): Config {
   }
 
   let finalConfig = deepmerge(amertaConfig, mergedConfig, { arrayMerge, isMergeableObject: isPlainObject }) as Config;
+
+  // The theme's own collections and globals (src/theme/extend.ts). They are added, never put in place of
+  // something that exists, and are marked so the AI tools can offer them.
+  const NAME = /^[a-z][a-z0-9-]{1,39}$/;
+  const added = <T extends { slug: string; custom?: Record<string, unknown> }>(kind: string, wanted: T[] | undefined, existing: { slug: string }[]): T[] => {
+    const taken = new Set(existing.map((entry) => entry.slug));
+    return (wanted || []).filter((entry) => {
+      const fine = typeof entry?.slug === "string" && NAME.test(entry.slug) && !entry.slug.startsWith("payload-") && !taken.has(entry.slug);
+      if (!fine) console.warn(`\x1b[33mTheme ${kind} "${entry?.slug}" is left out: the name is taken, reserved, or not lowercase letters, digits and dashes\x1b[0m`);
+      else taken.add(entry.slug);
+      return fine;
+    }).map((entry) => ({ ...entry, custom: { ...entry.custom, fromTheme: true } }));
+  };
+  finalConfig = {
+    ...finalConfig,
+    collections: [...(finalConfig.collections || []), ...added("collection", themeExtension.collections, finalConfig.collections || [])],
+    globals: [...(finalConfig.globals || []), ...added("global", themeExtension.globals, finalConfig.globals || [])],
+  };
 
   for (const app of availableApps) {
     if (app.extendConfig) {
