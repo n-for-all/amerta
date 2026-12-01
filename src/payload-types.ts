@@ -3896,6 +3896,10 @@ export interface PayloadMcpApiKey {
      * Find & replace exact text in a page, post or product (one locale): rich text content, excerpt and SEO title/description. Returns how many times each replacement matched. Set dryRun to preview without saving.
      */
     replaceText?: boolean | null;
+    /**
+     * Change, add or remove rows of a list (array field) in ONE language without replacing the list, so every row keeps its text in the other languages. Use it for lists with translated text: the announcement bar at the top of the site (global `ecommerce-settings`, path `announcementBar.announcements`, field `text`), a shipping method's cities (collection `shipping`, path `specificCities`, field `city`). Read the document first to get each row's `id`. Rows with an `id` are changed (only the fields you pass), rows without one are added at the end. Call once per language.
+     */
+    updateRows?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -6225,6 +6229,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         uploadMedia?: T;
         updateLayout?: T;
         replaceText?: T;
+        updateRows?: T;
       };
   updatedAt?: T;
   createdAt?: T;
