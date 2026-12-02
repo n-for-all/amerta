@@ -3889,7 +3889,7 @@ export interface PayloadMcpApiKey {
      */
     uploadMedia?: boolean | null;
     /**
-     * Replace the blocks `layout` of a page, post or product. Pass the full array of blocks (each with its `blockType`); relationship/upload fields take ids. Use the normal update tools for every other field.
+     * Replace the blocks `layout` of a page, post, product or a collection the theme added. Pass the full array of blocks (each with its `blockType`); relationship/upload fields take ids. Use the normal update tools for every other field.
      */
     updateLayout?: boolean | null;
     /**
@@ -3900,6 +3900,38 @@ export interface PayloadMcpApiKey {
      * Change, add or remove rows of a list (array field) in ONE language without replacing the list, so every row keeps its text in the other languages. Use it for lists with translated text: the announcement bar at the top of the site (global `ecommerce-settings`, path `announcementBar.announcements`, field `text`), a shipping method's cities (collection `shipping`, path `specificCities`, field `city`). Read the document first to get each row's `id`. Rows with an `id` are changed (only the fields you pass), rows without one are added at the end. Call once per language.
      */
     updateRows?: boolean | null;
+    /**
+     * CJ Dropshipping: whether the app is switched on and connected in this shop, whether the connection works right now (with the CJ wallet balance), and the pricing rules used when importing. Call it first. The API key is never returned and the account's email is shortened.
+     */
+    cjStatus?: boolean | null;
+    /**
+     * CJ Dropshipping: connect the shop to a CJ account with the account's email and API key (CJ website: My CJ, Authorization, API). The key is checked with CJ, saved in the shop and never shown again. Only call it when the shop's owner gave you the key for this purpose.
+     */
+    cjConnect?: boolean | null;
+    /**
+     * CJ Dropshipping: CJ's product categories (id and name), to narrow cjSearchProducts. Pass `search` to get only the categories whose name contains it.
+     */
+    cjCategories?: boolean | null;
+    /**
+     * CJ Dropshipping: search CJ's catalog. Each result has the CJ product id (`pid`), CJ's cost in USD, the price it would get in this shop after the shop's markup (`shopPrice`, in `currency`), whether a shipping rule blocks importing it, and `importedProductId` when it is already in the shop.
+     */
+    cjSearchProducts?: boolean | null;
+    /**
+     * CJ Dropshipping: one CJ product in full, before importing it: description, pictures, weight, and every variant with its CJ cost in USD and the price it would get in this shop. `rule` tells whether the shop's shipping rules allow importing it.
+     */
+    cjProductDetails?: boolean | null;
+    /**
+     * CJ Dropshipping: what CJ charges to ship a product (or one variant) to a country, per shipping method, cheapest first, with delivery time. Ships from the warehouses that hold stock unless `fromCountry` is given.
+     */
+    cjShippingEstimate?: boolean | null;
+    /**
+     * CJ Dropshipping: import one CJ product into the shop as a product, with its pictures, description, variants, stock and prices from the shop's CJ pricing rules. It takes up to a few minutes because the pictures are copied. A product that is already in the shop is only changed in the parts named in `replace`, and refused without it. Returns the shop's product id; use the product tools to edit it afterwards.
+     */
+    cjImportProduct?: boolean | null;
+    /**
+     * CJ Dropshipping: the shop's products that came from CJ, newest first, with their shop product id, CJ product id, price and whether they are published.
+     */
+    cjImportedProducts?: boolean | null;
   };
   updatedAt: string;
   createdAt: string;
@@ -6230,6 +6262,14 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         updateLayout?: T;
         replaceText?: T;
         updateRows?: T;
+        cjStatus?: T;
+        cjConnect?: T;
+        cjCategories?: T;
+        cjSearchProducts?: T;
+        cjProductDetails?: T;
+        cjShippingEstimate?: T;
+        cjImportProduct?: T;
+        cjImportedProducts?: T;
       };
   updatedAt?: T;
   createdAt?: T;

@@ -1,4 +1,4 @@
-import { Config, Payload } from "payload";
+import { Config, Payload, PayloadRequest } from "payload";
 import React from "react";
 
 export interface AmertaAppHooks {
@@ -6,6 +6,14 @@ export interface AmertaAppHooks {
   onOrderCreated?: (order: any, payload: Payload) => Promise<void>;
   onOrderCancelled?: (order: any, previousOrder: any, payload: Payload) => Promise<void>;
   onCustomerCreated?: (customer: any, payload: Payload) => Promise<void>;
+}
+
+/** A tool an app offers to the shop's AI tools (MCP). `parameters` is a zod (v3) shape, as the MCP plugin expects. */
+export interface AmertaAiTool {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+  handler: (args: Record<string, unknown>, req: PayloadRequest) => Promise<{ content: { type: "text"; text: string }[] }>;
 }
 
 export interface StorefrontExtension {
@@ -35,5 +43,7 @@ export interface AmertaApp {
   storefrontExtensions?: StorefrontExtension[];
   /** Optional: Modify the Payload config dynamically */
   extendConfig?: (config: Config) => Config;
+  /** Tools for the shop's AI tools (MCP). Each one gets its own switch on the AI key, off until switched on. */
+  aiTools?: AmertaAiTool[];
 }
 

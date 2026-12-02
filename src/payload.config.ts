@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import sharp from "sharp";
 import { z } from "zod/v3"; // the MCP plugin expects zod v3 schemas
 import { withAmerta } from "./amerta/config";
+import { availableApps } from "./amerta/apps";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -469,6 +470,8 @@ export default buildConfig(
             updateLayoutTool(themeCollections),
             replaceTextTool,
             updateRowsTool(themeCollections, themeGlobals),
+            // What the apps offer (e.g. CJ Dropshipping: search and import products)
+            ...availableApps.flatMap((app) => (app.aiTools || []) as unknown as MCPTool[]),
           ],
         },
         })(incoming);
