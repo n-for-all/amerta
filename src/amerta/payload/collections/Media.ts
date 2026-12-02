@@ -6,6 +6,7 @@
 
 import type { CollectionAfterChangeHook, CollectionBeforeOperationHook, CollectionConfig, Plugin } from "payload";
 import { s3Storage } from "@payloadcms/storage-s3";
+import { randomBytes } from "crypto";
 import fs from "fs";
 import path from "path";
 import sharp from "sharp";
@@ -68,10 +69,21 @@ const compressPicture = async (data: Buffer, mimeType?: string | null): Promise<
   return compressed && compressed.length < data.length ? compressed : null;
 };
 
-/** Compresses an uploaded PNG or JPEG before it is saved. Anything that fails leaves the upload as it was. */
+/**
+ * Prepares an upload before it is saved: with cloud storage its name gets a random part, and a PNG or
+ * JPEG is compressed. Anything that fails leaves the upload as it was.
+ */
 export const compressUpload: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
   const file = req.file;
-  if ((operation !== "create" && operation !== "update") || !file?.data?.length) return args;
+  if ((operation !== "create" && operation !== "update") || !file) return args;
+
+  // With cloud storage a file's name is its address in the bucket. A random part makes that address
+  // impossible to guess, so a file can be opened only through a link the shop itself gave out.
+  if (usesCloudStorage() && file.name) {
+    const { name, ext } = path.parse(file.name);
+    if (!/-[0-9a-f]{10}$/.test(name)) file.name = `${name}-${randomBytes(5).toString("hex")}${ext}`;
+  }
+  if (!file.data?.length) return args;
 
   try {
     const compressed = await compressPicture(file.data, file.mimetype);
