@@ -40,6 +40,8 @@ import { getExchangeRate } from "@/amerta/core/utilities/get-exchange-rate";
 import { getCurrencyByCode } from "@/amerta/core/utilities/get-currency-by-code";
 import { getDefaultCurrency } from "@/amerta/core/utilities/get-default-currency";
 import { saveOrderPayment } from "@/amerta/core/utilities/save-order-payment";
+import { sendRefundedOrderEmail } from "@/amerta/utilities/emails/sendOrderEmail";
+import { Customer } from "@/payload-types";
 const ZERO_DECIMAL_CURRENCIES = ["jpy", "krw", "ugx", "vnd", "clp", "pyg", "xaf", "xof", "bif", "djf", "gnf", "kmf", "mga", "rwf", "vuv", "xpf"];
 
 /**
@@ -267,7 +269,7 @@ export const StripeAdapter: PaymentAdapter = {
    * ## Webhook Events Handled
    * - `payment_intent.succeeded` - Processes successful payment
    * - `payment_intent.payment_failed` - Logged but not actively processed
-   * - `charge.refunded` - Logged but not actively processed
+   * - `charge.refunded` - A full refund marks the payment and the order refunded; a partial one is noted on the payment
    *
    * ## Zero-Decimal Currencies
    * Stripe uses different decimal precision for certain currencies. This method
@@ -381,6 +383,57 @@ export const StripeAdapter: PaymentAdapter = {
           rawResponse: paymentIntent,
           paymentMethodId: method.id,
         });
+      } catch (dbError: any) {
+        console.error(dbError);
+        return new Response("DB Error", { status: 500 });
+      }
+    }
+
+    if (event.type === "charge.refunded") {
+      // A refund made at Stripe, from its dashboard or its API. A full refund marks the payment and the
+      // order refunded, which also puts the stock back and tells the customer. A partial refund is noted
+      // on the payment and the order stays as it is.
+      const charge = event.data.object as Stripe.Charge;
+      const intentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id;
+      if (!intentId) {
+        return new Response(JSON.stringify({ received: true, status: "ignored" }), { status: 200 });
+      }
+
+      try {
+        const found = await payload.find({ collection: "payments", where: { transactionId: { equals: intentId } }, limit: 1, depth: 0 });
+        const payment = found.docs[0];
+        if (!payment) {
+          // Not a payment of this shop's orders (the Stripe account may serve other things too)
+          return new Response(JSON.stringify({ received: true, status: "ignored" }), { status: 200 });
+        }
+
+        const orderId = typeof payment.order === "string" ? payment.order : payment.order?.id;
+        const order = orderId ? await payload.findByID({ collection: "orders", id: orderId, depth: 1 }).catch(() => null) : null;
+
+        // A test-mode refund may only touch a test order
+        if (verifiedWithTestSecret && !order?.isTest) {
+          console.error(`Stripe Webhook: test-mode refund for non-test order ${orderId} ignored`);
+          return new Response(JSON.stringify({ received: true, status: "ignored" }), { status: 200 });
+        }
+
+        const fully = charge.refunded === true;
+        const kept = payment.rawResponse && typeof payment.rawResponse === "object" && !Array.isArray(payment.rawResponse) ? payment.rawResponse : {};
+        await payload.update({
+          collection: "payments",
+          id: payment.id,
+          data: {
+            ...(fully ? { status: "refunded" as const } : {}),
+            rawResponse: { ...kept, refund: { chargeId: charge.id, amountRefunded: charge.amount_refunded, amount: charge.amount, currency: charge.currency, full: fully, at: new Date().toISOString() } },
+          },
+        });
+
+        // Stripe may send the same event again: an order already refunded is left alone
+        if (fully && order && order.status !== "refunded") {
+          await payload.update({ collection: "orders", id: order.id, data: { status: "refunded" } });
+          if (order.orderedBy && typeof order.orderedBy === "object") {
+            await sendRefundedOrderEmail(order.orderedBy as Customer, order);
+          }
+        }
       } catch (dbError: any) {
         console.error(dbError);
         return new Response("DB Error", { status: 500 });
