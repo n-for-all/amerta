@@ -69,6 +69,9 @@ const nextConfig = (phase, { defaultConfig }) => {
           PAYLOAD_DO_NOT_SANITIZE_LOCALIZED_PROPERTY: "true",
         },
         images: {
+          // Pictures are shown as they were uploaded, straight from where they are stored: the shop does not
+          // resize them (uploads are limited to 1.5 MB, so choosing the size is the uploader's job)
+          unoptimized: true,
           qualities: [75, 100],
           //   domains: [host, "localhost"],
           remotePatterns: [

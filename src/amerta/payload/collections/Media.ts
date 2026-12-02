@@ -4,7 +4,7 @@
  * @description This module defines the collections related to the media functionality in Amerta, including media details, file uploads, and related handlers.
  */
 
-import type { CollectionAfterChangeHook, CollectionBeforeOperationHook, CollectionConfig, Plugin } from "payload";
+import { APIError, type CollectionAfterChangeHook, type CollectionBeforeOperationHook, type CollectionConfig, type Plugin } from "payload";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { randomBytes } from "crypto";
 import fs from "fs";
@@ -31,10 +31,14 @@ export const uploadDir = (folder: string) => {
  * Where uploaded files are kept. By default they stay on this server, in public/media and public/products.
  * When S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are set, they go to that bucket instead:
  * Amazon S3, or any S3-compatible storage such as Cloudflare R2 (S3_ENDPOINT = the provider's address,
- * S3_REGION = "auto" for R2). Links to the files do not change (/api/media/file/...): the shop fetches
- * them from the bucket, which can stay private. Existing files are not moved by switching this on.
+ * S3_REGION = "auto" for R2). Links to the files stay /api/media/file/... and the shop fetches them from
+ * the bucket, which can stay private; with S3_PUBLIC_URL set, links go straight to the public bucket instead. Existing files are not moved by switching this on.
  */
 export const usesCloudStorage = (): boolean => !!(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+
+/** A file's address in the public bucket: S3_PUBLIC_URL, then the file's folder and name. */
+const publicFileURL = ({ filename, prefix }: { filename: string; prefix?: string }): string =>
+  [String(process.env.S3_PUBLIC_URL).replace(/\/+$/, ""), ...(prefix ? prefix.split("/").filter(Boolean) : []), filename].map((part, index) => (index === 0 ? part : encodeURIComponent(part))).join("/");
 
 export const storagePlugins = (): Plugin[] => {
   if (!usesCloudStorage()) return [];
@@ -42,7 +46,17 @@ export const storagePlugins = (): Plugin[] => {
     s3Storage({
       bucket: process.env.S3_BUCKET as string,
       // Same folders inside the bucket as on disk
-      collections: { media: { prefix: "media" }, "product-media": { prefix: "products" } },
+      // With S3_PUBLIC_URL (the bucket's public address) the shop links visitors straight to the files there,
+      // so pictures and videos never pass through the shop. Without it, links stay /api/media/file/... and
+      // the shop fetches each file from the bucket, which can then stay private.
+      collections: Object.fromEntries(
+        (
+          [
+            ["media", "media"],
+            ["product-media", "products"],
+          ] as const
+        ).map(([slug, prefix]) => [slug, process.env.S3_PUBLIC_URL ? { prefix, disablePayloadAccessControl: true as const, generateFileURL: publicFileURL } : { prefix }]),
+      ),
       config: {
         credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID as string, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY as string },
         region: process.env.S3_REGION || "auto",
@@ -73,6 +87,9 @@ const compressPicture = async (data: Buffer, mimeType?: string | null): Promise<
  * Prepares an upload before it is saved: with cloud storage its name gets a random part, and a PNG or
  * JPEG is compressed. Anything that fails leaves the upload as it was.
  */
+const MAX_PICTURE_BYTES = 1.5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+
 export const compressUpload: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
   const file = req.file;
   if ((operation !== "create" && operation !== "update") || !file) return args;
@@ -82,6 +99,15 @@ export const compressUpload: CollectionBeforeOperationHook = async ({ args, oper
   if (usesCloudStorage() && file.name) {
     const { name, ext } = path.parse(file.name);
     if (!/-[0-9a-f]{10}$/.test(name)) file.name = `${name}-${randomBytes(5).toString("hex")}${ext}`;
+  }
+  // The largest files accepted: pictures are shown as they are uploaded, so they must already be the right size
+  const mime = file.mimetype || "";
+  const size = file.size || file.data?.length || 0;
+  if (mime.startsWith("image/") && size > MAX_PICTURE_BYTES) {
+    throw new APIError(`"${file.name}" is ${(size / 1024 / 1024).toFixed(1)} MB. Pictures can be at most 1.5 MB: make it smaller and upload it again.`, 413);
+  }
+  if (mime.startsWith("video/") && size > MAX_VIDEO_BYTES) {
+    throw new APIError(`"${file.name}" is ${Math.round(size / 1024 / 1024)} MB. Videos can be at most 100 MB.`, 413);
   }
   if (!file.data?.length) return args;
 

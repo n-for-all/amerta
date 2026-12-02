@@ -37,7 +37,7 @@ const sniffMime = (data: Buffer): string | undefined => {
 const uploadMediaTool: MCPTool = {
   name: "uploadMedia",
   description:
-    "Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url` or as `base64` file contents (max 25 MB). Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).",
+    "Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url` or as `base64` file contents. Pictures can be at most 1.5 MB and are shown as uploaded (not resized), so send them at the size they will be displayed; videos at most 100 MB. Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).",
   // Cast: zod v3 types from zod@4 vs the plugin's bundled zod@3.25 are runtime-compatible but too deep for tsc to compare
   parameters: {
     url: z.string().url().optional().describe("Public https URL of the file (or use base64)"),
