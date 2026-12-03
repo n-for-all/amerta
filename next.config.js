@@ -50,6 +50,9 @@ const nextConfig = (phase, { defaultConfig }) => {
         output: "standalone",
         // Next 16.4+ writes an AGENTS.md into the project on every `next dev` unless this is off
         agentRules: false,
+        // In development the shop can be opened at another address than localhost (NEXT_PUBLIC_SERVER_URL, when
+        // the dev server is shown through a tunnel). Next only serves its development files to addresses named here.
+        allowedDevOrigins: [new URL(url).hostname],
         typescript: {
           ignoreBuildErrors: isProdBuild,
         },
