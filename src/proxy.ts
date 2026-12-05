@@ -110,7 +110,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|next|_next/image|assets|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|manifest.json).*)", "/:locale/account/:path*", "/account/:path*"],
+  matcher: ["/((?!api|_next/static|next|_next/image|assets|favicon.ico|sitemap.xml|robots.txt|manifest.webmanifest|manifest.json|\\.well-known|mcp).*)", "/:locale/account/:path*", "/account/:path*"],
 };
 
 function getPayloadCollection(token: string): string | null {

@@ -2,6 +2,15 @@ import { Field } from "payload";
 
 export const SEOFields: Field[] = [
     {
+        name: "agentDiscovery",
+        type: "checkbox",
+        label: "Let AI agents find and browse the shop",
+        defaultValue: true,
+        admin: {
+            description: "Lists the shop at /.well-known/ard.json and answers AI agents at /mcp with the catalogue as visitors see it: products, prices, stock and categories. Read-only: never customers, orders or the admin.",
+        },
+    },
+    {
         name: "seoTitleTemplate",
         type: "text",
         label: "SEO Title Template",
