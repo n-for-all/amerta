@@ -1,6 +1,7 @@
 /* eslint-disable */
 import { withPayload } from "@payloadcms/next/withPayload";
 import bundleAnalyzer from "@next/bundle-analyzer";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -18,6 +19,18 @@ const allowSourceMaps = process.env.NODE_ALLOW_SOURCE_MAPS === "true";
 // A site that symlinks src/amerta to a local Amerta checkout (for live core changes in development) sets
 // AMERTA_WORKSPACE_ROOT to a folder containing both projects, so Turbopack may read the linked files
 const workspaceRoot = process.env.AMERTA_WORKSPACE_ROOT ? path.resolve(process.env.AMERTA_WORKSPACE_ROOT) : path.join(dirname, "./");
+// The site's languages, from src/theme/languages.json, like {"default": "ar", "admin": "en"}: "default" is the
+// language served without a prefix (the others at /en, /fr and so on), "admin" the language of the admin's
+// screens. They are read when the shop is compiled, so the code that runs in the browser knows them too.
+// DEFAULT_LOCALE and ADMIN_LANGUAGE in the environment win over the file.
+let siteLanguages = {};
+try {
+  siteLanguages = JSON.parse(fs.readFileSync(path.join(dirname, "src/theme/languages.json"), "utf8"));
+} catch {
+  // no such file: English for both
+}
+const defaultLocale = process.env.DEFAULT_LOCALE || siteLanguages.default || "en";
+const adminLanguage = process.env.ADMIN_LANGUAGE || siteLanguages.admin || "en";
 
 const nextConfig = (phase, { defaultConfig }) => {
   const isProdBuild = phase === "phase-production-build";
@@ -68,6 +81,8 @@ const nextConfig = (phase, { defaultConfig }) => {
         },
         env: {
           ROOT_DIR: path.resolve(dirname),
+          DEFAULT_LOCALE: defaultLocale,
+          ADMIN_LANGUAGE: adminLanguage,
           // @todo remove in 4.0 - will behave like this by default in 4.0
           PAYLOAD_DO_NOT_SANITIZE_LOCALIZED_PROPERTY: "true",
         },

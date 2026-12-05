@@ -3,6 +3,8 @@ import { BlocksField, Config } from "payload";
 import { defaultLexical } from "@/amerta/fields/defaultLexical";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
 import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
+import { ar } from "@payloadcms/translations/languages/ar";
+import { en } from "@payloadcms/translations/languages/en";
 import { Media, storagePlugins } from "@/amerta/collections/Media";
 import { Orders } from "@/amerta/collections/Orders";
 import { Pages } from "@/amerta/collections/Pages";
@@ -154,7 +156,16 @@ export function withAmerta(config: Config): Config {
   const adminPath = getAdminPath();
   const { onInit: configOnInit, ...configWithoutOnInit } = config;
 
+  // The admin's screens are in the site's chosen language (src/theme/languages.json, see next.config.js), whatever
+  // the browser asks for, so a shop can be run in English while its storefront is Arabic first, or the other way
+  const adminLanguages = { en, ar };
+  const adminLanguage = (process.env.ADMIN_LANGUAGE && process.env.ADMIN_LANGUAGE in adminLanguages ? process.env.ADMIN_LANGUAGE : "en") as keyof typeof adminLanguages;
+
   const amertaConfig: Omit<Config, "secret" | "db"> = {
+    i18n: {
+      fallbackLanguage: adminLanguage,
+      supportedLanguages: { [adminLanguage]: adminLanguages[adminLanguage] },
+    },
     admin: {
       avatar: {
         Component: "@/amerta/theme/components/Avatar#AdminAvatar",
