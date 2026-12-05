@@ -37,6 +37,10 @@ const trimSlashes = (str: string) => str.replace(/^\/+|\/+$/g, "");
 export function proxy(request: NextRequest) {
   const ADMIN_PATH = trimSlashes(process.env.PAYLOAD_ADMIN_ROUTE || "admin");
   const { pathname, search } = request.nextUrl;
+  // A shop whose admin has an address of its own (see next.config.js): /admin is a missing page like any other
+  if (ADMIN_PATH !== "admin" && (pathname === "/admin" || pathname.startsWith("/admin/"))) {
+    return NextResponse.rewrite(new URL(`/${DEFAULT_LOCALE}/__missing__`, request.url));
+  }
   if (pathname.startsWith(`/${ADMIN_PATH}`)) {
     const publicAdminRoutes = [`/${ADMIN_PATH}/login`, `/${ADMIN_PATH}/logout`, `/${ADMIN_PATH}/forgot`, `/${ADMIN_PATH}/create-first-user`, `/${ADMIN_PATH}/reset/`];
 

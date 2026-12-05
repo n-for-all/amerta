@@ -1,5 +1,6 @@
 "use client";
 
+import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Gutter, toast, Button, TextInput, SelectInput } from "@payloadcms/ui";
 import {
@@ -2078,7 +2079,7 @@ export const SettingsClient = () => {
                                 size="small"
                                 buttonStyle="secondary"
                                 el="anchor"
-                                url={`/admin/collections/products/${item.importedProductId}`}
+                                url={getAdminRelativeURL(`collections/products/${item.importedProductId}`)}
                                 newTab
                               >
                                 View
@@ -2367,7 +2368,7 @@ export const SettingsClient = () => {
                       </td>
                       <td style={{ padding: "0.75rem 0.5rem" }}>
                         <a
-                          href={`/admin/collections/products/${prod.id}`}
+                          href={getAdminRelativeURL(`collections/products/${prod.id}`)}
                           target="_blank"
                           rel="noreferrer"
                           style={{ color: "var(--theme-primary-500)", textDecoration: "none", fontWeight: 600 }}

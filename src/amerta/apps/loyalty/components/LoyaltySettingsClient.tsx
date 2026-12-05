@@ -1,5 +1,6 @@
 "use client";
 
+import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 import React, { useState, useEffect } from "react";
 import { Gutter, toast } from "@payloadcms/ui";
 import {
@@ -390,7 +391,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                       <td>
                         {cust.hasName ? (
                           <a
-                            href={`/admin/collections/customers/${cust.id}`}
+                            href={getAdminRelativeURL(`collections/customers/${cust.id}`)}
                             target="_blank"
                             rel="noreferrer"
                             className="cust-link"
@@ -401,7 +402,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                           </a>
                         ) : (
                           <a
-                            href={`/admin/collections/customers/${cust.id}`}
+                            href={getAdminRelativeURL(`collections/customers/${cust.id}`)}
                             target="_blank"
                             rel="noreferrer"
                             className="cust-link"
@@ -434,7 +435,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                       <td className="text-right">
                         <div className="actions-wrap">
                           <a
-                            href={`/admin/collections/customers/${cust.id}`}
+                            href={getAdminRelativeURL(`collections/customers/${cust.id}`)}
                             target="_blank"
                             rel="noreferrer"
                             className="btn-edit-link"
@@ -466,7 +467,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
                     <h3>Customer Profile & Points</h3>
                     <a
-                      href={`/admin/collections/customers/${selectedCustomer.id}`}
+                      href={getAdminRelativeURL(`collections/customers/${selectedCustomer.id}`)}
                       target="_blank"
                       rel="noreferrer"
                       className="btn-edit-link"

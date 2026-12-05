@@ -1,5 +1,6 @@
 "use server";
 
+import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 import { getPayload } from "payload";
 import config from "@payload-config";
 import { revalidatePath } from "next/cache";
@@ -138,7 +139,7 @@ export async function applyTranslations(collectionSlug: string, approvedData: an
 
     await Promise.all(updatePromises);
 
-    revalidatePath(`/admin/collections/${collectionSlug}`);
+    revalidatePath(getAdminRelativeURL(`collections/${collectionSlug}`));
     return { success: true, count };
   } catch (error) {
     console.error("Bulk update failed:", error);

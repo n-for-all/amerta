@@ -1,6 +1,6 @@
 export const CUSTOMER_AUTH_TOKEN = "amerta-customer-token";
 
-export const ADMIN_PATH = "/admin";
+export const ADMIN_PATH = "/" + (process.env.PAYLOAD_ADMIN_ROUTE || "/admin").replace(/^\/+|\/+$/g, "");
 
 export const COUNTRIES = [
   { code: "+1", name: "United States", flag: "🇺🇸" },

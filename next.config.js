@@ -51,6 +51,10 @@ function readSiteLanguages() {
 const siteLanguages = readSiteLanguages();
 const defaultLocale = process.env.DEFAULT_LOCALE || siteLanguages.default || "en";
 const adminLanguage = process.env.ADMIN_LANGUAGE || siteLanguages.admin || "en";
+// Where the admin is served: PAYLOAD_ADMIN_ROUTE, like /manage-k7q2x9 (it lives in the app's admin folder, which
+// such an address is passed on to). Fixed when the shop is compiled. With an address of its own, /admin answers
+// "not found" like any missing page, so the admin, and what it is built with, cannot be found by trying /admin.
+const adminPath = (process.env.PAYLOAD_ADMIN_ROUTE || "/admin").replace(/^\/+|\/+$/g, "") || "admin";
 
 const nextConfig = (phase, { defaultConfig }) => {
   const isProdBuild = phase === "phase-production-build";
@@ -65,7 +69,10 @@ const nextConfig = (phase, { defaultConfig }) => {
         },
         async rewrites() {
           return {
-            beforeFiles: [],
+            beforeFiles: adminPath === "admin" ? [] : [
+              { source: `/${adminPath}`, destination: "/admin" },
+              { source: `/${adminPath}/:path*`, destination: "/admin/:path*" },
+            ],
             afterFiles: [
               {
                 source: "/((?!api/).*)\\.(ico|png|jpg|jpeg|svg|css|js|map)",
@@ -79,6 +86,8 @@ const nextConfig = (phase, { defaultConfig }) => {
             fallback: [],
           };
         },
+        // Payload adds an X-Powered-By header naming itself and Next.js; with this off neither does
+        poweredByHeader: false,
         productionBrowserSourceMaps: allowSourceMaps,
         output: "standalone",
         // Next 16.4+ writes an AGENTS.md into the project on every `next dev` unless this is off
@@ -103,6 +112,7 @@ const nextConfig = (phase, { defaultConfig }) => {
           ROOT_DIR: path.resolve(dirname),
           DEFAULT_LOCALE: defaultLocale,
           ADMIN_LANGUAGE: adminLanguage,
+          PAYLOAD_ADMIN_ROUTE: "/" + adminPath,
           // @todo remove in 4.0 - will behave like this by default in 4.0
           PAYLOAD_DO_NOT_SANITIZE_LOCALIZED_PROPERTY: "true",
         },
@@ -179,6 +189,14 @@ const nextConfig = (phase, { defaultConfig }) => {
       { devBundleServerPackages: false },
     ),
   );
+
+  // Payload asks every page for the colour-scheme hint its admin uses (Accept-CH, Critical-CH and Vary): only the
+  // admin's pages ask now, so the storefront's answers do not tell what the shop is built with
+  const payloadHeaders = config.headers;
+  config.headers = async () =>
+    (await payloadHeaders()).map((rule) =>
+      rule.source === "/:path*" && rule.headers.some((header) => header.key === "Critical-CH") ? { ...rule, source: `/${adminPath}/:path*` } : rule,
+    );
 
   return config;
 };

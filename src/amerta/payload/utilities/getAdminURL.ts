@@ -16,9 +16,9 @@ export const getAdminURL = (path: string): string => {
   return pathParts.filter(Boolean).join("/");
 };
 
+// Amerta's own admin endpoints are under /api/admin/, whatever address the admin itself is served at
 export const getAdminApiURL = (path: string): string => {
-  const pathParts: string[] = [getServerSideURL(), "api"];
-  pathParts.push(trimSlashes(getAdminPath()));
+  const pathParts: string[] = [getServerSideURL(), "api", "admin"];
   pathParts.push(trimSlashes(path || ""));
   return pathParts.filter(Boolean).join("/");
 };

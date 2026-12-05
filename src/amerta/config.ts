@@ -167,6 +167,21 @@ export function withAmerta(config: Config): Config {
       supportedLanguages: { [adminLanguage]: adminLanguages[adminLanguage] },
     },
     admin: {
+      // The admin's pages name Amerta, never what it is built with: Payload's own title, description, icons and
+      // generated share picture are replaced
+      meta: {
+        titleSuffix: "- Amerta",
+        description: "The shop's admin",
+        defaultOGImageType: "off",
+        openGraph: { siteName: "Amerta", title: "Amerta", description: "The shop's admin" },
+        icons: [
+          {
+            rel: "icon",
+            type: "image/svg+xml",
+            url: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 42 69"><polygon fill="#0891B2" points="39 0.5 24.5 0.5 6.45 48 13.5 66 28.5 66 21 48"/><circle fill="#71717a" cx="10" cy="47" r="10"/></svg>'),
+          },
+        ],
+      },
       avatar: {
         Component: "@/amerta/theme/components/Avatar#AdminAvatar",
       },
