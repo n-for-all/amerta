@@ -2,6 +2,7 @@
 import { withPayload } from "@payloadcms/next/withPayload";
 import bundleAnalyzer from "@next/bundle-analyzer";
 import fs from "fs";
+import { createRequire } from "module";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -19,16 +20,35 @@ const allowSourceMaps = process.env.NODE_ALLOW_SOURCE_MAPS === "true";
 // A site that symlinks src/amerta to a local Amerta checkout (for live core changes in development) sets
 // AMERTA_WORKSPACE_ROOT to a folder containing both projects, so Turbopack may read the linked files
 const workspaceRoot = process.env.AMERTA_WORKSPACE_ROOT ? path.resolve(process.env.AMERTA_WORKSPACE_ROOT) : path.join(dirname, "./");
-// The site's languages, from src/theme/languages.json, like {"default": "ar", "admin": "en"}: "default" is the
-// language served without a prefix (the others at /en, /fr and so on), "admin" the language of the admin's
-// screens. They are read when the shop is compiled, so the code that runs in the browser knows them too.
+// The site's languages, from the `languages` entry of src/theme/extend.ts, like { default: "ar", admin: "en" }:
+// "default" is the language served without a prefix (the others at /en, /fr and so on), "admin" the language of
+// the admin's screens. They are needed when the shop is compiled, so the code that runs in the browser knows them
+// too. The file is read as text, never run, so the two are written as plain quoted values.
 // DEFAULT_LOCALE and ADMIN_LANGUAGE in the environment win over the file.
-let siteLanguages = {};
-try {
-  siteLanguages = JSON.parse(fs.readFileSync(path.join(dirname, "src/theme/languages.json"), "utf8"));
-} catch {
-  // no such file: English for both
+function readSiteLanguages() {
+  const file = path.join(dirname, "src/theme/extend.ts");
+  if (!fs.existsSync(file)) return {};
+  try {
+    const ts = createRequire(import.meta.url)("typescript");
+    const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
+    const found = {};
+    const visit = (node) => {
+      if (ts.isPropertyAssignment(node) && node.name.getText(source) === "languages" && ts.isObjectLiteralExpression(node.initializer)) {
+        for (const entry of node.initializer.properties) {
+          if (ts.isPropertyAssignment(entry) && ts.isStringLiteralLike(entry.initializer)) found[entry.name.getText(source).replace(/["']/g, "")] = entry.initializer.text;
+        }
+        return;
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    return found;
+  } catch (error) {
+    console.warn("The languages in src/theme/extend.ts could not be read; English is used.", error);
+    return {};
+  }
 }
+const siteLanguages = readSiteLanguages();
 const defaultLocale = process.env.DEFAULT_LOCALE || siteLanguages.default || "en";
 const adminLanguage = process.env.ADMIN_LANGUAGE || siteLanguages.admin || "en";
 

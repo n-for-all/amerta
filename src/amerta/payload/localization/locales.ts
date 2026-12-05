@@ -51,6 +51,6 @@ export type LocaleCode = (typeof _LOCALES)[number]["code"];
 
 export const LOCALES: readonly LocaleItem[] = _LOCALES;
 
-// The language served without a prefix: the site's choice (src/theme/languages.json, see next.config.js), else English
+// The language served without a prefix: the site's choice (`languages` in src/theme/extend.ts, read by next.config.js), else English
 const chosenLocale = process.env.DEFAULT_LOCALE || "en";
 export const DEFAULT_LOCALE = (_LOCALES.some((locale) => locale.code === chosenLocale) ? chosenLocale : "en") as LocaleCode;

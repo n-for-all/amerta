@@ -10,7 +10,8 @@ import { redirect } from "next/navigation";
 export default async function RootLayout({ children, params }: { children: React.ReactNode; params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const settings: Settings = await getCachedGlobal("settings" as keyof Config["globals"], 1)();
-  const locales: LocaleCode[] = settings.locales && (settings.locales as LocaleCode[]).length > 0 ? (settings.locales as LocaleCode[]) : [DEFAULT_LOCALE];
+  // The languages turned on in Settings, Localization; the main language is always on, as in the admin
+  const locales: LocaleCode[] = [DEFAULT_LOCALE, ...((settings.locales as LocaleCode[]) || [])];
   if (!locales.includes(locale as LocaleCode)) {
     redirect(`/`);
   }

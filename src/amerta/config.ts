@@ -156,7 +156,7 @@ export function withAmerta(config: Config): Config {
   const adminPath = getAdminPath();
   const { onInit: configOnInit, ...configWithoutOnInit } = config;
 
-  // The admin's screens are in the site's chosen language (src/theme/languages.json, see next.config.js), whatever
+  // The admin's screens are in the site's chosen language (`languages` in src/theme/extend.ts, read by next.config.js), whatever
   // the browser asks for, so a shop can be run in English while its storefront is Arabic first, or the other way
   const adminLanguages = { en, ar };
   const adminLanguage = (process.env.ADMIN_LANGUAGE && process.env.ADMIN_LANGUAGE in adminLanguages ? process.env.ADMIN_LANGUAGE : "en") as keyof typeof adminLanguages;
