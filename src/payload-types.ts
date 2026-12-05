@@ -3885,7 +3885,7 @@ export interface PayloadMcpApiKey {
   };
   'payload-mcp-tool'?: {
     /**
-     * Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url` or as `base64` file contents (max 25 MB). Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).
+     * Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url` or as `base64` file contents. Pictures can be at most 1.5 MB and are shown as uploaded (not resized), so send them at the size they will be displayed; videos at most 100 MB. Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).
      */
     uploadMedia?: boolean | null;
     /**
@@ -6542,6 +6542,10 @@ export interface Settings {
    */
   androidIcon?: (string | null) | Media;
   /**
+   * Lists the shop at /.well-known/ard.json and answers AI agents at /mcp with the catalogue as visitors see it: products, prices, stock and categories. Read-only: never customers, orders or the admin.
+   */
+  agentDiscovery?: boolean | null;
+  /**
    * Template for page titles. Use %s as placeholder for page title and {siteName} for site name
    */
   seoTitleTemplate?: string | null;
@@ -7276,6 +7280,7 @@ export interface SettingsSelect<T extends boolean = true> {
   favicon?: T;
   appleTouchIcon?: T;
   androidIcon?: T;
+  agentDiscovery?: T;
   seoTitleTemplate?: T;
   defaultSeoTitle?: T;
   defaultSeoDescription?: T;
