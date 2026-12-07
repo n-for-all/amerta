@@ -15,6 +15,8 @@ import { Settings } from "@/amerta/globals/Settings/Settings";
 import { formBuilderPlugin } from "@payloadcms/plugin-form-builder";
 import { nestedDocsPlugin } from "@payloadcms/plugin-nested-docs";
 import { seoPlugin } from "@payloadcms/plugin-seo";
+import { redirectsPlugin } from "@payloadcms/plugin-redirects";
+import { revalidateRedirects } from "@/amerta/hooks/revalidate-redirects";
 import BlogConfig from "@/amerta/collections/Blog";
 import { GenerateDescription, GenerateImage, GenerateTitle, GenerateURL } from "@payloadcms/plugin-seo/dist/types";
 import { type Field } from "payload";
@@ -141,6 +143,25 @@ const isPlainObject = (item: any) => {
   return (
     item && typeof item === "object" && item.constructor === Object && !item.$$typeof // Protect React Components
   );
+};
+
+
+/** An address as the redirects compare it: the path only, from the root, without a closing slash, in small letters. */
+export const redirectPath = (address: string): string => {
+  let path = String(address || "").trim();
+  try {
+    if (/^https?:\/\//i.test(path)) path = new URL(path).pathname;
+  } catch {
+    return "";
+  }
+  path = path.split(/[?#]/)[0] || "";
+  try {
+    path = decodeURI(path);
+  } catch {
+    /* kept as written */
+  }
+  path = ("/" + path.replace(/^\/+/, "")).replace(/\/+$/, "") || "/";
+  return path.toLowerCase();
 };
 
 export function withAmerta(config: Config): Config {
@@ -270,6 +291,60 @@ export function withAmerta(config: Config): Config {
       nestedDocsPlugin({
         collections: ["categories", "collections"],
         generateURL: (docs: Array<Record<string, unknown>>) => docs.reduce((url, doc) => `${url}/${doc.slug || ""}`, "") as any,
+      }),
+      // Old addresses sent on to new ones; the storefront follows them before it shows any page (see src/proxy.ts)
+      redirectsPlugin({
+        collections: ["pages", "products", "collections", "posts"],
+        redirectTypes: ["301", "302"],
+        redirectTypeFieldOverride: { defaultValue: "301", admin: { description: "301 for a move that stays; 302 for a short while." } },
+        overrides: {
+          admin: {
+            group: "Settings",
+            description: "Send visitors of an old address to a new one: a page, product, collection or post, or any address. The old address is written from the shop's root, like /old-page.",
+          },
+          access: {
+            read: ({ req: { user } }) => user?.collection === "users",
+            create: ({ req: { user } }) => user?.collection === "users",
+            update: ({ req: { user } }) => user?.collection === "users",
+            delete: ({ req: { user } }) => user?.collection === "users",
+          },
+          hooks: {
+            beforeValidate: [
+              ({ data }) => (data && typeof data.from === "string" ? { ...data, from: redirectPath(data.from) || data.from } : data),
+            ],
+            afterChange: [revalidateRedirects],
+            afterDelete: [revalidateRedirects as any],
+          },
+          endpoints: [
+            {
+              // The storefront's table of redirects: old path -> where to and how. Public, as visiting the old address shows the same.
+              path: "/table",
+              method: "get",
+              handler: async (req) => {
+                const { docs } = await req.payload.find({ collection: "redirects" as any, limit: 5000, depth: 1, pagination: false, overrideAccess: true, req });
+                const paths: Record<string, (slug: string) => string> = {
+                  pages: (slug) => `/${slug}`,
+                  products: (slug) => `/product/${slug}`,
+                  collections: (slug) => `/collections/${slug}`,
+                  posts: (slug) => `/blog/article/${slug}`,
+                };
+                const table: Record<string, { to: string; permanent: boolean }> = {};
+                for (const entry of docs as any[]) {
+                  const from = redirectPath(entry.from || "");
+                  const reference = entry.to?.reference;
+                  const to =
+                    entry.to?.type === "custom"
+                      ? String(entry.to?.url || "").trim()
+                      : reference?.value && typeof reference.value === "object" && reference.value.slug && paths[reference.relationTo]
+                        ? paths[reference.relationTo]!(reference.value.slug)
+                        : "";
+                  if (from && to && redirectPath(to) !== from) table[from] = { to, permanent: entry.type !== "302" };
+                }
+                return Response.json(table, { headers: { "Cache-Control": "no-store" } });
+              },
+            },
+          ],
+        },
       }),
       seoPlugin({
         generateImage,

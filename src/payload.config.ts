@@ -445,6 +445,11 @@ export default buildConfig(
           media: { enabled: { find: true, update: true }, description: "Site media (pages, blog). Upload new files with the uploadMedia tool (collection: media)." },
           menu: { enabled: { find: true, create: true, update: true } },
           translations: { enabled: { find: true, create: true, update: true } },
+          redirects: {
+            enabled: { find: true, create: true, update: true },
+            description:
+              "Send an old address to a new one. `from` is the old path from the shop's root (e.g. /old-page). `to.type` is 'reference' (with `to.reference`: { relationTo: 'pages' | 'products' | 'collections' | 'posts', value: id }) or 'custom' (with `to.url`: a path like /new-page or a full address). `type` is '301' (permanent, the default) or '302' (for a short while). The shop follows it within a minute.",
+          },
           "email-templates": { enabled: { find: true, update: true } },
           // Commerce
           orders: { enabled: { find: true, update: true } },
