@@ -2,7 +2,7 @@ import { type Product } from "@/payload-types";
 import { hasStock } from "@/amerta/core/utilities/has-stock";
 
 /** A shipping method as Google is told about it: one country, its cost, when it becomes free, and its delivery days. */
-export type JSONLDShipping = { country: string; cost: number; freeThreshold?: number | null; minDays?: number | null; maxDays?: number | null };
+export type JSONLDShipping = { country: string; /** ISO 3166-2 code of a region of the country (e.g. AE-DU), when the delivery differs by region */ region?: string; cost: number; freeThreshold?: number | null; minDays?: number | null; maxDays?: number | null };
 /** The store's return policy (Ecommerce settings > Returns) and the days it takes to prepare an order. */
 export type JSONLDStorePolicies = {
   shipping?: JSONLDShipping[];
@@ -24,7 +24,7 @@ const shippingDetails = (price: number, currencyCode: string, policies?: JSONLDS
     const details: any = {
       "@type": "OfferShippingDetails",
       shippingRate: { "@type": "MonetaryAmount", value: money(free ? 0 : method.cost || 0), currency: currencyCode },
-      shippingDestination: { "@type": "DefinedRegion", addressCountry: method.country },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: method.country.toUpperCase(), ...(method.region ? { addressRegion: method.region.toUpperCase() } : {}) },
     };
     if (typeof method.minDays === "number" || typeof method.maxDays === "number") {
       const min = method.minDays ?? method.maxDays ?? 0;
@@ -42,7 +42,7 @@ const shippingDetails = (price: number, currencyCode: string, policies?: JSONLDS
 /** schema.org MerchantReturnPolicy, only when the store has set one. */
 const returnPolicy = (policies?: JSONLDStorePolicies) => {
   const returns = policies?.returns;
-  const countries = Array.from(new Set((policies?.shipping || []).map((method) => method.country)));
+  const countries = Array.from(new Set((policies?.shipping || []).map((method) => method.country.toUpperCase())));
   if (!returns || !countries.length || !returns.policy || returns.policy === "unset") return undefined;
   if (returns.policy === "none") return { "@type": "MerchantReturnPolicy", applicableCountry: countries, returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" };
   if (returns.policy !== "days" || !returns.days) return undefined;

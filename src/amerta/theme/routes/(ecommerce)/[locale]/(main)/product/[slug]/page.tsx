@@ -20,6 +20,27 @@ import { getProductReviews } from "@/amerta/core/utilities/get-product-reviews";
 import { getPayload } from "payload";
 import configPromise from "@payload-config";
 
+/** Google's code for the region a delivery city is in (ISO 3166-2, like AE-DU), or "" when it is not known. */
+const REGIONS: Record<string, Record<string, string>> = {
+  AE: { dubai: "AE-DU", abudhabi: "AE-AZ", alain: "AE-AZ", sharjah: "AE-SH", ajman: "AE-AJ", ummalquwain: "AE-UQ", rasalkhaimah: "AE-RK", fujairah: "AE-FU" },
+};
+const regionOf = (country: string, city: { code?: string | null; city?: string | null }) => {
+  const code = String(city.code || "").trim();
+  if (/^[a-z]{2}-[a-z0-9]{1,3}$/i.test(code)) return code.toUpperCase();
+  const key = String(city.code || city.city || "").toLowerCase().replace(/[^a-z]/g, "");
+  return REGIONS[country.toUpperCase()]?.[key] || "";
+};
+/** Cities sharing a region: the highest cost, a free-over amount every one of them gives (a free city counts from the first item), and the widest days. */
+const strictest = (cities: any[]) => {
+  const thresholds = cities.map((city) => (!city.cost ? 0 : city.freeThreshold));
+  return {
+    cost: Math.max(...cities.map((city) => city.cost || 0)),
+    freeThreshold: thresholds.every((value) => typeof value === "number" && value >= 0) ? Math.max(...thresholds) || null : null,
+    minDays: Math.min(...cities.map((city) => city.estimatedDaysMin ?? 0)),
+    maxDays: Math.max(...cities.map((city) => city.estimatedDaysMax ?? city.estimatedDaysMin ?? 0)),
+  };
+};
+
 /** The store's shipping methods and return policy, for the delivery and returns Google shows with the price. */
 async function storePolicies(salesChannelId?: string | null) {
   try {
@@ -38,18 +59,14 @@ async function storePolicies(salesChannelId?: string | null) {
       const country = typeof method.country === "object" ? method.country?.iso_2 : null;
       if (!country) return [];
       if (method.citiesType !== "specific") return [{ country, cost: method.cost || 0, freeThreshold: method.freeThreshold, minDays: method.estimatedDaysMin, maxDays: method.estimatedDaysMax }];
-      // Prices that differ by city: the highest cost, the lowest free-over amount that applies to every city and the widest days, so nothing promises more than every city gets
+      // Delivery that differs by city: one entry per region Google knows (e.g. each emirate), so Dubai is not told what Abu Dhabi pays
       const cities = ((method.specificCities || []) as any[]).filter((city) => city.active !== false);
-      if (!cities.length) return [];
-      // A city that costs nothing is free from the first item
-      const thresholds = cities.map((city) => (!city.cost ? 0 : city.freeThreshold));
-      return [{
-        country,
-        cost: Math.max(...cities.map((city) => city.cost || 0)),
-        freeThreshold: thresholds.every((value) => typeof value === "number" && value >= 0) ? Math.max(...thresholds) || null : null,
-        minDays: Math.min(...cities.map((city) => city.estimatedDaysMin ?? 0)),
-        maxDays: Math.max(...cities.map((city) => city.estimatedDaysMax ?? city.estimatedDaysMin ?? 0)),
-      }];
+      const groups = new Map<string, any[]>();
+      for (const city of cities) {
+        const region = regionOf(country, city);
+        groups.set(region, [...(groups.get(region) || []), city]);
+      }
+      return Array.from(groups.entries()).map(([region, group]) => ({ country, ...(region ? { region } : {}), ...strictest(group) }));
     });
     return { shipping, returns: ecommerce?.returns, handlingDays: ecommerce?.handlingDays };
   } catch (err) {

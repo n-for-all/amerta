@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { revalidateCacheTags } from "@/amerta/utilities/revalidate";
 import { GlobalConfig } from "payload";
 import { link } from "@/amerta/fields/link/link";
 import { socialLinksField } from "@/amerta/fields/socialLinks";
@@ -22,8 +23,14 @@ export const EcommerceSettings: GlobalConfig = {
   },
   hooks: {
     afterChange: [
-      async () => {
-        revalidatePath("/(.*)", "layout");
+      async ({ req }) => {
+        // The pages read these settings from a cache: a save must reach them (the return policy shown to Google, the announcement bar, ...)
+        revalidateCacheTags(["global_ecommerce-settings", "layout"], req);
+        try {
+          revalidatePath("/", "layout");
+        } catch {
+          /* outside a Next.js request there is no page cache to expire */
+        }
       },
     ],
   },
