@@ -41,11 +41,12 @@ async function storePolicies(salesChannelId?: string | null) {
       // Prices that differ by city: the highest cost, the lowest free-over amount that applies to every city and the widest days, so nothing promises more than every city gets
       const cities = ((method.specificCities || []) as any[]).filter((city) => city.active !== false);
       if (!cities.length) return [];
-      const thresholds = cities.map((city) => city.freeThreshold);
+      // A city that costs nothing is free from the first item
+      const thresholds = cities.map((city) => (!city.cost ? 0 : city.freeThreshold));
       return [{
         country,
         cost: Math.max(...cities.map((city) => city.cost || 0)),
-        freeThreshold: thresholds.every((value) => typeof value === "number" && value > 0) ? Math.max(...thresholds) : null,
+        freeThreshold: thresholds.every((value) => typeof value === "number" && value >= 0) ? Math.max(...thresholds) || null : null,
         minDays: Math.min(...cities.map((city) => city.estimatedDaysMin ?? 0)),
         maxDays: Math.max(...cities.map((city) => city.estimatedDaysMax ?? city.estimatedDaysMin ?? 0)),
       }];
