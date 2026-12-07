@@ -64,7 +64,9 @@ import { AppLinks as AppLinks_1bcfc4289f54cdbe83734174f70ee27a } from '@/amerta/
 import { default as default_98f051e3cd759a61574cdf9728f35fef } from '@/amerta/components/Imports/index'
 import { AmertaBranding as AmertaBranding_678971af90eba11248fe8384adb74578 } from '@/amerta/components/Branding/AmertaBranding'
 import { default as default_79d3346fbd10228dede0f2b504e327b1 } from '@/amerta/components/BeforeLogin'
+import { AdminSearchButton as AdminSearchButton_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
 import { default as default_c3bc619fc6ea9a58b3c734facecbaf67 } from '@/amerta/components/DashboardLink'
+import { AdminSearchProvider as AdminSearchProvider_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
 import { default as default_1adc9c57051681d25f140e20110aee95 } from '@/amerta/components/Dashboard'
 import { PageVersions as PageVersions_5a815c3a6134f53dd529f87e979e076c } from '@/amerta/components/Versions/Pages/PageVersions'
 import { ImportView as ImportView_78d45beff5565c48bd6068642c03a030 } from '@/amerta/components/Imports/ImportView'
@@ -145,7 +147,9 @@ export const importMap = {
   "@/amerta/components/Imports/index#default": default_98f051e3cd759a61574cdf9728f35fef,
   "@/amerta/components/Branding/AmertaBranding#AmertaBranding": AmertaBranding_678971af90eba11248fe8384adb74578,
   "@/amerta/components/BeforeLogin#default": default_79d3346fbd10228dede0f2b504e327b1,
+  "@/amerta/components/AdminSearch#AdminSearchButton": AdminSearchButton_5b07a106ab24cc432f597452d272bf58,
   "@/amerta/components/DashboardLink#default": default_c3bc619fc6ea9a58b3c734facecbaf67,
+  "@/amerta/components/AdminSearch#AdminSearchProvider": AdminSearchProvider_5b07a106ab24cc432f597452d272bf58,
   "@/amerta/components/Dashboard#default": default_1adc9c57051681d25f140e20110aee95,
   "@/amerta/components/Versions/Pages/PageVersions#PageVersions": PageVersions_5a815c3a6134f53dd529f87e979e076c,
   "@/amerta/components/Imports/ImportView#ImportView": ImportView_78d45beff5565c48bd6068642c03a030,

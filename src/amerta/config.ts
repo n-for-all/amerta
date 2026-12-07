@@ -41,6 +41,7 @@ import { importWpXmlHandler } from "@/amerta/core/data/imports/import-wp-xml";
 import { DEFAULT_LOCALE, LOCALES } from "@/amerta/localization/locales";
 import { Translations } from "@/amerta/collections/Translations";
 import { searchHandler } from "@/amerta/core/utilities/search-handler";
+import { adminSearchHandler } from "@/amerta/core/utilities/admin-search-handler";
 import { EmailTemplates } from "@/amerta/collections/EmailTemplates";
 import { EmailLogs } from "@/amerta/collections/EmailLogs";
 import { dynamicTransport } from "@/amerta/utilities/emails/dynamicEmailTransport";
@@ -207,7 +208,7 @@ export function withAmerta(config: Config): Config {
         Component: "@/amerta/theme/components/Avatar#AdminAvatar",
       },
       components: {
-        beforeNavLinks: ["@/amerta/components/DashboardLink"],
+        beforeNavLinks: ["@/amerta/components/AdminSearch#AdminSearchButton", "@/amerta/components/DashboardLink"],
         beforeLogin: ["@/amerta/components/BeforeLogin"],
         graphics: {
           Logo: "@/amerta/theme/admin/Logo#Logo",
@@ -226,21 +227,26 @@ export function withAmerta(config: Config): Config {
           CustomImportPage: {
             Component: "@/amerta/components/Imports/ImportView#ImportView",
             path: "/import-wp",
+            meta: { title: "Import from WordPress", description: "Bring in posts, pages and products from a WordPress export" },
           },
           CustomSampleDataPage: {
             Component: "@/amerta/components/Imports/ImportSampleData#ImportSampleData",
             path: "/import-sample-data",
+            meta: { title: "Import sample data", description: "Fill the store with sample products and pages" },
           },
           CustomShopifyDataPage: {
             Component: "@/amerta/components/Imports/ImportShopifyData#ImportShopifyData",
             path: "/import-shopify-data",
+            meta: { title: "Import from Shopify", description: "Bring in products from a Shopify store" },
           },
           GoogleMerchantSettingsPage: {
             Component: "@/amerta/apps/google-merchant/components/SettingsView#SettingsView",
             path: "/google-merchant-settings",
+            meta: { title: "Google Merchant settings", description: "Connect the store to Google Merchant Center" },
           },
         },
-        // providers: ["@/amerta/theme/components/Onboarding/providers/Guard#SetupGuardProvider"],
+        // The quick search (⌘K); what it finds comes from the config itself, see admin-search-handler.ts
+        providers: ["@/amerta/components/AdminSearch#AdminSearchProvider"],
       },
     },
     hooks: {
@@ -535,6 +541,12 @@ export function withAmerta(config: Config): Config {
         path: "/live-search",
         method: "get",
         handler: searchHandler,
+      },
+      {
+        // The admin's quick search (⌘K): signed-in admin users only
+        path: "/admin-search",
+        method: "get",
+        handler: adminSearchHandler,
       },
       {
         path: `/${adminPath}/send-test-email`,
