@@ -8,6 +8,56 @@ import { OpenGraphType } from "next/dist/lib/metadata/types/opengraph-types";
 import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html";
 import striptags from "striptags";
 import { DocType, getPathSegment } from "./getPathSegment";
+import { getPayload } from "payload";
+import configPromise from "@payload-config";
+
+/** The collection a page type's records live in, for the types that have a record per address. */
+const COLLECTION_OF: Partial<Record<DocType, string>> = {
+  page: "pages",
+  pages: "pages",
+  post: "posts",
+  posts: "posts",
+  products: "products",
+  collection: "collections",
+  category: "categories",
+  brands: "product-brands",
+  "product-brands": "product-brands",
+  "product-tags": "product-tags",
+};
+
+/**
+ * hreflang lists only the languages a record really has: a post never translated into Arabic must not point
+ * Google to an Arabic address (that address shows the original, kept out of search). Each language uses its
+ * own slug. With a single language left, no hreflang is given at all.
+ */
+const translatedLanguages = async (doc: any, type: DocType, locale: string, languages: Record<string, string>) => {
+  const collection = COLLECTION_OF[type];
+  if (!doc?.id || !collection) return languages;
+  const codes = Object.keys(languages).filter((code) => code !== "x-default");
+  if (codes.length < 2) return {};
+  try {
+    const payload = await getPayload({ config: configPromise });
+    const found: Record<string, string> = {};
+    await Promise.all(
+      codes.map(async (code) => {
+        if (code === locale) {
+          found[code] = languages[code]!;
+          return;
+        }
+        const version: any = await payload
+          .findByID({ collection: collection as any, id: doc.id, locale: code as any, fallbackLocale: false as any, depth: 0, select: { title: true, slug: true } as any })
+          .catch(() => null);
+        if (!version || !(version.title || version.slug)) return;
+        found[code] = await generateURL({ slug: version.slug || doc.slug || "", isFrontPage: !!doc.isFrontPage, type, localeCode: code });
+      }),
+    );
+    if (Object.keys(found).length < 2) return {};
+    if (found[DEFAULT_LOCALE]) found["x-default"] = found[DEFAULT_LOCALE]!;
+    return found;
+  } catch {
+    return languages;
+  }
+};
 
 export const dynamic = "force-dynamic";
 
@@ -125,7 +175,8 @@ export const generateMeta = async (args: { doc: Partial<Page> | Partial<Post> | 
     }
   }
 
-  const { canonicalURL, languages } = await generateCanonicalURL({ slug: doc?.slug || "", isFrontPage: doc && "isFrontPage" in doc ? !!doc.isFrontPage : false, settings: settings as Settings, type, locale });
+  const { canonicalURL, languages: enabledLanguages } = await generateCanonicalURL({ slug: doc?.slug || "", isFrontPage: doc && "isFrontPage" in doc ? !!doc.isFrontPage : false, settings: settings as Settings, type, locale });
+  const languages = await translatedLanguages(doc, type, locale, enabledLanguages);
   const ogTypeFinal = (ogType == "product" ? undefined : ogType) || settings.ogType || "website";
   const other = {};
   if (ogType == "product") {
