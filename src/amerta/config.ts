@@ -208,7 +208,9 @@ export function withAmerta(config: Config): Config {
         Component: "@/amerta/theme/components/Avatar#AdminAvatar",
       },
       components: {
-        beforeNavLinks: ["@/amerta/components/AdminSearch#AdminSearchButton", "@/amerta/components/DashboardLink"],
+        beforeNavLinks: ["@/amerta/components/DashboardLink"],
+        // The quick search's button, in the header beside the language
+        actions: ["@/amerta/components/AdminSearch#AdminSearchButton"],
         beforeLogin: ["@/amerta/components/BeforeLogin"],
         graphics: {
           Logo: "@/amerta/theme/admin/Logo#Logo",

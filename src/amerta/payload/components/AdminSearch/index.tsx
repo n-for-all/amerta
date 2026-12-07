@@ -137,7 +137,7 @@ function Palette({ close }: { close: () => void }) {
   let index = -1;
   return (
     <div onMouseDown={(event) => event.target === event.currentTarget && close()} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.45)", display: "flex", justifyContent: "center", alignItems: "flex-start", paddingTop: "12vh", paddingInline: 16 }}>
-      <div role="dialog" aria-label="Search the admin" onKeyDown={keys} style={{ width: "100%", maxWidth: 620, background: "var(--theme-elevation-0)", color: "var(--theme-text)", border: "1px solid var(--theme-elevation-150)", borderRadius: 8, boxShadow: "0 20px 50px rgba(0,0,0,0.25)", overflow: "hidden" }}>
+      <div role="dialog" aria-label="Search the admin" onKeyDown={keys} style={{ width: "100%", maxWidth: 620, background: "var(--theme-elevation-0)", color: "var(--theme-text)", border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", boxShadow: "0 20px 50px rgba(0,0,0,0.25)", overflow: "hidden" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 16px", borderBottom: "1px solid var(--theme-elevation-100)" }}>
           <Search size={16} style={{ opacity: 0.5, flexShrink: 0 }} aria-hidden />
           <input
@@ -148,7 +148,7 @@ function Palette({ close }: { close: () => void }) {
             aria-label="Search"
             style={{ flex: 1, height: 52, border: 0, outline: "none", background: "transparent", color: "inherit", fontSize: 15 }}
           />
-          <kbd style={{ fontSize: 11, opacity: 0.6, border: "1px solid var(--theme-elevation-150)", borderRadius: 4, padding: "1px 6px" }}>Esc</kbd>
+          <kbd style={{ fontSize: 11, opacity: 0.6, border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-s)", padding: "1px 6px" }}>Esc</kbd>
         </div>
         <div ref={list} role="listbox" style={{ maxHeight: "60vh", overflowY: "auto", padding: 8 }}>
           {results === null && <p style={{ padding: "24px 12px", textAlign: "center", opacity: 0.6, margin: 0 }}>Searching…</p>}
@@ -172,7 +172,7 @@ function Palette({ close }: { close: () => void }) {
                       data-index={at}
                       onMouseMove={() => setActive(at)}
                       onClick={() => go(hit)}
-                      style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, padding: "8px 12px", border: 0, borderRadius: 6, cursor: "pointer", textAlign: "left", color: "inherit", background: chosen ? "var(--theme-elevation-100)" : "transparent" }}
+                      style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, padding: "8px 12px", border: 0, borderRadius: "var(--style-radius-s)", cursor: "pointer", textAlign: "left", color: "inherit", background: chosen ? "var(--theme-elevation-100)" : "transparent" }}
                     >
                       <Icon size={16} style={{ opacity: 0.5, flexShrink: 0 }} aria-hidden />
                       <span style={{ flex: 1, minWidth: 0 }}>
@@ -203,19 +203,33 @@ function Palette({ close }: { close: () => void }) {
   );
 }
 
-/** The box at the top of the menu: looks like a search field and opens the search. */
+/** In the header, beside the language: drawn like Payload's own language button, and opens the search. */
 export const AdminSearchButton: React.FC = () => {
   const [shortcut, setShortcut] = useState("Ctrl K");
   useEffect(() => setShortcut(mac() ? "⌘K" : "Ctrl K"), []);
   return (
     <button
       type="button"
+      aria-label="Search the admin"
       onClick={() => window.dispatchEvent(new Event(OPEN))}
-      style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", margin: "0 0 16px", padding: "8px 10px", border: "1px solid var(--theme-elevation-150)", borderRadius: 6, background: "var(--theme-elevation-0)", color: "var(--theme-elevation-500)", cursor: "pointer", fontSize: 13 }}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "calc(var(--base) * 0.3)",
+        height: "calc(var(--base) * 1.2)",
+        paddingInline: "calc(var(--base) * 0.4)",
+        border: 0,
+        borderRadius: "var(--style-radius-s)",
+        background: "var(--theme-elevation-100)",
+        color: "var(--theme-elevation-500)",
+        cursor: "pointer",
+        fontSize: "1rem",
+        whiteSpace: "nowrap",
+      }}
     >
       <Search size={14} aria-hidden />
-      <span style={{ flex: 1, textAlign: "left" }}>Search…</span>
-      <kbd style={{ fontSize: 11, border: "1px solid var(--theme-elevation-150)", borderRadius: 4, padding: "0 5px" }}>{shortcut}</kbd>
+      <span>Search</span>
+      <span style={{ fontWeight: 600, color: "var(--theme-elevation-800)" }}>{shortcut}</span>
     </button>
   );
 };
