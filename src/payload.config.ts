@@ -212,16 +212,19 @@ export const replaceTextTool: MCPTool = {
  * Keys and passwords kept in the settings (mail password, AI key, sign-in provider secrets, app keys).
  * They are recognised by the end of the field's name, so a field added later is covered without a list to keep.
  */
-const SECRET_FIELD = /(password|secret|secretkey|privatekey|apikey|token)$/i;
+const SECRET_FIELD = /(password|secret|secretkey|privatekey|private_key|apikey|token|serviceaccountjson|credentials)$/i;
 /** What an AI tool is shown in place of a saved key. Sending it back unchanged keeps the saved key. */
 const HIDDEN = "[hidden]";
-const SECRET_IN_JSON = /"([A-Za-z0-9_]*(?:password|secret|secretkey|privatekey|apikey|token))":"(?:[^"\\]|\\.)+"/gi;
+const SECRET_IN_JSON = /"([A-Za-z0-9_]*(?:password|secret|secretkey|privatekey|private_key|apikey|token|serviceaccountjson|credentials))":"(?:[^"\\]|\\.)+"/gi;
+/** A private key pasted anywhere (a service account file kept under any name), escaped inside JSON or not. */
+const PRIVATE_KEY = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----(?:\\n|\n)?/g;
+const hideSecretsInText = (text: string) => text.replace(SECRET_IN_JSON, `"$1":"${HIDDEN}"`).replace(PRIVATE_KEY, HIDDEN);
 
 type MCPAnswer = { content: Array<{ text: string; type: string }> };
 /** Every answer of the MCP tools passes here: saved keys are replaced by "[hidden]" wherever they appear. */
 const hideSecretsInAnswer = (response: MCPAnswer): MCPAnswer => ({
   ...response,
-  content: response.content.map((part) => (typeof part.text === "string" ? { ...part, text: part.text.replace(SECRET_IN_JSON, `"$1":"${HIDDEN}"`) } : part)),
+  content: response.content.map((part) => (typeof part.text === "string" ? { ...part, text: hideSecretsInText(part.text) } : part)),
 });
 const quiet = <T extends Record<string, Record<string, unknown>>>(entries: T): T =>
   Object.fromEntries(Object.entries(entries).map(([slug, entry]) => [slug, { ...entry, overrideResponse: hideSecretsInAnswer }])) as unknown as T;
@@ -232,7 +235,7 @@ const withoutSecrets = (value: unknown): unknown => {
   if (!value || typeof value !== "object" || value instanceof Date) return value;
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>)
-      .filter(([key, inner]) => !(SECRET_FIELD.test(key) && typeof inner === "string"))
+      .filter(([key, inner]) => !(typeof inner === "string" && (SECRET_FIELD.test(key) || inner.includes("PRIVATE KEY-----"))))
       .map(([key, inner]) => [key, withoutSecrets(inner)]),
   );
 };
@@ -377,7 +380,7 @@ const updateRowsTool = (themeCollections: string[], themeGlobals: string[]): MCP
       if (outcome.problem) return fail(outcome.problem);
       const saved = outcome.saved;
       const result = keys.reduce((value: any, key) => value?.[key], saved);
-      return { content: [{ type: "text" as const, text: JSON.stringify({ saved: true, locale, path: listPath, rows: result }).replace(SECRET_IN_JSON, `"$1":"${HIDDEN}"`) }] };
+      return { content: [{ type: "text" as const, text: hideSecretsInText(JSON.stringify({ saved: true, locale, path: listPath, rows: result })) }] };
     } catch (err: any) {
       return fail(err?.data?.errors ? JSON.stringify(err.data.errors) : err?.message || String(err));
     }

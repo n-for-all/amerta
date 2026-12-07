@@ -13,9 +13,11 @@ export const AppSettings: GlobalConfig = {
       },
     },
   },
+  // Admin-panel users only: the settings hold the apps' keys, and a signed-in shop customer is a user too.
+  // The shop's own server code reads them through the local API, which does not ask.
   access: {
-    read: ({ req: { user } }) => Boolean(user),
-    update: ({ req: { user } }) => Boolean(user),
+    read: ({ req: { user } }) => user?.collection === "users",
+    update: ({ req: { user } }) => user?.collection === "users",
   },
   fields: [
     {

@@ -8,6 +8,8 @@ export const SettingsClient = () => {
   const [currentStep, setCurrentStep] = useState(1);
   const [merchantId, setMerchantId] = useState("");
   const [serviceAccountJson, setServiceAccountJson] = useState("");
+  // A saved key is never put back on the screen: the field stays empty, and saving without a new key keeps it
+  const [keySaved, setKeySaved] = useState(false);
   const [dataSourceId, setDataSourceId] = useState("");
   const [salesChannelId, setSalesChannelId] = useState("");
   const [targetCountryId, setTargetCountryId] = useState("");
@@ -34,7 +36,7 @@ export const SettingsClient = () => {
           const googleSettings = data.appSettings?.["google-merchant"];
           if (googleSettings) {
             setMerchantId(googleSettings.merchantId || "");
-            setServiceAccountJson(googleSettings.serviceAccountJson || "");
+            setKeySaved(Boolean(googleSettings.serviceAccountJson));
             setDataSourceId(googleSettings.dataSourceId || "");
             setSalesChannelId(googleSettings.salesChannelId || "");
             setTargetCountryId(googleSettings.targetCountryId || "");
@@ -93,7 +95,7 @@ export const SettingsClient = () => {
         ...currentSettings,
         "google-merchant": {
           merchantId,
-          serviceAccountJson,
+          serviceAccountJson: serviceAccountJson || (keySaved ? "[hidden]" : ""),
           dataSourceId,
           salesChannelId,
           targetCountryId,
@@ -113,6 +115,10 @@ export const SettingsClient = () => {
 
       if (!saveRes.ok) throw new Error("Failed to save settings");
       
+      if (serviceAccountJson) {
+        setKeySaved(true);
+        setServiceAccountJson("");
+      }
       if (showToast) toast.success("Settings saved successfully.");
       return true;
     } catch (err: any) {
@@ -129,15 +135,17 @@ export const SettingsClient = () => {
       toast.error("Merchant ID is required.");
       return;
     }
-    if (!serviceAccountJson) {
+    if (!serviceAccountJson && !keySaved) {
       toast.error("Service Account JSON is required.");
       return;
     }
-    try {
-      JSON.parse(serviceAccountJson);
-    } catch (e) {
-      toast.error("Invalid Service Account JSON format.");
-      return;
+    if (serviceAccountJson) {
+      try {
+        JSON.parse(serviceAccountJson);
+      } catch (e) {
+        toast.error("Invalid Service Account JSON format.");
+        return;
+      }
     }
     
     // Save before moving to next step so backend can use credentials
@@ -348,7 +356,7 @@ export const SettingsClient = () => {
                 rows={10}
                 onChange={(e) => setServiceAccountJson(e.target.value)}
                 style={{ minHeight: '200px', fontFamily: 'monospace' }}
-                placeholder='{ "type": "service_account", "project_id": "..." }'
+                placeholder={keySaved ? "A key is saved and kept hidden. Paste a new JSON key here only to replace it." : '{ "type": "service_account", "project_id": "..." }'}
               />
             </div>
 
