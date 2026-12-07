@@ -17,6 +17,7 @@ import { slugField } from "@/amerta/fields/slug";
 
 export const ProductCollections: CollectionConfig = {
   slug: "collections",
+  custom: { search: { order: 4 } },
   access: {
     read: () => true,
   },

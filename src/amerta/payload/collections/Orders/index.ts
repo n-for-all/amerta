@@ -20,6 +20,8 @@ import { processAppOrderHooks, processAppOrderDeleted } from "@/amerta/apps/appH
 
 export const Orders: CollectionConfig = {
   slug: "orders",
+  // The admin's quick search finds an order by its number, the names on it, or its customer's name and email
+  custom: { search: { fields: ["address.firstName", "address.lastName", "billingAddress.firstName", "billingAddress.lastName"], through: { field: "orderedBy", collection: "customers" }, order: 2 } },
   versions: false,
   admin: {
     group: "",

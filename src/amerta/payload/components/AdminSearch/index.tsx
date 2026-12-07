@@ -6,9 +6,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConfig } from "@payloadcms/ui";
-import { AppWindow, ArrowDown, ArrowUp, BookOpen, CornerDownLeft, ExternalLink, FileText, LayoutGrid, Search, SlidersHorizontal } from "lucide-react";
+import { AppWindow, ArrowDown, ArrowUp, BookOpen, CornerDownLeft, ExternalLink, FileText, Folder, Image, LayoutGrid, Mail, Package, Search, ShoppingCart, SlidersHorizontal, User } from "lucide-react";
 
-type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean };
+type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string };
 
 const OPEN = "amerta:admin-search";
 const mac = () => typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
@@ -41,6 +41,12 @@ const iconFor = (hit: Hit) => {
   if (hit.group === "Sections") return LayoutGrid;
   if (hit.group === "Apps") return AppWindow;
   if (hit.group === "Pages") return FileText;
+  if (hit.collection === "products") return Package;
+  if (hit.collection === "orders") return ShoppingCart;
+  if (hit.collection === "customers" || hit.collection === "users") return User;
+  if (hit.collection === "collections" || hit.collection === "categories") return Folder;
+  if (hit.collection === "media" || hit.collection === "product-media") return Image;
+  if (hit.collection?.includes("email")) return Mail;
   return FileText;
 };
 

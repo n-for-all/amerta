@@ -19,6 +19,8 @@ import { slugField } from "@/amerta/fields/slug";
 
 export const Products: CollectionConfig = {
   slug: "products",
+  // The admin's quick search also finds a product by its codes
+  custom: { search: { fields: ["sku", "barcode", "variants.sku", "variants.barcode", "slug"], order: 1 } },
   admin: {
     useAsTitle: "title",
     defaultColumns: ["title", "_status"],

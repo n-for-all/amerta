@@ -85,6 +85,8 @@ const CustomerGroups: CollectionConfig = {
 };
 const Customers: CollectionConfig = {
   slug: "customers",
+  // The admin's quick search finds a customer by name as well as email
+  custom: { search: { fields: ["firstName", "lastName", "contact_email"], detail: ["firstName", "lastName"], order: 3 } },
   admin: {
     useAsTitle: "email",
     defaultColumns: ["firstName", "lastName", "email"],

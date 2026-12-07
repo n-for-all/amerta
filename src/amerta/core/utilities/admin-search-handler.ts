@@ -15,7 +15,7 @@ import { availableApps } from "../../apps";
  * in AMERTA_DOCS_SEARCH ("Label|https://site,Label|https://site"); docs.amerta.io when it is not set.
  */
 
-type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean };
+type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string };
 type Entry = Hit & { words: string };
 
 const text = (value: unknown, req: PayloadRequest): string => {
@@ -117,33 +117,76 @@ const rank = (entry: Entry, words: string[]) => {
   return (label.startsWith(words.join(" ")) ? 6 : 0) + words.filter((word) => label.includes(word)).length * 2 + (entry.group === "Sections" ? 1 : 0);
 };
 
-/** The records of each collection with a title field whose title (or chosen fields) contains the words. */
+/**
+ * The records of each collection with a title field whose title (or chosen fields) contains the words.
+ * A collection's `custom.search` may add `fields` to match, `detail` fields to show under the title,
+ * `through: { field, collection }` to also match through a related record (an order by its customer's name),
+ * and `order` to come first (lower first; the rest follow in the config's order).
+ */
 async function recordHits(req: PayloadRequest, query: string): Promise<Hit[]> {
   const config = req.payload.config;
   const admin = config.routes.admin === "/" ? "" : config.routes.admin;
   const access = await getAccessResults({ req });
-  const searched = config.collections.filter((collection) => {
-    const hidden = typeof collection.admin?.hidden === "function" ? true : collection.admin?.hidden;
-    return collection.admin?.useAsTitle && collection.admin.useAsTitle !== "id" && !hidden && collection.custom?.search !== false && access.collections?.[collection.slug]?.read && !collection.slug.startsWith("payload-");
-  });
+  const searched = config.collections
+    .filter((collection) => {
+      const hidden = typeof collection.admin?.hidden === "function" ? true : collection.admin?.hidden;
+      return collection.admin?.useAsTitle && collection.admin.useAsTitle !== "id" && !hidden && collection.custom?.search !== false && access.collections?.[collection.slug]?.read && !collection.slug.startsWith("payload-");
+    })
+    .map((collection, index) => ({ collection, rank: typeof collection.custom?.search?.order === "number" ? collection.custom.search.order : 100 + index }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ collection }) => collection);
+
+  const matching = async (slug: string, fields: string[], limit: number) =>
+    (
+      await req.payload.find({
+        collection: slug as any,
+        where: { or: fields.map((field) => ({ [field]: { like: query } })) },
+        limit,
+        depth: 0,
+        pagination: false,
+        overrideAccess: false,
+        user: req.user,
+        req,
+      })
+    ).docs as any[];
+
   const lists = await Promise.all(
     searched.map(async (collection) => {
+      const options = collection.custom?.search || {};
       const title = collection.admin!.useAsTitle!;
-      const extra: string[] = Array.isArray(collection.custom?.search?.fields) ? collection.custom.search.fields : [];
+      const fields: string[] = [title, ...(Array.isArray(options.fields) ? options.fields : [])];
       try {
-        const { docs } = await req.payload.find({
-          collection: collection.slug as any,
-          where: { or: [title, ...extra].map((field) => ({ [field]: { like: query } })) },
-          limit: 5,
-          depth: 0,
-          pagination: false,
-          overrideAccess: false,
-          user: req.user,
-          req,
-          select: Object.fromEntries([title, ...extra].map((field) => [field.split(".")[0], true])) as any,
-        });
+        const docs = await matching(collection.slug, fields, 5);
+        // Records found through a related one: orders of the customers whose name or email matches
+        if (options.through?.field && options.through?.collection && docs.length < 5) {
+          const related = config.collections.find((each) => each.slug === options.through.collection);
+          if (related && access.collections?.[related.slug]?.read) {
+            const relatedFields: string[] = [related.admin?.useAsTitle || "id", ...(Array.isArray(related.custom?.search?.fields) ? related.custom.search.fields : [])];
+            const owners = await matching(related.slug, relatedFields, 20);
+            if (owners.length) {
+              const { docs: more } = await req.payload.find({
+                collection: collection.slug as any,
+                where: { [options.through.field]: { in: owners.map((owner) => owner.id) } },
+                limit: 5 - docs.length,
+                depth: 1,
+                sort: "-createdAt",
+                pagination: false,
+                overrideAccess: false,
+                user: req.user,
+                req,
+              });
+              for (const doc of more as any[]) if (!docs.some((known) => known.id === doc.id)) docs.push(doc);
+            }
+          }
+        }
         const plural = text(collection.labels?.plural, req) || humanise(collection.slug);
-        return (docs as any[]).map((doc) => ({ group: plural, label: String(doc[title] || doc.id), url: `${admin}/collections/${collection.slug}/${doc.id}` }));
+        const shown = (doc: any) => {
+          const detail = (Array.isArray(options.detail) ? options.detail : []).map((field: string) => doc[field]).filter(Boolean).join(" ");
+          const owner = options.through?.field ? doc[options.through.field] : null;
+          const ownerText = owner && typeof owner === "object" ? [owner.firstName, owner.lastName].filter(Boolean).join(" ") || owner.email : "";
+          return detail || ownerText || undefined;
+        };
+        return docs.map((doc) => ({ group: plural, label: String(doc[title] || doc.id), detail: shown(doc), url: `${admin}/collections/${collection.slug}/${doc.id}`, collection: collection.slug }));
       } catch {
         return [];
       }
@@ -209,6 +252,10 @@ export const adminSearchHandler: PayloadHandler = async (req) => {
     });
 
   const [records, docs] = query.length >= 2 ? await Promise.all([recordHits(req, query), docsHits(query)]) : [[], []];
-  const results = [...admin.filter((hit) => hit.group === "Sections" || hit.group === "Apps" || hit.group === "Pages").slice(0, words.length ? 8 : 60), ...admin.filter((hit) => hit.group === "Settings").slice(0, 10), ...records, ...docs.slice(0, 8)];
+  const places = admin.filter((hit) => hit.group === "Sections" || hit.group === "Apps" || hit.group === "Pages").slice(0, words.length ? 8 : 60);
+  const settings = admin.filter((hit) => hit.group === "Settings").slice(0, 10);
+  // A place whose name starts with what was typed comes first ("ship" -> Shipping); otherwise records lead
+  const named = places.some((hit) => hit.label.toLowerCase().startsWith(query.toLowerCase()));
+  const results = named ? [...places, ...settings, ...records, ...docs.slice(0, 8)] : [...records, ...places, ...settings, ...docs.slice(0, 8)];
   return Response.json({ results }, { headers: { "Cache-Control": "no-store" } });
 };
