@@ -322,8 +322,8 @@ export function withAmerta(config: Config): Config {
               method: "get",
               handler: async (req) => {
                 const { docs } = await req.payload.find({ collection: "redirects" as any, limit: 5000, depth: 1, pagination: false, overrideAccess: true, req });
-                const paths: Record<string, (slug: string) => string> = {
-                  pages: (slug) => `/${slug}`,
+                const paths: Record<string, (slug: string, doc?: any) => string> = {
+                  pages: (slug, doc) => (doc?.isFrontPage ? "/" : `/${slug}`),
                   products: (slug) => `/product/${slug}`,
                   collections: (slug) => `/collections/${slug}`,
                   posts: (slug) => `/blog/article/${slug}`,
@@ -336,7 +336,7 @@ export function withAmerta(config: Config): Config {
                     entry.to?.type === "custom"
                       ? String(entry.to?.url || "").trim()
                       : reference?.value && typeof reference.value === "object" && reference.value.slug && paths[reference.relationTo]
-                        ? paths[reference.relationTo]!(reference.value.slug)
+                        ? paths[reference.relationTo]!(reference.value.slug, reference.value)
                         : "";
                   if (from && to && redirectPath(to) !== from) table[from] = { to, permanent: entry.type !== "302" };
                 }
