@@ -78,6 +78,83 @@ export const EcommerceSettings: GlobalConfig = {
           ],
         },
         {
+          label: "Returns",
+          description: "Your return policy, shown to Google with your products so search results can say so (for example \"30-day returns\"). Optional: left as \"Not set\", nothing about returns is shown.",
+          fields: [
+            {
+              name: "returns",
+              type: "group",
+              label: false,
+              fields: [
+                {
+                  name: "policy",
+                  type: "select",
+                  label: "Returns",
+                  defaultValue: "unset",
+                  options: [
+                    { label: "Not set", value: "unset" },
+                    { label: "Accepted within a number of days", value: "days" },
+                    { label: "Not accepted", value: "none" },
+                  ],
+                },
+                {
+                  type: "row",
+                  admin: { condition: (_, sibling) => sibling?.policy === "days" },
+                  fields: [
+                    {
+                      name: "days",
+                      type: "number",
+                      label: "Days to return",
+                      min: 1,
+                      max: 365,
+                      admin: { width: "33%", description: "Counted from delivery." },
+                      validate: (value: unknown, { siblingData }: any) => (siblingData?.policy !== "days" || (typeof value === "number" && value >= 1) ? true : "Enter how many days customers have to return an item."),
+                    },
+                    {
+                      name: "fees",
+                      type: "select",
+                      label: "Return shipping",
+                      defaultValue: "free",
+                      admin: { width: "33%" },
+                      options: [
+                        { label: "Free for the customer", value: "free" },
+                        { label: "Paid by the customer", value: "customer" },
+                      ],
+                    },
+                    {
+                      name: "method",
+                      type: "select",
+                      label: "How items come back",
+                      defaultValue: "mail",
+                      admin: { width: "33%" },
+                      options: [
+                        { label: "Sent back by post or courier", value: "mail" },
+                        { label: "Brought to the shop", value: "store" },
+                        { label: "Picked up from the customer", value: "pickup" },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: "handlingDays",
+              type: "group",
+              label: "Time to prepare an order",
+              admin: { description: "Days between an order and its dispatch, added to each shipping method's delivery days for Google. Left empty, 0 to 1 day is assumed." },
+              fields: [
+                {
+                  type: "row",
+                  fields: [
+                    { name: "min", type: "number", label: "From (days)", min: 0, max: 30, admin: { width: "50%" } },
+                    { name: "max", type: "number", label: "To (days)", min: 0, max: 30, admin: { width: "50%" } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: "Product Page",
           fields: [
             {

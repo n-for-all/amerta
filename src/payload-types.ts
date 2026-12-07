@@ -6452,6 +6452,22 @@ export interface EcommerceSettings {
    * Allow customers to add notes to their orders
    */
   allowOrderNotes?: boolean | null;
+  returns?: {
+    policy?: ('unset' | 'days' | 'none') | null;
+    /**
+     * Counted from delivery.
+     */
+    days?: number | null;
+    fees?: ('free' | 'customer') | null;
+    method?: ('mail' | 'store' | 'pickup') | null;
+  };
+  /**
+   * Days between an order and its dispatch, added to each shipping method's delivery days for Google. Left empty, 0 to 1 day is assumed.
+   */
+  handlingDays?: {
+    min?: number | null;
+    max?: number | null;
+  };
   /**
    * Icons with short promises shown under the buy box on every product page.
    */
@@ -7302,6 +7318,20 @@ export interface EcommerceSettingsSelect<T extends boolean = true> {
   orderIdTemplate?: T;
   startOrderIdFrom?: T;
   allowOrderNotes?: T;
+  returns?:
+    | T
+    | {
+        policy?: T;
+        days?: T;
+        fees?: T;
+        method?: T;
+      };
+  handlingDays?:
+    | T
+    | {
+        min?: T;
+        max?: T;
+      };
   showProductHighlights?: T;
   productHighlights?:
     | T

@@ -1,6 +1,61 @@
 import { type Product } from "@/payload-types";
 import { hasStock } from "@/amerta/core/utilities/has-stock";
 
+/** A shipping method as Google is told about it: one country, its cost, when it becomes free, and its delivery days. */
+export type JSONLDShipping = { country: string; cost: number; freeThreshold?: number | null; minDays?: number | null; maxDays?: number | null };
+/** The store's return policy (Ecommerce settings > Returns) and the days it takes to prepare an order. */
+export type JSONLDStorePolicies = {
+  shipping?: JSONLDShipping[];
+  returns?: { policy?: string | null; days?: number | null; fees?: string | null; method?: string | null } | null;
+  handlingDays?: { min?: number | null; max?: number | null } | null;
+};
+
+/** The price a shopper pays, as the page shows it: the sale price when there is a lower one. */
+const shownPrice = (price?: number | null, salePrice?: number | null) => (salePrice && salePrice > 0 && price && salePrice < price ? salePrice : price || 0);
+
+const money = (value: number) => (Math.round(value * 100) / 100).toFixed(2);
+
+/** schema.org OfferShippingDetails for an item at this price, one per shipping method. */
+const shippingDetails = (price: number, currencyCode: string, policies?: JSONLDStorePolicies) => {
+  const handlingMin = policies?.handlingDays?.min ?? 0;
+  const handlingMax = Math.max(policies?.handlingDays?.max ?? 1, handlingMin);
+  const list = (policies?.shipping || []).map((method) => {
+    const free = typeof method.freeThreshold === "number" && method.freeThreshold > 0 && price >= method.freeThreshold;
+    const details: any = {
+      "@type": "OfferShippingDetails",
+      shippingRate: { "@type": "MonetaryAmount", value: money(free ? 0 : method.cost || 0), currency: currencyCode },
+      shippingDestination: { "@type": "DefinedRegion", addressCountry: method.country },
+    };
+    if (typeof method.minDays === "number" || typeof method.maxDays === "number") {
+      const min = method.minDays ?? method.maxDays ?? 0;
+      details.deliveryTime = {
+        "@type": "ShippingDeliveryTime",
+        handlingTime: { "@type": "QuantitativeValue", minValue: handlingMin, maxValue: handlingMax, unitCode: "DAY" },
+        transitTime: { "@type": "QuantitativeValue", minValue: min, maxValue: Math.max(method.maxDays ?? min, min), unitCode: "DAY" },
+      };
+    }
+    return details;
+  });
+  return list.length ? list : undefined;
+};
+
+/** schema.org MerchantReturnPolicy, only when the store has set one. */
+const returnPolicy = (policies?: JSONLDStorePolicies) => {
+  const returns = policies?.returns;
+  const countries = Array.from(new Set((policies?.shipping || []).map((method) => method.country)));
+  if (!returns || !countries.length || !returns.policy || returns.policy === "unset") return undefined;
+  if (returns.policy === "none") return { "@type": "MerchantReturnPolicy", applicableCountry: countries, returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted" };
+  if (returns.policy !== "days" || !returns.days) return undefined;
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: countries,
+    returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+    merchantReturnDays: returns.days,
+    returnMethod: returns.method === "store" ? "https://schema.org/ReturnInStore" : returns.method === "pickup" ? "https://schema.org/ReturnAtKiosk" : "https://schema.org/ReturnByMail",
+    returnFees: returns.fees === "customer" ? "https://schema.org/ReturnFeesCustomerResponsibility" : "https://schema.org/FreeReturn",
+  };
+};
+
 /**
  * @param fallbackBrand used when the product has no brand assigned (e.g. the store's own name),
  * Google Merchant listings expect a brand on every product.
@@ -12,6 +67,8 @@ export const generateProductJSONLD = (
   fallbackBrand?: string,
   /** Approved reviews of the product; output as schema.org `review` so Google can show review snippets. */
   reviews?: { author: string; rating: number; title?: string | null; content: string; createdAt: string }[],
+  /** Shipping methods and the return policy, so Google can show delivery and returns with the price. */
+  policies?: JSONLDStorePolicies,
 ) => {
   const brandName = (typeof product.brand === 'object' && product.brand ? product.brand.title : undefined) || fallbackBrand || undefined;
   
@@ -22,6 +79,12 @@ export const generateProductJSONLD = (
         : undefined);
 
   const currencyCode = (currency?.code || "USD").toUpperCase();
+  const returns = returnPolicy(policies);
+  /** Delivery and returns, added to an offer at this price. */
+  const policiesFor = (price: number) => {
+    const shipping = shippingDetails(price, currencyCode, policies);
+    return { ...(shipping ? { shippingDetails: shipping } : {}), ...(returns ? { hasMerchantReturnPolicy: returns } : {}) };
+  };
 
   const commonData: any = {
     "@context": "https://schema.org",
@@ -72,8 +135,24 @@ export const generateProductJSONLD = (
       }
     });
 
+    // One price range for the whole product ("AED X to AED Y"), from the prices the page shows
+    const prices = product.variants.map((v) => shownPrice(v.price, (v as any).salePrice)).filter((price) => price > 0);
+    const range = prices.length
+      ? {
+          offers: {
+            "@type": "AggregateOffer",
+            priceCurrency: currencyCode,
+            lowPrice: money(Math.min(...prices)),
+            highPrice: money(Math.max(...prices)),
+            offerCount: prices.length,
+            availability: product.variants.some((v) => v.stockStatus === "in_stock") ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+          },
+        }
+      : {};
+
     return {
       ...commonData,
+      ...range,
       "@type": "ProductGroup",
       "productGroupID": product.sku || product.id,
       "variesBy": Array.from(variesBySet),
@@ -100,6 +179,7 @@ export const generateProductJSONLD = (
         
         const variantImage = v.image && typeof v.image === 'object' ? v.image.url : defaultImage;
         
+        const price = shownPrice(v.price, (v as any).salePrice);
         const variantData: any = {
           "@type": "Product",
           "sku": v.sku || product.sku || `${product.id}-${v.id}`,
@@ -108,8 +188,9 @@ export const generateProductJSONLD = (
             "@type": "Offer",
             "url": `${url}?variant=${v.id}`,
             "priceCurrency": currencyCode,
-            "price": v.price?.toString(),
+            "price": money(price),
             "availability": v.stockStatus === 'in_stock' ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            ...policiesFor(price),
           }
         };
         
@@ -134,8 +215,9 @@ export const generateProductJSONLD = (
         "@type": "Offer",
         "url": url,
         "priceCurrency": currencyCode,
-        "price": product.price?.toString(),
+        "price": money(shownPrice(product.price, (product as any).salePrice)),
         "availability": (product.type === "bundle" ? hasStock(product) : product.stockStatus === 'in_stock') ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        ...policiesFor(shownPrice(product.price, (product as any).salePrice)),
       }
     };
   }
