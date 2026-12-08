@@ -12,6 +12,15 @@ import { ADMIN_EMAILS } from "@/amerta/collections/EmailTemplates";
 const decodeSubject = (s: string) =>
   s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
+/** The staff an admin alert goes to: the chosen recipients that still exist (a store made from another shop's
+ *  content can point at people who are not in it), or else every administrator, so an alert never goes to nobody. */
+async function staffAddresses(payload: any, templateDoc: any): Promise<string> {
+  const chosen = ((templateDoc.staffRecipients || []) as any[]).map((user) => (user && typeof user === "object" ? user.email : null)).filter(Boolean);
+  if (chosen.length) return chosen.join(", ");
+  const admins = await payload.find({ collection: "users", where: { roles: { contains: "admin" } }, limit: 20, depth: 0, overrideAccess: true });
+  return (admins.docs as User[]).map((user) => user.email).filter(Boolean).join(", ");
+}
+
 type AdminEmail = typeof ADMIN_EMAILS[number];
 export async function generateAdminEmailTemplate(name: AdminEmail) {
   const payload = await getPayload({ config: configPromise });
@@ -33,7 +42,8 @@ export async function generateAdminEmailTemplate(name: AdminEmail) {
 
   const templateDoc = emailTemplateQuery.docs[0]!;
 
-  if (!templateDoc.staffRecipients || (templateDoc.staffRecipients as User[]).length === 0) {
+  const staff = await staffAddresses(payload, templateDoc);
+  if (!staff) {
     throw new Error(`No staff recipients defined for admin email template "${name}".`);
   }
 
@@ -53,7 +63,7 @@ export async function generateAdminEmailTemplate(name: AdminEmail) {
   }
 
   const getTemplate = async ({ props }: { props?: Record<string, any> }) => {
-    const to = ((templateDoc.staffRecipients || []) as User[]).map((user) => user.email).join(", ");
+    const to = staff;
     const mergedContext = {
       ...defaultTemplateSettings,
       ...props,
@@ -71,7 +81,7 @@ export async function generateAdminEmailTemplate(name: AdminEmail) {
       ...props,
     };
 
-    const to = ((templateDoc.staffRecipients || []) as User[]).map((user) => user.email).join(", ");
+    const to = staff;
 
     const subject = decodeSubject(nunjucks.renderString(templateDoc.subject, mergedContext));
     const html = nunjucks.renderString(templateDoc.body, mergedContext);

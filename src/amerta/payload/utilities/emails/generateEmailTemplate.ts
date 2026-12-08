@@ -8,6 +8,16 @@ import { format } from "date-fns";
 import { ADMIN_EMAILS, CUSTOMER_EMAILS } from "@/amerta/collections/EmailTemplates";
 import { Customer, User } from "@/payload-types";
 
+/** The staff an admin alert goes to: the chosen recipients that still exist (a store made from another shop's
+ *  content can point at people who are not in it), or else every administrator, so an alert never goes to nobody. */
+async function staffAddresses(payload: any, templateDoc: any): Promise<string> {
+  const chosen = ((templateDoc.staffRecipients || []) as any[]).map((user) => (user && typeof user === "object" ? user.email : null)).filter(Boolean);
+  if (chosen.length) return chosen.join(", ");
+  const admins = await payload.find({ collection: "users", where: { roles: { contains: "admin" } }, limit: 20, depth: 0, overrideAccess: true });
+  return (admins.docs as User[]).map((user) => user.email).filter(Boolean).join(", ");
+}
+
+
 /** Subjects are plain text: undo the HTML escaping nunjucks applies (autoescape is for the HTML body). */
 const decodeSubject = (s: string) =>
   s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -68,7 +78,7 @@ export async function generateEmailTemplate(name: CustomerEmail) {
 
     const subject = decodeSubject(nunjucks.renderString(templateDoc.subject, mergedContext));
     const html = nunjucks.renderString(templateDoc.body, mergedContext);
-    const to = ADMIN_EMAILS.includes(name as typeof ADMIN_EMAILS[number]) ? ((templateDoc.staffRecipients || []) as User[]).map((r: User) => r.email).join(",") || "" : customer.hasAccount === "1" ? customer.email : customer.contact_email || "";
+    const to = ADMIN_EMAILS.includes(name as typeof ADMIN_EMAILS[number]) ? await staffAddresses(payload, templateDoc) : customer.hasAccount === "1" ? customer.email : customer.contact_email || "";
 
     try {
       const emailResult = await payload.sendEmail({
