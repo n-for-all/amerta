@@ -152,7 +152,7 @@ export async function loadOnboarding(req: PayloadRequest) {
       phoneCodes: Array.from(new Map(COUNTRIES.map((country) => [`${country.code}|${country.name}`, { label: `${country.name} (${country.code})`, value: country.code }])).values()),
       defaultLocale: (payload.config.localization && payload.config.localization.defaultLocale) || "en",
       // Sign-in methods that need keys from another company are only named here; they are turned on in Settings
-      keyedSignIns: AUTH_PROVIDERS.filter((provider) => !["email-code", "webauthn"].includes(provider.slug)).map((provider) => (provider.slug === "phone-code" ? "Phone (WhatsApp or SMS, through Twilio)" : provider.label)),
+      keyedSignIns: AUTH_PROVIDERS.filter((provider) => !["email-code", "webauthn"].includes(provider.slug)).map((provider) => (provider.slug === "phone-code" ? "Phone (WhatsApp through PubSub, SMS through Twilio)" : provider.label)),
     },
   });
 }

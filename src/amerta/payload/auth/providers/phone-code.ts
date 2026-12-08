@@ -1,11 +1,10 @@
 import { AuthProvider, AuthResult } from "../types";
 
-// Sign in with a one-time code sent to the customer's phone by WhatsApp (through PubSub or Twilio) or SMS (through
-// Twilio Verify), with the store's own keys. Not an OAuth provider: the code is asked for and checked through
+// Sign in with a one-time code sent to the customer's phone by WhatsApp (through PubSub) or SMS (through Twilio
+// Verify), with the store's own keys. Not an OAuth provider: the code is asked for and checked through
 // /api/customers/phone-code/send, /verify and /complete.
-const usesWhatsApp = (sibling: any) => (sibling?.channel || "whatsapp_sms") !== "sms";
-const usesTwilio = (sibling: any) => (sibling?.channel || "whatsapp_sms") !== "whatsapp" || sibling?.whatsappProvider === "twilio";
-const usesPubsub = (sibling: any) => usesWhatsApp(sibling) && sibling?.whatsappProvider !== "twilio";
+const usesPubsub = (sibling: any) => (sibling?.channel || "whatsapp_sms") !== "sms"; // WhatsApp
+const usesTwilio = (sibling: any) => (sibling?.channel || "whatsapp_sms") !== "whatsapp"; // SMS
 export const PhoneCodeProvider: AuthProvider = {
   slug: "phone-code",
   label: "Phone code",
@@ -23,21 +22,10 @@ export const PhoneCodeProvider: AuthProvider = {
       ],
     },
     {
-      name: "whatsappProvider",
-      label: "Send WhatsApp codes through",
-      type: "select",
-      defaultValue: "pubsub",
-      options: [
-        { label: "PubSub", value: "pubsub" },
-        { label: "Twilio", value: "twilio" },
-      ],
-      admin: { condition: (_data, sibling) => usesWhatsApp(sibling), description: "PubSub sends the code from your own WhatsApp number, in its authentication template." },
-    },
-    {
       name: "pubsubApiKey",
       label: "PubSub API key",
       type: "text",
-      admin: { condition: (_data, sibling) => usesPubsub(sibling), description: "In PubSub: Account → API key. Kept secret: it is never shown to visitors or AI tools." },
+      admin: { condition: (_data, sibling) => usesPubsub(sibling), description: "WhatsApp codes are sent through PubSub, from your own WhatsApp number. In PubSub: Account → API key. Kept secret: it is never shown to visitors or AI tools." },
     },
     {
       name: "pubsubAppKey",
@@ -68,7 +56,7 @@ export const PhoneCodeProvider: AuthProvider = {
       name: "accountSid",
       label: "Twilio Account SID",
       type: "text",
-      admin: { condition: (_data, sibling) => usesTwilio(sibling), description: "In the Twilio Console, on the account's home page. Starts with AC." },
+      admin: { condition: (_data, sibling) => usesTwilio(sibling), description: "SMS codes are sent through Twilio. In the Twilio Console, on the account's home page. Starts with AC." },
     },
     {
       name: "authToken",

@@ -6,8 +6,8 @@ import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
 import { clientIp, json, normalEmail, startSession, tidy, tooOften, validEmail } from "./login-code";
 
 // Sign in with a code sent to the customer's phone. WhatsApp goes through PubSub (an authentication template that
-// carries a code Amerta makes and checks, like email codes) or through Twilio Verify; SMS goes through Twilio Verify,
-// which makes and checks its own code. Amerta adds its own limits, keeps the number (and, for its own codes, a hash
+// carries a code Amerta makes and checks, like email codes); SMS goes through Twilio Verify, which makes and checks
+// its own code. Amerta adds its own limits, keeps the number (and, for its own codes, a hash
 // of the code) in a short-lived signed cookie so a code is only checked in the browser that asked for it, and finds
 // or makes the customer.
 //
@@ -28,7 +28,6 @@ type Claim = { countryCode: string; national: string; nonce: string; verified?: 
 
 const PUBSUB = "https://pubsub.nextmark.ae";
 const channelsOf = (settings: any) => (settings.channel === "sms" ? ["sms"] : settings.channel === "whatsapp" ? ["whatsapp"] : ["whatsapp", "sms"]);
-const whatsappBy = (settings: any) => (settings.whatsappProvider === "twilio" ? "twilio" : "pubsub");
 const hasTwilio = (settings: any) => !!(settings.accountSid && settings.authToken && settings.verifyServiceSid);
 const hasPubsub = (settings: any) => !!(settings.pubsubApiKey && settings.pubsubAppKey && settings.pubsubPhoneNumberId && settings.pubsubTemplate);
 
@@ -38,8 +37,8 @@ async function phoneSettings(): Promise<any | null> {
   const phone = settings?.phoneCodeSettings;
   if (!phone?.enabled) return null;
   const channels = channelsOf(phone);
-  const needsTwilio = channels.includes("sms") || (channels.includes("whatsapp") && whatsappBy(phone) === "twilio");
-  const needsPubsub = channels.includes("whatsapp") && whatsappBy(phone) === "pubsub";
+  const needsTwilio = channels.includes("sms");
+  const needsPubsub = channels.includes("whatsapp");
   return (!needsTwilio || hasTwilio(phone)) && (!needsPubsub || hasPubsub(phone)) ? phone : null;
 }
 
@@ -136,7 +135,7 @@ export async function sendPhoneCode(req: PayloadRequest) {
   let hash: string | undefined;
   let problem = "The code could not be sent. Please try again in a moment.";
   for (const channel of wanted) {
-    if (channel === "whatsapp" && whatsappBy(settings) === "pubsub") {
+    if (channel === "whatsapp") {
       const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
       const result = await pubsub(settings, phone.e164, code).catch((error) => ({ ok: false, status: 0, data: { error: String(error) } }));
       if (result.ok) {
