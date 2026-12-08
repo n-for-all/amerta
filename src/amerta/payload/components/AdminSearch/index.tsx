@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConfig } from "@payloadcms/ui";
-import { AppWindow, ArrowDown, ArrowUp, BookOpen, CornerDownLeft, ExternalLink, FileText, Folder, Image, LayoutGrid, Mail, Package, Search, ShoppingCart, SlidersHorizontal, User } from "lucide-react";
+import { AppWindow, ArrowDown, ArrowUp, BookOpen, CornerDownLeft, ExternalLink, FileText, Folder, Image, LayoutGrid, Mail, Package, Search, ShoppingCart, SlidersHorizontal, Store, User } from "lucide-react";
 
 type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string };
 
@@ -237,6 +237,35 @@ export const AdminSearchButton: React.FC = () => {
       <span>Search</span>
       <span style={{ fontWeight: 600, color: "var(--theme-elevation-800)" }}>{shortcut}</span>
     </button>
+  );
+};
+
+/** In the header, beside the search: opens the shop's front in a new tab. */
+export const VisitStoreButton: React.FC = () => {
+  const { config } = useConfig();
+  return (
+    <a
+      href={`${config.serverURL || ""}/`}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Open the store in a new tab"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "calc(var(--base) * 0.3)",
+        height: "calc(var(--base) * 1.2)",
+        paddingInline: "calc(var(--base) * 0.4)",
+        borderRadius: "var(--style-radius-s)",
+        background: "var(--theme-elevation-100)",
+        color: "var(--theme-elevation-800)",
+        fontSize: "1rem",
+        textDecoration: "none",
+        whiteSpace: "nowrap",
+      }}
+    >
+      <Store size={14} aria-hidden />
+      <span>Visit store</span>
+    </a>
   );
 };
 
