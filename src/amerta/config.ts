@@ -35,7 +35,7 @@ import { CartRules } from "@/amerta/collections/CartRules";
 import { Coupons } from "@/amerta/collections/Coupons";
 import { Shipping } from "@/amerta/collections/Shipping";
 import PaymentsConfig from "@/amerta/collections/Payment";
-import { createStoreData, importBaseData } from "@/amerta/core/utilities/seed-data";
+import { addMissingEmailTemplates, createStoreData, importBaseData } from "@/amerta/core/utilities/seed-data";
 import { importWooProductsHandler } from "@/amerta/core/data/imports/import-woo-products";
 import { importWpXmlHandler } from "@/amerta/core/data/imports/import-wp-xml";
 import { DEFAULT_LOCALE, LOCALES } from "@/amerta/localization/locales";
@@ -426,6 +426,8 @@ export function withAmerta(config: Config): Config {
           limit: 1,
         });
         if (stores.totalDocs > 0) {
+          const added = await addMissingEmailTemplates(payload).catch((error) => (console.error("Could not add new email templates:", error), 0));
+          if (added) console.log(`✓ Added ${added} new email template(s).`);
           return;
         }
 
