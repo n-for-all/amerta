@@ -26,6 +26,7 @@ import { printf } from "fast-printf";
 import { KeyRound, Mail } from "lucide-react";
 import { PasskeyCancelled, passkeysSupported, signInWithPasskey } from "@/amerta/core/utilities/passkeys";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
+import { PhoneSignIn } from "./PhoneSignIn";
 
 const loginSchema = z.object({
   email: z.email("Please enter a valid email address"),
@@ -68,10 +69,11 @@ const LoginForm: React.FC<{
   const [canUsePasskeys, setCanUsePasskeys] = React.useState(false);
   useEffect(() => setCanUsePasskeys(passkeysSupported()), []);
   const passkeyEnabled = canUsePasskeys && providers.some((p) => p.type === "webauthn");
-  const oauthProviders = providers.filter((p) => p.type !== "webauthn" && p.type !== "email-code");
+  const oauthProviders = providers.filter((p) => !["webauthn", "email-code", "phone-code"].includes(p.type));
+  const phoneProvider = providers.find((p) => p.type === "phone-code");
   const codeProvider = providers.find((p) => p.type === "email-code");
   // Sign in with a code sent by email: "email" asks for the address, "code" for the 6 digits
-  const [mode, setMode] = React.useState<"password" | "code">("password");
+  const [mode, setMode] = React.useState<"password" | "code" | "phone">("password");
   const [codeStep, setCodeStep] = React.useState<"email" | "code">("email");
   const [codeEmail, setCodeEmail] = React.useState("");
   const [code, setCode] = React.useState("");
@@ -194,8 +196,17 @@ const LoginForm: React.FC<{
     [code, codeEmail, postCode, setUser, afterLogin, __],
   );
 
+  /** After a code signed the customer in: load them and go on. */
+  const finishSignIn = useCallback(async () => {
+    const me = await fetch(`${getServerSideURL()}/api/customers/me`, { credentials: "include", cache: "no-store" });
+    const data = me.ok ? await me.json() : null;
+    if (!data?.customer) throw new Error(__("Login failed. Please try again."));
+    setUser(data.customer);
+    afterLogin();
+  }, [setUser, afterLogin, __]);
+
   const switchMode = useCallback(
-    (next: "password" | "code") => {
+    (next: "password" | "code" | "phone") => {
       setError(null);
       setCodeNotice(null);
       setVerification(false);
@@ -271,7 +282,7 @@ const LoginForm: React.FC<{
 
   return (
     <Form {...form}>
-      <form onSubmit={useCode ? (codeStep === "email" ? sendCode : verifyCode) : form.handleSubmit(onSubmit)}>
+      <form onSubmit={mode === "phone" ? (e) => e.preventDefault() : useCode ? (codeStep === "email" ? sendCode : verifyCode) : form.handleSubmit(onSubmit)}>
         <div className="flex items-center justify-center h-full">
           <div className="flex flex-col items-center gap-6 lg:justify-start">
             {logo}
@@ -375,7 +386,14 @@ const LoginForm: React.FC<{
                   </div>
                 </>
               ) : null}
-              {useCode ? (
+              {mode === "phone" && phoneProvider ? (
+                <div className="flex flex-col w-full gap-4">
+                  <PhoneSignIn provider={phoneProvider} __={__} onError={setError} onSignedIn={finishSignIn} />
+                  <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode(codeProvider?.default ? "code" : "password")}>
+                    {__("Use your email instead")}
+                  </button>
+                </div>
+              ) : useCode ? (
                 <div className="flex flex-col w-full gap-4">
                   {codeStep === "email" ? (
                     <div className="flex flex-col gap-2">
@@ -418,6 +436,11 @@ const LoginForm: React.FC<{
                   <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("password")}>
                     {__("Use password instead")}
                   </button>
+                  {phoneProvider && (
+                    <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("phone")}>
+                      {__("Use your phone number instead")}
+                    </button>
+                  )}
                 </div>
               ) : (
               <>
@@ -478,6 +501,11 @@ const LoginForm: React.FC<{
               {codeProvider && (
                 <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("code")}>
                   {__("Email me a sign-in code instead")}
+                </button>
+              )}
+              {phoneProvider && (
+                <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("phone")}>
+                  {__("Use your phone number instead")}
                 </button>
               )}
               </>

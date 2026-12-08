@@ -46,7 +46,7 @@ export const Onboarding = async ({ initPageResult, params, searchParams }: Admin
     phoneCodes: Array.from(new Map(COUNTRIES.map((country) => [`${country.code}|${country.name}`, { label: `${country.name} (${country.code})`, value: country.code }])).values()),
     // Sign-in methods that work without keys from another company are turned on here; the rest need keys first
     defaultLocale: (payload.config.localization && payload.config.localization.defaultLocale) || "en",
-    keyedSignIns: AUTH_PROVIDERS.filter((provider) => !["email-code", "webauthn"].includes(provider.slug)).map((provider) => provider.label),
+    keyedSignIns: AUTH_PROVIDERS.filter((provider) => !["email-code", "webauthn"].includes(provider.slug)).map((provider) => (provider.slug === "phone-code" ? "Phone (WhatsApp or SMS, through Twilio)" : provider.label)),
   };
 
   return (

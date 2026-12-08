@@ -20,6 +20,7 @@ export const getEnabledAuthProviders = async () => {
     type: provider.slug,
     label: provider.label,
     ...(provider.slug === "email-code" ? { default: authSettings[`${camelSlug(provider.slug)}Settings`]?.default !== false } : {}),
+    ...(provider.slug === "phone-code" ? { channel: authSettings[`${camelSlug(provider.slug)}Settings`]?.channel || "whatsapp_sms", countryCode: (authSettings as any).defaultPhoneCountryCode || "" } : {}),
   }));
 
   return NextResponse.json({ providers: enabledProviders });

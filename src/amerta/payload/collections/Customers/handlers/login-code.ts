@@ -18,7 +18,7 @@ const COOKIE_PATH = "/api/customers/login-code";
 const TTL = 10 * 60; // seconds a code works
 const MAX_TRIES = 5;
 
-const json = (body: any, status = 200, headers: Record<string, string> = {}) =>
+export const json = (body: any, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 
 const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
@@ -30,15 +30,15 @@ async function codeSettings(): Promise<any | null> {
   return settings?.emailCodeSettings?.enabled ? settings.emailCodeSettings : null;
 }
 
-const normalEmail = (value: unknown) => String(value || "").trim().toLowerCase();
-const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+export const normalEmail = (value: unknown) => String(value || "").trim().toLowerCase();
+export const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const digest = (secret: string, nonce: string, email: string, code: string) => crypto.createHmac("sha256", secret).update(`${nonce}:${email}:${code}`).digest("hex");
-const clientIp = (req: PayloadRequest) => (req.headers.get("x-forwarded-for") || "").split(",")[0]!.trim() || req.headers.get("x-real-ip") || "unknown";
+export const clientIp = (req: PayloadRequest) => (req.headers.get("x-forwarded-for") || "").split(",")[0]!.trim() || req.headers.get("x-real-ip") || "unknown";
 
 // Limits, kept in this process: how often a code may be asked for, and how many tries each code has had
 const asked = new Map<string, number[]>();
 const tries = new Map<string, { count: number; until: number }>();
-function tooOften(key: string, perMinute: number, perHour: number) {
+export function tooOften(key: string, perMinute: number, perHour: number) {
   const now = Date.now();
   const times = (asked.get(key) || []).filter((at) => now - at < 3600_000);
   if (times.filter((at) => now - at < 60_000).length >= perMinute || times.length >= perHour) {
@@ -48,7 +48,7 @@ function tooOften(key: string, perMinute: number, perHour: number) {
   asked.set(key, [...times, now]);
   return false;
 }
-function tidy() {
+export function tidy() {
   const now = Date.now();
   if (asked.size > 5000) for (const [key, times] of asked) if (!times.some((at) => now - at < 3600_000)) asked.delete(key);
   if (tries.size > 5000) for (const [key, entry] of tries) if (entry.until < now) tries.delete(key);
@@ -159,12 +159,16 @@ export async function verifyLoginCode(req: PayloadRequest) {
     customer = await payload.update({ collection: "customers", id: customer.id, data: { _verified: true, hasAccount: "1" } as any, depth: 0 });
   }
 
-  const token = jwt.sign({ email: customer.email, id: customer.id, collection: "customers" }, payload.secret, { expiresIn: "7d" });
+  return startSession(payload.secret, customer, { created: !found.docs[0] }, [clearCodeCookie()]);
+}
+
+/** Signs the customer in: the session cookie, and any cookies to clear, with the answer. */
+export function startSession(secret: string, customer: any, extra: Record<string, any> = {}, cookies: string[] = []) {
+  const token = jwt.sign({ email: customer.email, id: customer.id, collection: "customers" }, secret, { expiresIn: "7d" });
   const session = [`${CUSTOMER_AUTH_TOKEN}=${token}`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=604800"];
   if (process.env.NODE_ENV === "production") session.push("Secure");
-
   const headers = new Headers({ "Content-Type": "application/json" });
   headers.append("Set-Cookie", session.join("; "));
-  headers.append("Set-Cookie", clearCodeCookie());
-  return new Response(JSON.stringify({ user: { id: customer.id, email: customer.email }, created: !found.docs[0] }), { status: 200, headers });
+  for (const cookie of cookies) headers.append("Set-Cookie", cookie);
+  return new Response(JSON.stringify({ user: { id: customer.id, email: customer.email }, ...extra }), { status: 200, headers });
 }

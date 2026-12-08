@@ -23,6 +23,7 @@ import authOptions from "./handlers/webauthn/auth-options";
 import authVerify from "./handlers/webauthn/auth-verify";
 import { deletePasskeyHandler, listPasskeysHandler } from "./handlers/webauthn/passkeys";
 import { sendLoginCode, verifyLoginCode } from "./handlers/login-code";
+import { completePhoneAccount, sendPhoneCode, verifyPhoneCode } from "./handlers/phone-code";
 import jwt from "jsonwebtoken";
 import { parse } from "cookie";
 import { cookies } from "next/headers";
@@ -487,6 +488,22 @@ const Customers: CollectionConfig = {
       path: "/login-code/verify",
       method: "post",
       handler: verifyLoginCode,
+    },
+    // Sign-in code by WhatsApp or SMS, through the store's Twilio Verify
+    {
+      path: "/phone-code/send",
+      method: "post",
+      handler: sendPhoneCode,
+    },
+    {
+      path: "/phone-code/verify",
+      method: "post",
+      handler: verifyPhoneCode,
+    },
+    {
+      path: "/phone-code/complete",
+      method: "post",
+      handler: completePhoneAccount,
     },
     // WebAuthn / Passkey endpoints
     {
