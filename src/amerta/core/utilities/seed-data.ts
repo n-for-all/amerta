@@ -4,20 +4,6 @@ import countries from "../data/countries.json";
 import emailTemplates from "../data/email-templates.json";
 import { EmailTemplate, ProductOption } from "@/payload-types";
 
-/** Adds the email templates the store does not have yet (never changes one it has), so a template that comes
- *  with a newer Amerta appears in Email Templates after an update. Returns how many were added. */
-export const addMissingEmailTemplates = async (payload: Payload) => {
-  const have = await payload.find({ collection: "email-templates", limit: 200, depth: 0, pagination: false, select: { type: true } as any });
-  const known = new Set(have.docs.map((doc: any) => doc.type));
-  let added = 0;
-  for (const emailTemplate of emailTemplates) {
-    if (known.has(emailTemplate.type)) continue;
-    await payload.create({ collection: "email-templates", data: { body: emailTemplate.body, subject: emailTemplate.subject, type: emailTemplate.type as EmailTemplate["type"] } });
-    added++;
-  }
-  return added;
-};
-
 export const importBaseData = async (payload: Payload) => {
   const logs: string[] = [];
   const log = (msg: string) => logs.push(msg);

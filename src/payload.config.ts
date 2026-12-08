@@ -1,4 +1,5 @@
 import { mongooseAdapter } from "@payloadcms/db-mongodb";
+import { migrations } from "./migrations";
 import { mcpPlugin } from "@payloadcms/plugin-mcp";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "path";
@@ -414,6 +415,7 @@ export default buildConfig(
     },
     db: mongooseAdapter({
       url: process.env.DATABASE_URL || "",
+      prodMigrations: migrations, // each runs once, when the store starts after an update
       connectOptions: {
         maxPoolSize: 50, // Default is usually 5 or 10. Bump this up.
         minPoolSize: 10,
