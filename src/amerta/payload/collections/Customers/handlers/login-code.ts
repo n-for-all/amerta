@@ -54,8 +54,19 @@ function tidy() {
   if (tries.size > 5000) for (const [key, entry] of tries) if (entry.until < now) tries.delete(key);
 }
 
-/** The code email: the store's own "Sign-in Code" template when it has one, otherwise the built-in one. */
-async function codeEmail(props: Record<string, any>) {
+/** The code email: the store's own "Sign-in Code" template. A store made before there was one gets it added to
+ * its Email Templates the first time, so it can be changed there; one the store turned off is still sent, built in,
+ * because signing in needs it. */
+async function codeEmail(payload: PayloadRequest["payload"], props: Record<string, any>) {
+  try {
+    const kept = await payload.find({ collection: "email-templates", where: { type: { equals: "customer_login_code" } }, limit: 1, depth: 0 });
+    if (!kept.totalDocs) {
+      const fallback = (emailTemplates as any[]).find((template) => template.type === "customer_login_code");
+      await payload.create({ collection: "email-templates", data: { ...fallback, enabled: true } as any });
+    }
+  } catch (error) {
+    console.error("Could not add the Sign-in Code email template:", error);
+  }
   try {
     const { getTemplate } = await generateEmailTemplate("customer_login_code");
     return await getTemplate({ props });
@@ -93,7 +104,7 @@ export async function sendLoginCode(req: PayloadRequest) {
   if (customer || settings.createAccounts !== false) {
     try {
       const defaults = await getDefaultEmailTemplateSettings();
-      const { subject, html } = await codeEmail({ user: customer || { email }, code, minutes: TTL / 60 });
+      const { subject, html } = await codeEmail(payload, { user: customer || { email }, code, minutes: TTL / 60 });
       await payload.sendEmail({ to: email, from: defaults.fromEmail || undefined, subject, html });
     } catch (error) {
       console.error("Failed to send the sign-in code:", error);
