@@ -24,7 +24,7 @@ import { getURL } from "@/amerta/utilities/getURL";
 import { loginWith } from "@/amerta/core/utilities/login-with";
 import { printf } from "fast-printf";
 import { KeyRound, Mail } from "lucide-react";
-import { PasskeyCancelled, passkeysSupported, signInWithPasskey } from "@/amerta/core/utilities/passkeys";
+import { PasskeyCancelled, passkeyAutofillSupported, passkeysSupported, signInWithPasskey, signInWithPasskeyAutofill } from "@/amerta/core/utilities/passkeys";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
 import { PhoneSignIn } from "./PhoneSignIn";
 
@@ -69,6 +69,13 @@ const LoginForm: React.FC<{
   const [canUsePasskeys, setCanUsePasskeys] = React.useState(false);
   useEffect(() => setCanUsePasskeys(passkeysSupported()), []);
   const passkeyEnabled = canUsePasskeys && providers.some((p) => p.type === "webauthn");
+  // Where the browser can, saved passkeys are offered in the email field's autofill list (only to someone who has
+  // one for this shop), so no passkey button is shown; elsewhere the button stays
+  const [passkeyAutofill, setPasskeyAutofill] = React.useState(false);
+  useEffect(() => {
+    if (passkeyEnabled) passkeyAutofillSupported().then(setPasskeyAutofill);
+  }, [passkeyEnabled]);
+  const showPasskeyButton = passkeyEnabled && !passkeyAutofill;
   const oauthProviders = providers.filter((p) => !["webauthn", "email-code", "phone-code"].includes(p.type));
   const phoneProvider = providers.find((p) => p.type === "phone-code");
   const codeProvider = providers.find((p) => p.type === "email-code");
@@ -173,16 +180,17 @@ const LoginForm: React.FC<{
   );
 
   const verifyCode = useCallback(
-    async (e?: React.FormEvent) => {
+    async (e?: React.FormEvent, typed?: string) => {
       e?.preventDefault();
       setError(null);
-      if (code.replace(/\D/g, "").length !== 6) {
+      const code6 = (typed ?? code).replace(/\D/g, "");
+      if (code6.length !== 6) {
         setError(__("Please enter the 6-digit code from the email."));
         return;
       }
       setIsLoading(true);
       try {
-        await postCode("verify", { email: codeEmail.trim(), code });
+        await postCode("verify", { email: codeEmail.trim(), code: code6 });
         const me = await fetch(`${getServerSideURL()}/api/customers/me`, { credentials: "include", cache: "no-store" });
         const data = me.ok ? await me.json() : null;
         if (!data?.customer) throw new Error(__("Login failed. Please try again."));
@@ -204,6 +212,21 @@ const LoginForm: React.FC<{
     setUser(data.customer);
     afterLogin();
   }, [setUser, afterLogin, __]);
+
+  // While an email field is on screen, wait for the shopper to pick a saved passkey from its autofill list
+  const emailFieldShown = mode === "password" || (mode === "code" && codeStep === "email");
+  useEffect(() => {
+    if (!passkeyAutofill || !emailFieldShown) return;
+    let live = true;
+    signInWithPasskeyAutofill()
+      .then(() => (live ? finishSignIn() : undefined))
+      .catch((err: any) => {
+        if (live && !(err instanceof PasskeyCancelled)) setError(__(err.message) || __("Login failed. Please try again."));
+      });
+    return () => {
+      live = false;
+    };
+  }, [passkeyAutofill, emailFieldShown, mode, finishSignIn, __]);
 
   const switchMode = useCallback(
     (next: "password" | "code" | "phone") => {
@@ -313,9 +336,9 @@ const LoginForm: React.FC<{
                 }}
               />
               {errorMessage && <Message error={errorMessage} />}
-              {passkeyEnabled || oauthProviders.length > 0 ? (
+              {showPasskeyButton || oauthProviders.length > 0 ? (
                 <>
-                  {passkeyEnabled && (
+                  {showPasskeyButton && (
                     <Button type="button" variant="outline" onClick={onPasskeyLogin} disabled={passkeyLoading} className="w-full">
                       <KeyRound className="w-5 h-5 mr-2 rtl:ml-2 rtl:mr-0" />
                       {passkeyLoading ? __("Waiting for your passkey...") : __("Sign in with a passkey")}
@@ -398,7 +421,7 @@ const LoginForm: React.FC<{
                   {codeStep === "email" ? (
                     <div className="flex flex-col gap-2">
                       <label htmlFor="login-code-email" className="text-sm font-medium">{__("Email")}</label>
-                      <Input id="login-code-email" type="email" autoComplete="email" placeholder="you@example.com" value={codeEmail} onChange={(e) => setCodeEmail(e.target.value)} />
+                      <Input id="login-code-email" type="email" autoComplete="username webauthn" placeholder="you@example.com" value={codeEmail} onChange={(e) => setCodeEmail(e.target.value)} />
                       {codeProvider?.createAccounts !== false && <p className="text-xs text-muted-foreground">{__("We'll email you a code to sign in. New here? Your account is created when you enter the code.")}</p>}
                     </div>
                   ) : (
@@ -414,7 +437,11 @@ const LoginForm: React.FC<{
                           maxLength={6}
                           className="text-lg tracking-[0.4em] text-center"
                           value={code}
-                          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          onChange={(e) => {
+                            const typed = e.target.value.replace(/\D/g, "").slice(0, 6);
+                            setCode(typed);
+                            if (typed.length === 6 && !isLoading) verifyCode(undefined, typed); // pasted or filled in: sign in at once
+                          }}
                         />
                       </div>
                     </>
@@ -455,6 +482,7 @@ const LoginForm: React.FC<{
                         <Input
                           {...field}
                           type="email"
+                          autoComplete="username webauthn"
                           placeholder="you@example.com"
                         />
                       </FormControl>

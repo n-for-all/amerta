@@ -1,6 +1,6 @@
 "use client";
 
-import { browserSupportsWebAuthn, startAuthentication, startRegistration } from "@simplewebauthn/browser";
+import { browserSupportsWebAuthn, browserSupportsWebAuthnAutofill, startAuthentication, startRegistration } from "@simplewebauthn/browser";
 
 export const passkeysSupported = () => typeof window !== "undefined" && browserSupportsWebAuthn();
 
@@ -29,6 +29,20 @@ async function post(path: string, body: any = {}) {
 export async function signInWithPasskey(email?: string) {
   const optionsJSON = await post("authenticate/options", email ? { email } : {});
   const assertionResponse = await startAuthentication({ optionsJSON }).catch(rethrow);
+  return post("authenticate/verify", { assertionResponse });
+}
+
+/** Whether this browser can offer saved passkeys in an email field's autofill list (no button needed). */
+export const passkeyAutofillSupported = async () => typeof window !== "undefined" && (await browserSupportsWebAuthnAutofill().catch(() => false));
+
+/**
+ * Waits for the shopper to choose a passkey from the autofill list of an input with autocomplete="username webauthn".
+ * Browsers list a passkey there only when this device has one for the shop, so nobody sees a passkey they lack.
+ * Resolves once signed in; stays pending while the shopper does nothing.
+ */
+export async function signInWithPasskeyAutofill() {
+  const optionsJSON = await post("authenticate/options");
+  const assertionResponse = await startAuthentication({ optionsJSON, useBrowserAutofill: true }).catch(rethrow);
   return post("authenticate/verify", { assertionResponse });
 }
 

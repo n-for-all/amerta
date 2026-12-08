@@ -63,10 +63,11 @@ export function PhoneSignIn({ provider, __, onSignedIn, onError }: Props) {
       setStep("code");
     });
 
-  const verify = () =>
+  const verify = (typed?: string) =>
     run(async () => {
-      if (code.replace(/\D/g, "").length < 4) throw new Error("Please enter the code we sent you.");
-      const data = await post("verify", { code });
+      const entered = (typed ?? code).replace(/\D/g, "");
+      if (entered.length < 4) throw new Error("Please enter the code we sent you.");
+      const data = await post("verify", { code: entered });
       if (data.needEmail) {
         setStep("email");
         return;
@@ -123,8 +124,12 @@ export function PhoneSignIn({ provider, __, onSignedIn, onError }: Props) {
               maxLength={10}
               className="text-lg tracking-[0.4em] text-center"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
-              onKeyDown={onEnter(verify)}
+              onChange={(e) => {
+                const typed = e.target.value.replace(/\D/g, "").slice(0, 10);
+                setCode(typed);
+                if (typed.length === 6 && !busy) verify(typed); // pasted or filled in: sign in at once
+              }}
+              onKeyDown={onEnter(() => verify())}
             />
           </div>
         </>
