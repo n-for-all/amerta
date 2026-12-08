@@ -373,7 +373,37 @@ export function withAmerta(config: Config): Config {
         formSubmissionOverrides: {
           admin: {
             group: "Content",
+            components: { views: { list: { actions: ["@/amerta/components/FormSubmissions/ExportButton#ExportSubmissionsButton"] } } },
           },
+          endpoints: [
+            {
+              // The submissions the list shows (same filters), as a CSV file: one column per form field
+              path: "/export",
+              method: "get",
+              handler: withGuard(async (req) => {
+                if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: "Unauthorized" }, { status: 401 });
+                const where = ((req.query as any)?.where || {}) as any;
+                const found = await req.payload.find({ collection: "form-submissions", where, pagination: false, depth: 1, sort: "-createdAt", req, overrideAccess: false });
+                const columns: string[] = [];
+                for (const doc of found.docs as any[]) for (const item of doc.submissionData || []) if (item?.field && !columns.includes(item.field)) columns.push(item.field);
+                // Quoted, and a value a spreadsheet would run as a formula is kept as text
+                const cell = (value: unknown) => {
+                  let text = value === null || value === undefined ? "" : String(value);
+                  if (/^[=+\-@\t\r]/.test(text) && !/^[+-][\d\s().-]*$/.test(text)) text = "'" + text; // phone numbers stay as they are
+                  return `"${text.replace(/"/g, '""')}"`;
+                };
+                const rows = [["Submitted", "Form", ...columns].map(cell).join(",")];
+                for (const doc of found.docs as any[]) {
+                  const values = Object.fromEntries((doc.submissionData || []).map((item: any) => [item?.field, item?.value]));
+                  rows.push([doc.createdAt, typeof doc.form === "object" ? doc.form?.title : doc.form, ...columns.map((column) => values[column])].map(cell).join(","));
+                }
+                const day = new Date().toISOString().slice(0, 10);
+                return new Response("\uFEFF" + rows.join("\r\n"), {
+                  headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="form-submissions-${day}.csv"`, "Cache-Control": "no-store" },
+                });
+              }),
+            },
+          ],
         },
         formOverrides: {
           admin: {
