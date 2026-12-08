@@ -166,6 +166,16 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
     <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.35)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}>
       <div role="dialog" aria-modal="true" aria-label="Set up your store" style={{ width: "100%", maxWidth: 680, maxHeight: "min(92vh, 860px)", display: "flex", flexDirection: "column", background: "var(--theme-elevation-0)", color: "var(--theme-text)", border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", boxShadow: "0 24px 60px rgba(0,0,0,0.3)", overflow: "hidden" }}>
         <header style={{ padding: "calc(var(--base) * 1.2) calc(var(--base) * 1.5) var(--base)", borderBottom: "1px solid var(--theme-elevation-100)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: "calc(var(--base) * 0.8)", fontWeight: 600 }}>
+            <svg height="22" width="22" viewBox="0 0 88 88" fill="currentColor" role="img" aria-label="Amerta">
+              <g transform="translate(0 11.5)">
+                <path d="M30.89 47.01 47.39.02H64.8L87.78 65.5H72.79L62.5 33.63c-1.27-4.17-2.57-8.48-3.89-12.93-1.33-4.45-2.77-9.49-4.32-15.13H58c-1.59 5.64-3.05 10.68-4.4 15.13-1.34 4.45-2.67 8.76-3.98 12.93L39 65.5 30.89 47.01Zm8.11 4.23V40.41h34.21v10.83H39Z" />
+                <polygon fill="#0891B2" points="39 0 24.5 0 6.45 47.53 13.5 65.5 28.5 65.5 21 47.5" />
+                <circle cx="10" cy="46.5" r="10" />
+              </g>
+            </svg>
+            <span>Amerta</span>
+          </div>
           <h2 style={{ margin: "0 0 4px" }}>Set up your store</h2>
           <p style={{ ...muted, marginBottom: "var(--base)" }}>A few things every store needs. You can change any of them later in Settings.</p>
           <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", gap: 8 }}>
