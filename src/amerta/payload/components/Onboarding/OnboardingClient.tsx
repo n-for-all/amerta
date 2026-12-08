@@ -191,16 +191,16 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
           {step.key === "store" && (
             <>
               <div style={gap}>
-                <TextInput path="siteTitle" label="Store name" required value={values.siteTitle} onChange={(e: any) => set("siteTitle", e.target.value)} placeholder="Kopi Luwak Coffee" />
+                <TextInput path="siteTitle" label="Store name" required value={values.siteTitle} onChange={(e: any) => set("siteTitle", e.target.value)} placeholder="Kopi Luwak Coffee" description="Shown in the browser tab, in search results, and as the sender of your emails." />
               </div>
               <div style={gap}>
                 <TextareaInput path="siteDescription" label="Description" required rows={2} value={values.siteDescription} onChange={(e) => set("siteDescription", e.target.value)} description="One or two sentences about what you sell. Search engines and social media show it under your store's name." />
               </div>
               <div style={gap}>
-                <SelectInput path="currency" name="currency" label="Main currency" options={lists.currencies} value={values.currency} onChange={(option: any) => set("currency", option?.value || "")} description="The currency you enter prices in. You can sell in more currencies later." />
+                <SelectInput path="currency" name="currency" label="Main currency" options={lists.currencies} value={values.currency} onChange={(option: any) => set("currency", option?.value || "")} description="The currency you enter product prices in, and the one customers pay in. You can add more currencies later in Settings → Sales channels." />
               </div>
               <div style={gap}>
-                <SelectInput path="defaultPhoneCountryCode" name="defaultPhoneCountryCode" label="Country code for phone numbers" options={lists.phoneCodes} value={values.defaultPhoneCountryCode} onChange={(option: any) => set("defaultPhoneCountryCode", option?.value || "")} />
+                <SelectInput path="defaultPhoneCountryCode" name="defaultPhoneCountryCode" label="Country code for phone numbers" options={lists.phoneCodes} value={values.defaultPhoneCountryCode} onChange={(option: any) => set("defaultPhoneCountryCode", option?.value || "")} description="When a customer types their phone number at checkout or sign-up, this country code is already chosen for them. Pick the country most of your customers are in." />
               </div>
               <Part title="Languages" text="The store is shown in these languages. Each product and page can then be translated.">
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "calc(var(--base) * 0.4)" }}>
@@ -223,13 +223,13 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
             <>
               <Part first title="Emails" text="How your store's emails to customers are signed, and where their replies go.">
                 <div style={gap}>
-                  <TextInput path="fromName" label="Sender name" value={values.fromName} onChange={(e: any) => set("fromName", e.target.value)} placeholder={values.siteTitle || "Your store"} />
+                  <TextInput path="fromName" label="Sender name" value={values.fromName} onChange={(e: any) => set("fromName", e.target.value)} placeholder={values.siteTitle || "Your store"} description="The name customers see as the sender of order confirmations and other store emails." />
                 </div>
                 <div style={gap}>
                   <TextInput path="fromEmail" label="Contact email" value={values.fromEmail} onChange={(e: any) => set("fromEmail", e.target.value)} placeholder="hello@yourshop.com" description="Replies to store emails come here. It is also shown at the foot of your emails." />
                 </div>
                 <div style={gap}>
-                  <TextInput path="phone" label="Contact phone (optional)" value={values.phone} onChange={(e: any) => set("phone", e.target.value)} placeholder="+971 4 123 4567" />
+                  <TextInput path="phone" label="Contact phone (optional)" value={values.phone} onChange={(e: any) => set("phone", e.target.value)} placeholder="+971 4 123 4567" description="Shown at the foot of your emails, so customers can call you about an order." />
                 </div>
               </Part>
               <Part title="Sign-in" text="How customers sign in to their account.">
@@ -253,10 +253,11 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
               <Part title="WhatsApp chat" text="A WhatsApp button on every page, so customers can message you.">
                 <div style={gap}>
                   <CheckboxInput id="setup-whatsapp" label="Show a WhatsApp chat button" checked={values.whatsapp} onToggle={() => set("whatsapp", !values.whatsapp)} />
+                  <p style={{ ...muted, marginTop: 4 }}>A round WhatsApp button sits in the corner of every page of the store. Tapping it opens a chat with you.</p>
                 </div>
                 {values.whatsapp && (
                   <div style={gap}>
-                    <TextInput path="whatsappNumber" label="WhatsApp number" required value={values.whatsappNumber} onChange={(e: any) => set("whatsappNumber", e.target.value)} placeholder="+971 50 123 4567" description="With the country code." />
+                    <TextInput path="whatsappNumber" label="WhatsApp number" required value={values.whatsappNumber} onChange={(e: any) => set("whatsappNumber", e.target.value)} placeholder="+971 50 123 4567" description="With the country code. Chats from the button arrive on this number." />
                   </div>
                 )}
               </Part>
@@ -271,7 +272,7 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
                   <p style={{ ...muted, marginTop: 4 }}>Assistants like ChatGPT and Claude can read your products and prices when shoppers ask them. They never see customers, orders or settings.</p>
                 </div>
                 <div style={gap}>
-                  <TextInput path="geminiKey" label="Gemini API key (optional)" value={values.geminiKey} onChange={(e: any) => set("geminiKey", e.target.value)} placeholder={values.hasGeminiKey ? "Saved. Enter a new one to replace it" : "Paste the key from Google AI Studio"} description="Turns on writing and translating products and pages with AI in the admin." htmlAttributes={{ autoComplete: "off" }} />
+                  <TextInput path="geminiKey" label="Gemini API key (optional)" value={values.geminiKey} onChange={(e: any) => set("geminiKey", e.target.value)} placeholder={values.hasGeminiKey ? "Saved. Enter a new one to replace it" : "Paste the key from Google AI Studio"} description="Turns on the admin's AI buttons, which write and translate product and page texts for you. The key is free to create in Google AI Studio." htmlAttributes={{ autoComplete: "off" }} />
                 </div>
                 <div style={{ ...gap, padding: "var(--base)", borderRadius: "var(--style-radius-s)", background: "var(--theme-elevation-50)" }}>
                   <p style={{ margin: "0 0 6px", fontWeight: 500 }}>Manage the store from your AI assistant</p>
@@ -285,6 +286,7 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
               <Part title="Analytics" text="Measure visits and sales with Google Analytics.">
                 <div style={gap}>
                   <CheckboxInput id="setup-gtag" label="Use Google Analytics" checked={values.gtag} onToggle={() => set("gtag", !values.gtag)} />
+                  <p style={{ ...muted, marginTop: 4 }}>Shows you how many people visit, where they come from and what they buy. You need a free Google Analytics account.</p>
                 </div>
                 {values.gtag && (
                   <div style={gap}>
