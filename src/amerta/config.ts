@@ -200,7 +200,12 @@ export function withAmerta(config: Config): Config {
           {
             rel: "icon",
             type: "image/svg+xml",
-            url: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 42 69"><polygon fill="#0891B2" points="39 0.5 24.5 0.5 6.45 48 13.5 66 28.5 66 21 48"/><circle fill="#71717a" cx="10" cy="47" r="10"/></svg>'),
+            // Amerta's mark, as on amerta.io; its dark parts turn white on a dark browser tab
+            url:
+              "data:image/svg+xml," +
+              encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88"><style>.k{fill:#000}@media (prefers-color-scheme:dark){.k{fill:#fff}}</style><g transform="translate(0 11.5)"><path class="k" d="M30.89 47.01 47.39.02H64.8L87.78 65.5H72.79L62.5 33.63c-1.27-4.17-2.57-8.48-3.89-12.93-1.33-4.45-2.77-9.49-4.32-15.13H58c-1.59 5.64-3.05 10.68-4.4 15.13-1.34 4.45-2.67 8.76-3.98 12.93L39 65.5 30.89 47.01Zm8.11 4.23V40.41h34.21v10.83H39Z"/><polygon fill="#0891B2" points="39 0 24.5 0 6.45 47.53 13.5 65.5 28.5 65.5 21 47.5"/><circle class="k" cx="10" cy="46.5" r="10"/></g></svg>',
+              ),
           },
         ],
       },
