@@ -9,7 +9,7 @@ import { Currency, SalesChannel } from "@/payload-types";
 import { DashboardEmptyState } from "./DashboardEmpty";
 import { TopProducts } from "./TopProducts";
 import { GrowthChart } from "./GrowthChart";
-import { GoogleReports } from "./GoogleReports";
+import { GoogleListCards, dayLabel, searchOf, useGoogleReport, visitsOf } from "./GoogleReports";
 
 export const formatPrice = (price: number, currency: Currency | null): string => {
   const finalPrice = price || 0;
@@ -110,9 +110,24 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
     fetchData();
   }, [dateRange, activeChannelId]);
 
-  // The Google reports come in 7, 30 or 90 days: the one nearest to the chosen dates
-  const chosenDays = Math.round((new Date(dateRange.to).getTime() - new Date(dateRange.from).getTime()) / 86400000) + 1;
-  const googleDays: 7 | 30 | 90 = chosenDays <= 14 ? 7 : chosenDays <= 60 ? 30 : 90;
+  // Google Analytics and Search Console, for the same dates (only when a key is saved in Settings → Google).
+  // Their daily figures join the sales chart, and visits give the conversion rate: paid orders out of sessions.
+  const google = useGoogleReport(dateRange.from, dateRange.to);
+  const visits = visitsOf(google);
+  const search = searchOf(google);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const sessionsByDay = new Map((visits?.daily || []).map((row) => [dayLabel(row.date), row.sessions]));
+  const clicksByDay = new Map((search?.daily || []).map((row) => [dayLabel(row.date), row.clicks]));
+  const chartData = data.map((row) => ({ ...row, sessions: sessionsByDay.get(row.date) ?? null, clicks: clicksByDay.get(row.date) ?? null }));
+  const paidOrders = (metrics as any).paidOrders || 0;
+  const conversion = visits && visits.totals.sessions.value ? paidOrders / visits.totals.sessions.value : 0;
+  const conversionBefore = visits && visits.totals.sessions.previous ? (previous.paidOrders || 0) / visits.totals.sessions.previous : 0;
+  const legendItem = (key: string, label: string, dot: React.ReactNode) => (
+    <button type="button" key={key} className={`${styles.legendItem} ${hidden.includes(key) ? styles.legendOff : ""}`} onClick={() => setHidden((now) => (now.includes(key) ? now.filter((item) => item !== key) : [...now, key]))} title="Show or hide on the chart">
+      {dot}
+      {label}
+    </button>
+  );
 
   // Helper to get channel label
   const activeChannelName = salesChannels.find((c) => c.id === activeChannelId)?.name || "All Channels";
@@ -252,19 +267,36 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
               {!isLoading && <Change now={metrics.customersCount} before={previous.customersCount || 0} />}
             </div>
           </div>
-          {/* <div className={styles.statCard}>
-            <div className={styles.cardHeader}>
-              <span className={styles.cardTitle}>Sessions</span>
+          {visits && (
+            <div className={styles.statCard}>
+              <div className={styles.cardHeader}>
+                <span className={styles.cardTitle} title="Sessions, from Google Analytics">
+                  Visits
+                </span>
+              </div>
+              <div className={styles.cardValue}>
+                {formatNumber(visits.totals.sessions.value)}
+                <Change now={visits.totals.sessions.value} before={visits.totals.sessions.previous} />
+              </div>
             </div>
-            <div className={styles.cardValue}>
-              {metrics.sessions === 0 ? "-" : metrics.sessions}
-              <span className={styles.trendNeutral}>(Requires GA4)</span>
+          )}
+          {visits && (
+            <div className={styles.statCard}>
+              <div className={styles.cardHeader}>
+                <span className={styles.cardTitle} title="Paid orders out of visits">
+                  Conversion Rate
+                </span>
+              </div>
+              <div className={styles.cardValue}>
+                {isLoading ? <Loader2 className={styles.spinner} /> : `${(conversion * 100).toFixed(2)}%`}
+                {!isLoading && <Change now={conversion} before={conversionBefore} />}
+              </div>
             </div>
-          </div> */}
+          )}
         </div>
         <div className={styles.chartContainer}>
           <ResponsiveContainer width="100%" height={280}>
-            <ComposedChart data={data} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+            <ComposedChart data={chartData} margin={{ top: 20, right: visits || search ? 0 : 30, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
@@ -274,33 +306,31 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
 
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E3E5" />
               <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} dy={10} minTickGap={30} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} tickFormatter={(value) => `${(value / 1000).toFixed(2)}k`} />
+              <YAxis yAxisId="sales" axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} tickFormatter={(value) => `${(value / 1000).toFixed(2)}k`} />
+              {/* Visits and search clicks are counts, not money: their own scale, on the right */}
+              {(visits || search) && <YAxis yAxisId="visits" orientation="right" axisLine={false} tickLine={false} allowDecimals={false} tick={{ fill: "#6D7175", fontSize: 12 }} />}
               <Tooltip
                 contentStyle={{
                   borderRadius: "8px",
                   border: "none",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                 }}
+                formatter={(value: any, name: any) => [name === "Visits" || name === "Google Search Clicks" ? formatNumber(Number(value) || 0) : formatPrice(Number(value) || 0, currency), name]}
               />
-              <Line type="monotone" dataKey="prev_sales" stroke="#8C9196" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} name="Period before" />
-              <Area type="monotone" dataKey="sales" stroke="#3b82f6" fill="url(#colorSales)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 0 }} name="Paid Sales" />
-              <Line type="monotone" dataKey="unpaid" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name="Unpaid Orders" />
+              <Line yAxisId="sales" hide={hidden.includes("prev_sales")} type="monotone" dataKey="prev_sales" stroke="#8C9196" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} name="Period before" />
+              <Area yAxisId="sales" hide={hidden.includes("sales")} type="monotone" dataKey="sales" stroke="#3b82f6" fill="url(#colorSales)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 0 }} name="Paid Sales" />
+              <Line yAxisId="sales" hide={hidden.includes("unpaid")} type="monotone" dataKey="unpaid" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name="Unpaid Orders" />
+              {visits && <Line yAxisId="visits" hide={hidden.includes("sessions")} type="monotone" dataKey="sessions" stroke="#8b5cf6" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name="Visits" />}
+              {search && <Line yAxisId="visits" hide={hidden.includes("clicks")} type="monotone" dataKey="clicks" stroke="#10b981" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name="Google Search Clicks" />}
             </ComposedChart>
           </ResponsiveContainer>
 
           <div className={styles.chartLegend}>
-            <div className={styles.legendItem}>
-              <span className={styles.dot} style={{ background: "#3b82f6" }}></span>
-              Paid Sales
-            </div>
-            <div className={styles.legendItem}>
-              <span className={styles.dot} style={{ background: "#f59e0b" }}></span>
-              Unpaid Orders (pending, abandoned or declined)
-            </div>
-            <div className={styles.legendItem}>
-              <span className={`${styles.dot} ${styles.dotPrevious}`}></span>
-              Period before
-            </div>
+            {legendItem("sales", "Paid Sales", <span className={styles.dot} style={{ background: "#3b82f6" }}></span>)}
+            {legendItem("unpaid", "Unpaid Orders (pending, abandoned or declined)", <span className={styles.dot} style={{ background: "#f59e0b" }}></span>)}
+            {legendItem("prev_sales", "Sales in the period before", <span className={`${styles.dot} ${styles.dotPrevious}`}></span>)}
+            {visits && legendItem("sessions", `Visits (${formatNumber(visits.totals.sessions.value)})`, <span className={styles.dot} style={{ background: "#8b5cf6" }}></span>)}
+            {search && legendItem("clicks", `Google Search Clicks (${formatNumber(search.totals.clicks.value)})`, <span className={styles.dot} style={{ background: "#10b981" }}></span>)}
           </div>
         </div>
         <div className={styles.secondaryGrid}>
@@ -329,8 +359,8 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
               ))}
             </div>
           </div>
+          <GoogleListCards report={google} />
         </div>
-        <GoogleReports days={googleDays} />
       </div>
     </div>
   );

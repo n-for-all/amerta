@@ -227,35 +227,42 @@ export async function googleOptions(req: PayloadRequest) {
   return Response.json(data);
 }
 
+const DAY = 86400000;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000);
-const change = (now: number, before: number) => (before ? (now - before) / before : null);
+const day = (text: string) => new Date(`${text}T00:00:00Z`);
 
-/** A 2N-day daily series split into the N days asked for and the N days before them, side by side. */
-function series(byDate: Map<string, Record<string, number>>, start: Date, days: number, keys: string[]) {
+/** The days from..to as rows, each with the same day of the period just before it beside it (prev_*). */
+function series(byDate: Map<string, Record<string, number>>, from: string, to: string, keys: string[], lastKnown?: string) {
+  const start = day(from).getTime();
+  const days = Math.round((day(to).getTime() - start) / DAY) + 1;
   const rows = [];
   for (let i = 0; i < days; i++) {
-    const day = iso(new Date(start.getTime() + (days + i) * 86400000));
-    const before = iso(new Date(start.getTime() + i * 86400000));
-    const row: Record<string, number | string> = { date: day };
+    const date = iso(new Date(start + i * DAY));
+    const before = iso(new Date(start + (i - days) * DAY));
+    const row: Record<string, number | string | null> = { date };
     for (const key of keys) {
-      row[key] = byDate.get(day)?.[key] ?? 0;
+      // Days Google has no figures for yet stay empty, so a line stops there and does not fall to zero
+      row[key] = lastKnown && date > lastKnown ? null : (byDate.get(date)?.[key] ?? 0);
       row[`prev_${key}`] = byDate.get(before)?.[key] ?? 0;
     }
     rows.push(row);
   }
   return rows;
 }
+const periodBefore = (from: string, to: string) => {
+  const days = Math.round((day(to).getTime() - day(from).getTime()) / DAY) + 1;
+  return { prevFrom: iso(new Date(day(from).getTime() - days * DAY)), prevTo: iso(new Date(day(from).getTime() - DAY)) };
+};
 
-async function analyticsReport(account: ServiceAccount, propertyId: string, days: number) {
+async function analyticsReport(account: ServiceAccount, propertyId: string, from: string, to: string) {
   const url = `https://analyticsdata.googleapis.com/v1beta/properties/${encodeURIComponent(propertyId.replace(/^properties\//, ""))}:runReport`;
-  const end = daysAgo(1), start = daysAgo(days), prevStart = daysAgo(days * 2), prevEnd = daysAgo(days + 1);
+  const { prevFrom, prevTo } = periodBefore(from, to);
   const metrics = ["sessions", "totalUsers", "screenPageViews", "engagementRate"];
   const [daily, totals, pages, channels] = await Promise.all([
-    ask(account, url, { dateRanges: [{ startDate: iso(prevStart), endDate: iso(end) }], dimensions: [{ name: "date" }], metrics: metrics.slice(0, 3).map((name) => ({ name })), limit: 1000 }),
-    ask(account, url, { dateRanges: [{ startDate: iso(start), endDate: iso(end), name: "now" }, { startDate: iso(prevStart), endDate: iso(prevEnd), name: "before" }], metrics: metrics.map((name) => ({ name })) }),
-    ask(account, url, { dateRanges: [{ startDate: iso(start), endDate: iso(end) }], dimensions: [{ name: "pagePath" }], metrics: [{ name: "screenPageViews" }, { name: "sessions" }], orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: 8 }),
-    ask(account, url, { dateRanges: [{ startDate: iso(start), endDate: iso(end) }], dimensions: [{ name: "sessionDefaultChannelGroup" }], metrics: [{ name: "sessions" }], orderBys: [{ metric: { metricName: "sessions" }, desc: true }], limit: 8 }),
+    ask(account, url, { dateRanges: [{ startDate: prevFrom, endDate: to }], dimensions: [{ name: "date" }], metrics: metrics.slice(0, 3).map((name) => ({ name })), limit: 1000 }),
+    ask(account, url, { dateRanges: [{ startDate: from, endDate: to, name: "now" }, { startDate: prevFrom, endDate: prevTo, name: "before" }], metrics: metrics.map((name) => ({ name })) }),
+    ask(account, url, { dateRanges: [{ startDate: from, endDate: to }], dimensions: [{ name: "pagePath" }], metrics: [{ name: "screenPageViews" }, { name: "sessions" }], orderBys: [{ metric: { metricName: "screenPageViews" }, desc: true }], limit: 6 }),
+    ask(account, url, { dateRanges: [{ startDate: from, endDate: to }], dimensions: [{ name: "sessionDefaultChannelGroup" }], metrics: [{ name: "sessions" }], orderBys: [{ metric: { metricName: "sessions" }, desc: true }], limit: 6 }),
   ]);
   const byDate = new Map<string, Record<string, number>>();
   for (const row of daily.rows || []) {
@@ -267,42 +274,34 @@ async function analyticsReport(account: ServiceAccount, propertyId: string, days
     return metrics.map((_, i) => +(row?.metricValues?.[i]?.value || 0));
   };
   const [now, before] = [total("now"), total("before")];
-  const card = (i: number) => ({ value: now[i], previous: before[i], change: change(now[i]!, before[i]!) });
+  const card = (i: number) => ({ value: now[i]!, previous: before[i]! });
   return {
     totals: { sessions: card(0), users: card(1), views: card(2), engagementRate: card(3) },
-    daily: series(byDate, prevStart, days, ["sessions", "users", "views"]),
-    topPages: (pages.rows || []).map((r: any) => ({ page: r.dimensionValues[0].value, views: +r.metricValues[0].value, sessions: +r.metricValues[1].value })),
+    daily: series(byDate, from, to, ["sessions"]),
+    topPages: (pages.rows || []).map((r: any) => ({ page: r.dimensionValues[0].value, views: +r.metricValues[0].value })),
     channels: (channels.rows || []).map((r: any) => ({ channel: r.dimensionValues[0].value, sessions: +r.metricValues[0].value })),
   };
 }
 
-async function searchConsoleReport(account: ServiceAccount, site: string, days: number) {
+async function searchConsoleReport(account: ServiceAccount, site: string, from: string, to: string) {
   const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`;
-  const end = daysAgo(3), start = daysAgo(days + 2), prevStart = daysAgo(days * 2 + 2); // Search Console is 2-3 days behind
-  const [daily, queries, pages] = await Promise.all([
-    ask(account, url, { startDate: iso(prevStart), endDate: iso(end), dimensions: ["date"], rowLimit: 1000 }),
-    ask(account, url, { startDate: iso(start), endDate: iso(end), dimensions: ["query"], rowLimit: 8 }),
-    ask(account, url, { startDate: iso(start), endDate: iso(end), dimensions: ["page"], rowLimit: 8 }),
+  const { prevFrom } = periodBefore(from, to);
+  const [daily, queries] = await Promise.all([
+    ask(account, url, { startDate: prevFrom, endDate: to, dimensions: ["date"], rowLimit: 1000 }),
+    ask(account, url, { startDate: from, endDate: to, dimensions: ["query"], rowLimit: 6 }),
   ]);
   const byDate = new Map<string, Record<string, number>>();
-  for (const row of daily.rows || []) byDate.set(row.keys[0], { clicks: row.clicks, impressions: row.impressions, position: row.position });
-  const sum = (from: Date) => {
-    let clicks = 0, impressions = 0, weighted = 0;
-    for (let i = 0; i < days; i++) {
-      const v = byDate.get(iso(new Date(from.getTime() + i * 86400000)));
-      if (!v) continue;
-      clicks += v.clicks; impressions += v.impressions; weighted += v.position * v.impressions;
-    }
-    return { clicks, impressions, ctr: impressions ? clicks / impressions : 0, position: impressions ? weighted / impressions : 0 };
-  };
-  const now = sum(start), before = sum(prevStart);
-  const card = (k: keyof typeof now) => ({ value: now[k], previous: before[k], change: change(now[k], before[k]) });
-  const row = (r: any) => ({ key: r.keys[0], clicks: r.clicks, impressions: r.impressions, position: r.position });
+  let lastKnown = "";
+  for (const row of daily.rows || []) {
+    byDate.set(row.keys[0], { clicks: row.clicks, impressions: row.impressions });
+    if (row.keys[0] > lastKnown) lastKnown = row.keys[0]; // Search Console is two or three days behind
+  }
+  const rows = series(byDate, from, to, ["clicks", "impressions"], lastKnown || undefined);
+  const sum = (key: string) => rows.reduce((total, row) => total + (Number(row[key]) || 0), 0);
   return {
-    totals: { clicks: card("clicks"), impressions: card("impressions"), ctr: card("ctr"), position: card("position") },
-    daily: series(byDate, prevStart, days, ["clicks", "impressions"]),
-    topQueries: (queries.rows || []).map(row),
-    topPages: (pages.rows || []).map(row),
+    totals: { clicks: { value: sum("clicks"), previous: sum("prev_clicks") }, impressions: { value: sum("impressions"), previous: sum("prev_impressions") } },
+    daily: rows.map((row) => ({ date: row.date, clicks: row.clicks, prev_clicks: row.prev_clicks })),
+    topQueries: (queries.rows || []).map((r: any) => ({ key: r.keys[0], clicks: r.clicks, impressions: r.impressions })),
   };
 }
 
@@ -311,36 +310,37 @@ async function searchConsoleReport(account: ServiceAccount, site: string, days: 
 const reports = new Map<string, { at: number; data: unknown }>();
 const KEEP_MS = 30 * 60 * 1000;
 
-/** GET /api/globals/settings/google-report?days=7|30|90. { configured: false } until a key is saved. */
+/**
+ * GET /api/globals/settings/google-report?from=YYYY-MM-DD&to=YYYY-MM-DD: the same dates the dashboard shows its
+ * sales for, so visits and searches sit on the same chart. { configured: false } until a key is saved.
+ */
 export async function googleReport(req: PayloadRequest) {
   if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: "Forbidden" }, { status: 403 });
-  const asked = Number(new URL(req.url || "http://x").searchParams.get("days"));
-  const days = [7, 30, 90].includes(asked) ? asked : 30;
-  const kept = reports.get(String(days));
+  const params = new URL(req.url || "http://x").searchParams;
+  const valid = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
+  const to = valid(params.get("to")) || iso(new Date());
+  let from = valid(params.get("from")) || iso(new Date(day(to).getTime() - 29 * DAY));
+  if (from > to || day(to).getTime() - day(from).getTime() > 366 * DAY) from = iso(new Date(day(to).getTime() - 29 * DAY));
+  const kept = reports.get(`${from}:${to}`);
   if (kept && Date.now() - kept.at < KEEP_MS) return Response.json(kept.data);
+  const account = await savedAccount(req);
+  if (!account) return Response.json({ configured: false });
   const settings = await storedSettings(req);
-  if (!isEncrypted(settings.googleCredentials)) return Response.json({ configured: false });
-  let account: ServiceAccount;
-  try {
-    account = parseKey(decrypt(settings.googleCredentials));
-  } catch {
-    return Response.json({ configured: false });
-  }
-  // The ID typed in Settings, or else the store's own as found from the key; a part with neither is left out
-  const run = async (typed: unknown, find: () => Promise<string | null>, report: (id: string) => Promise<unknown>) => {
+  // The one chosen in Settings, or else the store's own as found from the key; a part with neither is left out
+  const run = async (chosen: unknown, find: () => Promise<string | null>, report: (id: string) => Promise<unknown>) => {
     try {
-      const id = (typed && String(typed).trim()) || (await find().catch(() => null));
+      const id = (chosen && String(chosen).trim()) || (await find().catch(() => null));
       return id ? await report(id) : null;
     } catch (error: any) {
       return { error: String(error?.message || error) };
     }
   };
   const [analytics, search] = await Promise.all([
-    run(settings.googlePropertyId, () => findProperty(account), (id) => analyticsReport(account, id, days)),
-    run(settings.googleSearchSite, () => findSite(account), (site) => searchConsoleReport(account, site, days)),
+    run(settings.googlePropertyId, () => findProperty(account), (id) => analyticsReport(account, id, from, to)),
+    run(settings.googleSearchSite, () => findSite(account), (site) => searchConsoleReport(account, site, from, to)),
   ]);
-  const hint = !analytics && !search ? `The saved key cannot see this store in Google yet. Add ${account.client_email} as a Viewer in Google Analytics and as a user in Search Console.` : undefined;
-  const data = { configured: true, days, email: account.client_email, analytics, search, hint };
-  reports.set(String(days), { at: Date.now(), data });
+  const data = { configured: true, from, to, analytics, search };
+  if (reports.size > 50) reports.clear();
+  reports.set(`${from}:${to}`, { at: Date.now(), data });
   return Response.json(data);
 }

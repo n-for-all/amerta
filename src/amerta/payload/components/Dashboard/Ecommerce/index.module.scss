@@ -89,21 +89,19 @@ $chart-blue: #3b82f6;
 }
 
 .statsGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 0;
-    background: $bg-surface;
+    // Cards share the row and, when they wrap, the last row's cards widen to fill it: no empty cells
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px;
+    background: $border-color;
     border: 1px solid $border-color;
     border-radius: 4px 4px 0 0;
     overflow: hidden;
 
     >.statCard {
         border: none;
-        border-right: 1px solid $border-color;
-
-        &:last-child {
-            border-right: none;
-        }
+        flex: 1 1 170px;
+        min-width: 0;
     }
 }
 
@@ -141,8 +139,10 @@ $chart-blue: #3b82f6;
         font-size: 1.25rem;
         font-weight: 600;
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
-        gap: 8px;
+        gap: 2px 8px;
+        white-space: nowrap;
     }
 
     .trendNeutral {
@@ -316,6 +316,18 @@ $chart-blue: #3b82f6;
         display: flex;
         align-items: center;
         gap: 8px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+    }
+
+    // A series switched off on the chart
+    .legendOff {
+        opacity: 0.4;
+        text-decoration: line-through;
     }
 
     .dot {
@@ -509,39 +521,3 @@ $chart-blue: #3b82f6;
     }
 }
 
-@media (max-width: 768px) {
-    .statsGrid {
-        grid-template-columns: 1fr 1fr;
-
-        >.statCard {
-            border-right: 1px solid $border-color;
-            border-bottom: 1px solid $border-color;
-
-            &:nth-child(2n) {
-                border-right: none;
-            }
-
-            &:nth-last-child(-n+2) {
-                border-bottom: none;
-            }
-        }
-    }
-}
-// A further part of the dashboard (Visits, Google Search): a title like the page's own, with a short note beside it
-.sectionHeader {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin: 12px 0 20px;
-
-    .title {
-        font-size: 20px;
-        font-weight: 600;
-        margin: 0;
-    }
-
-    .sectionNote {
-        font-size: 13px;
-        color: $text-secondary;
-    }
-}
