@@ -7078,14 +7078,6 @@ export interface Settings {
    */
   consentPrivacyPolicy?: (string | null) | Page;
   /**
-   * The number in Google Analytics, Admin, Property details, like 123456789. Not the G- measurement ID. Leave empty to leave visits out.
-   */
-  googlePropertyId?: string | null;
-  /**
-   * A domain property is written sc-domain:example.com, a web address property as https://example.com/. Leave empty to leave Google Search out.
-   */
-  googleSearchSite?: string | null;
-  /**
    * Add this address as a Viewer in Google Analytics (Admin, Property access management) and as a user in Search Console (Settings, Users and permissions).
    */
   googleCredentialsEmail?: string | null;
@@ -7094,6 +7086,14 @@ export interface Settings {
    */
   googleCredentials?: string | null;
   googleCredentialsRemove?: boolean | null;
+  /**
+   * Leave empty: it is found from the key. Fill it in only if the key can see several properties and the wrong one shows (the number in Google Analytics, Admin, Property details, like 123456789).
+   */
+  googlePropertyId?: string | null;
+  /**
+   * Leave empty: it is found from the key. Fill it in only if the wrong site shows (a domain property is written sc-domain:example.com, a web address property as https://example.com/).
+   */
+  googleSearchSite?: string | null;
   /**
    * PWA icon image (must be exactly 512x512 pixels, SVG/PNG/WebP only)
    */
@@ -7611,11 +7611,11 @@ export interface SettingsSelect<T extends boolean = true> {
   gtagConsentEnabled?: T;
   gtagId?: T;
   consentPrivacyPolicy?: T;
-  googlePropertyId?: T;
-  googleSearchSite?: T;
   googleCredentialsEmail?: T;
   googleCredentials?: T;
   googleCredentialsRemove?: T;
+  googlePropertyId?: T;
+  googleSearchSite?: T;
   manifestIcon?: T;
   desktopScreenshot?: T;
   mobileScreenshot?: T;
