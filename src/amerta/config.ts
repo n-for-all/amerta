@@ -227,11 +227,6 @@ export function withAmerta(config: Config): Config {
             path: "/",
             Component: "@/amerta/components/Dashboard",
           },
-          onboarding: {
-            Component: "@/amerta/components/Onboarding#Onboarding",
-            path: "/onboarding",
-            meta: { title: "Set up your store", description: "Store name, currency, languages, emails, sign-in, WhatsApp, AI and analytics" },
-          },
           list: {
             path: "/versions",
             Component: "@/amerta/components/Versions/Pages/PageVersions#PageVersions",

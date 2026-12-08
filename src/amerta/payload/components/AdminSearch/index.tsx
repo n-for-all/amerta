@@ -269,28 +269,28 @@ export const VisitStoreButton: React.FC = () => {
   );
 };
 
-/** In the header, beside Visit store: opens "Set up your store" at any time. */
-export const SetupButton: React.FC = () => {
-  const { config } = useConfig();
-  return (
-    <a
-      href={`${config.routes.admin.replace(/\/$/, "")}/onboarding`}
-      title="Set up your store"
-      aria-label="Set up your store"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: "calc(var(--base) * 1.2)",
-        height: "calc(var(--base) * 1.2)",
-        borderRadius: "var(--style-radius-s)",
-        background: "var(--theme-elevation-100)",
-        color: "var(--theme-elevation-800)",
-      }}
-    >
-      <ListChecks size={15} aria-hidden />
-    </a>
-  );
-};
+/** In the header, beside Visit store: opens the "Set up your store" wizard at any time. */
+export const SetupButton: React.FC = () => (
+  <button
+    type="button"
+    title="Set up your store"
+    aria-label="Set up your store"
+    onClick={() => window.dispatchEvent(new Event("amerta:setup"))}
+    style={{
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "calc(var(--base) * 1.2)",
+      height: "calc(var(--base) * 1.2)",
+      border: 0,
+      borderRadius: "var(--style-radius-s)",
+      background: "var(--theme-elevation-100)",
+      color: "var(--theme-elevation-800)",
+      cursor: "pointer",
+    }}
+  >
+    <ListChecks size={15} aria-hidden />
+  </button>
+);
 
 export default AdminSearchButton;

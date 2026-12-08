@@ -1,8 +1,13 @@
 import { PayloadRequest } from "payload";
 import { checkRole } from "@/amerta/access/checkRole";
 import type { User } from "@/payload-types";
+import { LOCALES } from "@/amerta/localization/locales";
+import { COUNTRIES } from "@/amerta/constants";
+import { AUTH_PROVIDERS } from "@/amerta/auth";
+import { getServerSideURL } from "@/amerta/utilities/getURL";
 
-// Saves one step of the admin's "Set up your store" page (POST /api/globals/settings/onboarding {step, data}).
+// The admin's "Set up your store" wizard: GET /api/globals/settings/onboarding gives what it shows, and
+// POST {step, data} saves one part of it.
 // Each step writes only its own settings, so a step left untouched changes nothing.
 
 const json = (body: any, status = 200) => Response.json(body, { status });
@@ -106,4 +111,46 @@ export async function saveOnboarding(req: PayloadRequest) {
     req.payload.logger.error({ err: error }, "Onboarding step could not be saved");
     return json({ message: error?.message || "That could not be saved. Please try again." }, 400);
   }
+}
+
+/** What the wizard shows: whether the setup is done, the values so far, and the lists to choose from. */
+export async function loadOnboarding(req: PayloadRequest) {
+  if (!req.user || req.user.collection !== "users" || !checkRole(["admin"], req.user as User)) {
+    return json({ message: "Only an administrator can set up the store." }, 403);
+  }
+  const { payload } = req;
+  const settings: any = await payload.findGlobal({ slug: "settings" as any, depth: 0, req });
+  const currencies = await payload.find({ collection: "currency", where: { enabled: { equals: "1" } }, limit: 300, depth: 0, sort: "name" });
+  const channel: any = (await payload.find({ collection: "sales-channel", where: { isDefault: { equals: true } }, limit: 1, depth: 0 })).docs[0];
+  const mainCurrency = (channel?.currencies || []).find((row: any) => row.isDefault)?.currency;
+  return json({
+    completed: !needsOnboarding(settings),
+    storeURL: getServerSideURL(),
+    initial: {
+      siteTitle: settings?.siteTitle || "",
+      siteDescription: settings?.siteDescription || "",
+      currency: typeof mainCurrency === "object" ? mainCurrency?.id : mainCurrency || "",
+      locales: Array.isArray(settings?.locales) && settings.locales.length ? settings.locales : LOCALES.map((locale: any) => locale.code),
+      defaultPhoneCountryCode: settings?.defaultPhoneCountryCode || "",
+      fromName: settings?.fromName || "",
+      fromEmail: settings?.fromEmail || (req.user as any)?.email || "",
+      phone: settings?.emailFooterPhone || "",
+      emailCode: settings?.emailCodeSettings ? !!settings.emailCodeSettings.enabled : true,
+      passkeys: !!settings?.webauthnSettings?.enabled,
+      whatsapp: !!settings?.enableWhatsappChat,
+      whatsappNumber: String(settings?.whatsappChatLink || "").replace(/^https:\/\/wa\.me\//, ""),
+      agentDiscovery: settings?.agentDiscovery !== false,
+      hasGeminiKey: !!settings?.geminiTranslateApiKey,
+      gtag: !!settings?.gtagEnabled,
+      gtagId: settings?.gtagId || "",
+    },
+    lists: {
+      currencies: currencies.docs.map((currency: any) => ({ label: `${currency.name} (${String(currency.code || "").toUpperCase()})`, value: currency.id })),
+      locales: LOCALES.map((locale: any) => ({ label: locale.label, value: locale.code })),
+      phoneCodes: Array.from(new Map(COUNTRIES.map((country) => [`${country.code}|${country.name}`, { label: `${country.name} (${country.code})`, value: country.code }])).values()),
+      defaultLocale: (payload.config.localization && payload.config.localization.defaultLocale) || "en",
+      // Sign-in methods that need keys from another company are only named here; they are turned on in Settings
+      keyedSignIns: AUTH_PROVIDERS.filter((provider) => !["email-code", "webauthn"].includes(provider.slug)).map((provider) => (provider.slug === "phone-code" ? "Phone (WhatsApp or SMS, through Twilio)" : provider.label)),
+    },
+  });
 }

@@ -12,7 +12,7 @@ import { SocialMediaFields } from "./fields/social-media";
 import { AIFields } from "./fields/ai";
 import { AuthenticationFields } from "./fields/authentication";
 import { admins } from "@/amerta/access/admins";
-import { saveOnboarding } from "./handlers/onboarding";
+import { loadOnboarding, saveOnboarding } from "./handlers/onboarding";
 
 export const Settings: GlobalConfig = {
   slug: "settings",
@@ -100,6 +100,11 @@ export const Settings: GlobalConfig = {
     },
   ],
   endpoints: [
+    {
+      path: "/onboarding",
+      method: "get",
+      handler: loadOnboarding,
+    },
     {
       path: "/onboarding",
       method: "post",
