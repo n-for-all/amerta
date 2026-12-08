@@ -61,18 +61,6 @@ export const GTagFields: Field[] = [
     },
     fields: [
       {
-        name: "googlePropertyId",
-        type: "text",
-        label: "Google Analytics property ID",
-        admin: { description: "The number in Google Analytics, Admin, Property details, like 123456789. Not the G- measurement ID. Leave empty to leave visits out." },
-      },
-      {
-        name: "googleSearchSite",
-        type: "text",
-        label: "Search Console property",
-        admin: { description: "A domain property is written sc-domain:example.com, a web address property as https://example.com/. Leave empty to leave Google Search out." },
-      },
-      {
         name: "googleCredentialsEmail",
         type: "text",
         label: "Saved key belongs to",
@@ -95,6 +83,18 @@ export const GTagFields: Field[] = [
         type: "checkbox",
         label: "Remove the saved key",
         admin: { condition: (data) => !!data?.googleCredentialsEmail },
+      },
+      {
+        name: "googlePropertyId",
+        type: "text",
+        label: "Google Analytics property ID",
+        admin: { description: "Leave empty: it is found from the key. Fill it in only if the key can see several properties and the wrong one shows (the number in Google Analytics, Admin, Property details, like 123456789)." },
+      },
+      {
+        name: "googleSearchSite",
+        type: "text",
+        label: "Search Console property",
+        admin: { description: "Leave empty: it is found from the key. Fill it in only if the wrong site shows (a domain property is written sc-domain:example.com, a web address property as https://example.com/)." },
       },
     ],
   },

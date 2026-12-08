@@ -1,16 +1,19 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Loader2 } from "lucide-react";
 import styles from "./index.module.scss";
-import { Kpi, TrendChart, formatNumber } from "./Dashboard";
+import { Change, formatNumber } from "./Dashboard";
 
 type Card = { value: number; previous: number };
+type Row = { key: string; clicks: number; impressions: number; position: number };
 type Report = {
   configured: boolean;
+  hint?: string;
   analytics: null | { error: string } | { totals: Record<"sessions" | "users" | "views" | "engagementRate", Card>; daily: any[]; topPages: { page: string; views: number; sessions: number }[]; channels: { channel: string; sessions: number }[] };
   search: null | { error: string } | { totals: Record<"clicks" | "impressions" | "ctr" | "position", Card>; daily: any[]; topQueries: Row[]; topPages: Row[] };
 };
-type Row = { key: string; clicks: number; impressions: number; position: number };
 
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const day = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -25,11 +28,11 @@ const path = (address: string) => {
 /**
  * Google Analytics visits and Google Search results, read with the service account key saved in Settings → Google.
  * Shows nothing at all until a key is saved; each part shows only when its property is filled in.
+ * Drawn with the dashboard's own cards: a row of figures joined to the chart under it, then two lists.
  */
 export const GoogleReports: React.FC<{ days: 7 | 30 | 90 }> = ({ days }) => {
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(true);
-  const [searchMetric, setSearchMetric] = useState<"clicks" | "impressions">("clicks");
 
   useEffect(() => {
     let stale = false;
@@ -46,115 +49,143 @@ export const GoogleReports: React.FC<{ days: 7 | 30 | 90 }> = ({ days }) => {
 
   if (!report?.configured) return null;
   const { analytics, search } = report;
-  if (!analytics && !search) return null;
-  const spark = (rows: any[], key: string) => rows.map((row) => ({ v: Number(row[key]) || 0 }));
+  // A key is saved but Google shows it nothing of this store yet: say what to do, once
+  if (!analytics && !search)
+    return report.hint ? (
+      <>
+        <div className={styles.sectionHeader}>
+          <h2 className={styles.title}>Visits</h2>
+          <span className={styles.sectionNote}>Google</span>
+        </div>
+        <div className={styles.statCard}>{report.hint}</div>
+      </>
+    ) : null;
 
   return (
     <>
       {analytics && (
-        <section className={styles.googleSection}>
-          <h3 className={styles.sectionTitle}>
-            Visits <span>Google Analytics</span>
-          </h3>
+        <>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.title}>Visits</h2>
+            <span className={styles.sectionNote}>Google Analytics, last {days} days</span>
+          </div>
           {"error" in analytics ? (
-            <p className={styles.googleError}>{analytics.error}</p>
+            <div className={styles.statCard}>{analytics.error}</div>
           ) : (
             <>
-              <div className={styles.kpis}>
-                <Kpi title="Sessions" value={formatNumber(analytics.totals.sessions.value)} now={analytics.totals.sessions.value} before={analytics.totals.sessions.previous} series={spark(analytics.daily, "sessions")} loading={loading} />
-                <Kpi title="Visitors" value={formatNumber(analytics.totals.users.value)} now={analytics.totals.users.value} before={analytics.totals.users.previous} series={spark(analytics.daily, "users")} loading={loading} />
-                <Kpi title="Page views" value={formatNumber(analytics.totals.views.value)} now={analytics.totals.views.value} before={analytics.totals.views.previous} series={spark(analytics.daily, "views")} loading={loading} />
-                <Kpi title="Engagement rate" value={percent(analytics.totals.engagementRate.value)} now={analytics.totals.engagementRate.value} before={analytics.totals.engagementRate.previous} loading={loading} />
+              <div className={styles.statsGrid}>
+                <Figure title="Sessions" value={formatNumber(analytics.totals.sessions.value)} card={analytics.totals.sessions} loading={loading} />
+                <Figure title="Visitors" value={formatNumber(analytics.totals.users.value)} card={analytics.totals.users} loading={loading} />
+                <Figure title="Page Views" value={formatNumber(analytics.totals.views.value)} card={analytics.totals.views} loading={loading} />
+                <Figure title="Engagement Rate" value={percent(analytics.totals.engagementRate.value)} card={analytics.totals.engagementRate} loading={loading} />
               </div>
-              <div className={styles.mainGrid}>
-                <section className={styles.card}>
-                  <h3 className={styles.cardTitle}>Sessions over time</h3>
-                  <TrendChart data={analytics.daily.map((row) => ({ ...row, date: day(row.date) }))} dataKey="sessions" label="Sessions" previousLabel="Period before" format={formatNumber} height={180} />
-                </section>
-                <section className={styles.card}>
-                  <h3 className={styles.cardTitle}>Where visits come from</h3>
-                  <Table head={["Channel", "Sessions"]} rows={analytics.channels.map((row) => [row.channel, formatNumber(row.sessions)])} empty="No visits in this period" />
-                </section>
+              <Chart data={analytics.daily} dataKey="sessions" label="Sessions" />
+              <div className={styles.secondaryGrid}>
+                <List title="Most Viewed Pages" head={["Views"]} rows={analytics.topPages.map((row) => [row.page, formatNumber(row.views)])} />
+                <List title="Where Visits Come From" head={["Sessions"]} rows={analytics.channels.map((row) => [row.channel, formatNumber(row.sessions)])} />
               </div>
-              <section className={styles.card}>
-                <h3 className={styles.cardTitle}>Most viewed pages</h3>
-                <Table head={["Page", "Views", "Sessions"]} rows={analytics.topPages.map((row) => [row.page, formatNumber(row.views), formatNumber(row.sessions)])} empty="No page views in this period" />
-              </section>
             </>
           )}
-        </section>
+        </>
       )}
 
       {search && (
-        <section className={styles.googleSection}>
-          <h3 className={styles.sectionTitle}>
-            Google Search <span>Search Console</span>
-          </h3>
+        <>
+          <div className={styles.sectionHeader}>
+            <h2 className={styles.title}>Google Search</h2>
+            <span className={styles.sectionNote}>Search Console, last {days} days</span>
+          </div>
           {"error" in search ? (
-            <p className={styles.googleError}>{search.error}</p>
+            <div className={styles.statCard}>{search.error}</div>
           ) : (
             <>
-              <div className={styles.kpis}>
-                <Kpi title="Clicks" value={formatNumber(search.totals.clicks.value)} now={search.totals.clicks.value} before={search.totals.clicks.previous} series={spark(search.daily, "clicks")} loading={loading} />
-                <Kpi title="Impressions" value={formatNumber(search.totals.impressions.value)} now={search.totals.impressions.value} before={search.totals.impressions.previous} series={spark(search.daily, "impressions")} loading={loading} />
-                <Kpi title="Click-through rate" value={percent(search.totals.ctr.value)} now={search.totals.ctr.value} before={search.totals.ctr.previous} loading={loading} />
-                <Kpi title="Average position" value={search.totals.position.value.toFixed(1)} now={search.totals.position.value} before={search.totals.position.previous} lowerIsBetter loading={loading} />
+              <div className={styles.statsGrid}>
+                <Figure title="Clicks" value={formatNumber(search.totals.clicks.value)} card={search.totals.clicks} loading={loading} />
+                <Figure title="Impressions" value={formatNumber(search.totals.impressions.value)} card={search.totals.impressions} loading={loading} />
+                <Figure title="Click-through Rate" value={percent(search.totals.ctr.value)} card={search.totals.ctr} loading={loading} />
+                <Figure title="Average Position" value={search.totals.position.value.toFixed(1)} card={search.totals.position} lowerIsBetter loading={loading} />
               </div>
-              <section className={styles.card}>
-                <div className={styles.cardHead}>
-                  <h3 className={styles.cardTitle}>{searchMetric === "clicks" ? "Clicks" : "Impressions"} over time</h3>
-                  <div className={styles.segmented}>
-                    {(["clicks", "impressions"] as const).map((metric) => (
-                      <button type="button" key={metric} className={searchMetric === metric ? styles.segmentActive : ""} onClick={() => setSearchMetric(metric)}>
-                        {metric === "clicks" ? "Clicks" : "Impressions"}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <TrendChart data={search.daily.map((row) => ({ ...row, date: day(row.date) }))} dataKey={searchMetric} label={searchMetric === "clicks" ? "Clicks" : "Impressions"} previousLabel="Period before" format={formatNumber} height={180} />
-              </section>
+              <Chart data={search.daily} dataKey="clicks" label="Clicks" />
               <div className={styles.secondaryGrid}>
-                <section className={styles.card}>
-                  <h3 className={styles.cardTitle}>Top searches</h3>
-                  <Table head={["Search", "Clicks", "Impr.", "Pos."]} rows={search.topQueries.map((row) => [row.key, formatNumber(row.clicks), formatNumber(row.impressions), row.position.toFixed(1)])} empty="No searches in this period" />
-                </section>
-                <section className={styles.card}>
-                  <h3 className={styles.cardTitle}>Top pages in Google</h3>
-                  <Table head={["Page", "Clicks", "Impr."]} rows={search.topPages.map((row) => [path(row.key), formatNumber(row.clicks), formatNumber(row.impressions)])} empty="No pages in this period" />
-                </section>
+                <List title="Top Searches" head={["Clicks", "Impr."]} rows={search.topQueries.map((row) => [row.key, formatNumber(row.clicks), formatNumber(row.impressions)])} />
+                <List title="Top Pages in Google" head={["Clicks", "Impr."]} rows={search.topPages.map((row) => [path(row.key), formatNumber(row.clicks), formatNumber(row.impressions)])} />
               </div>
             </>
           )}
-        </section>
+        </>
       )}
     </>
   );
 };
 
-const Table: React.FC<{ head: string[]; rows: string[][]; empty: string }> = ({ head, rows, empty }) =>
-  rows.length === 0 ? (
-    <p className={styles.empty}>{empty}</p>
-  ) : (
-    <div className={styles.tableWrap}>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            {head.map((title) => (
-              <th key={title}>{title}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((cell, j) => (
-                <td key={j} title={j === 0 ? cell : undefined}>
-                  {cell}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+const Figure: React.FC<{ title: string; value: string; card: Card; lowerIsBetter?: boolean; loading: boolean }> = ({ title, value, card, lowerIsBetter, loading }) => (
+  <div className={styles.statCard}>
+    <div className={styles.cardHeader}>
+      <span className={styles.cardTitle}>{title}</span>
     </div>
-  );
+    <div className={styles.cardValue}>
+      {loading ? <Loader2 className={styles.spinner} /> : value}
+      {!loading && <Change now={card.value} before={card.previous} lowerIsBetter={lowerIsBetter} />}
+    </div>
+  </div>
+);
+
+const Chart: React.FC<{ data: any[]; dataKey: string; label: string }> = ({ data, dataKey, label }) => (
+  <div className={styles.chartContainer}>
+    <ResponsiveContainer width="100%" height={220}>
+      <ComposedChart data={data.map((row) => ({ ...row, date: day(row.date) }))} margin={{ top: 20, right: 30, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id={`google-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
+            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E3E5" />
+        <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} dy={10} minTickGap={30} />
+        <YAxis axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} allowDecimals={false} />
+        <Tooltip contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 12px rgba(0,0,0,0.15)" }} />
+        <Line type="monotone" dataKey={`prev_${dataKey}`} stroke="#8C9196" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} name="Period before" />
+        <Area type="monotone" dataKey={dataKey} stroke="#3b82f6" fill={`url(#google-${dataKey})`} strokeWidth={2} activeDot={{ r: 6, strokeWidth: 0 }} name={label} />
+      </ComposedChart>
+    </ResponsiveContainer>
+    <div className={styles.chartLegend}>
+      <div className={styles.legendItem}>
+        <span className={styles.dot} style={{ background: "#3b82f6" }}></span>
+        {label}
+      </div>
+      <div className={styles.legendItem}>
+        <span className={`${styles.dot} ${styles.dotPrevious}`}></span>
+        Period before
+      </div>
+    </div>
+  </div>
+);
+
+/** A card with rows like Top Selling Products: the name on the left, its figures on the right. */
+const List: React.FC<{ title: string; head: string[]; rows: string[][] }> = ({ title, head, rows }) => (
+  <div className={styles.statCard}>
+    <div className={styles.cardHeader}>
+      <span className={styles.cardTitle}>{title}</span>
+      <span className={styles.listHead}>{head.join(" / ")}</span>
+    </div>
+    <div className={styles.productList}>
+      {rows.length === 0 ? (
+        <div className={styles.emptyState}>Nothing in this period</div>
+      ) : (
+        rows.map((row, index) => (
+          <div key={index} className={styles.productRow}>
+            <div className={styles.productInfo}>
+              <span className={styles.rank}>#{index + 1}</span>
+              <span className={styles.productName} title={row[0]}>
+                {row[0]}
+              </span>
+            </div>
+            <div className={styles.productStats}>
+              <span className={styles.productRevenue}>{row.slice(1).join(" / ")}</span>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  </div>
+);

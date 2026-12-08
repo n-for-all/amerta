@@ -112,6 +112,54 @@ async function ask(account: ServiceAccount, url: string, body: unknown): Promise
   return json;
 }
 
+async function get(account: ServiceAccount, url: string): Promise<any> {
+  const res = await fetch(url, { headers: { authorization: `Bearer ${await accessToken(account)}` } });
+  const json: any = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json?.error?.message || `Google answered ${res.status}`);
+  return json;
+}
+
+// ------------------------------------------------------------------ what the key can see
+// The key itself tells which Analytics properties and Search Console sites it was given access to, so the
+// store's own are found from it and nobody has to type an ID. A value typed in Settings wins.
+
+const hostOf = (address: unknown) => {
+  try {
+    return new URL(String(address)).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return "";
+  }
+};
+const storeHost = () => hostOf(process.env.NEXT_PUBLIC_SERVER_URL || "");
+
+/** The Analytics property of this store: the only one the key can see, or the one whose website is the store's. */
+async function findProperty(account: ServiceAccount): Promise<string | null> {
+  const properties: string[] = [];
+  let pageToken = "";
+  do {
+    const json = await get(account, `https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`);
+    for (const summary of json.accountSummaries || []) for (const property of summary.propertySummaries || []) properties.push(String(property.property).replace(/^properties\//, ""));
+    pageToken = json.nextPageToken || "";
+  } while (pageToken && properties.length < 400);
+  if (properties.length <= 1) return properties[0] || null;
+  const host = storeHost();
+  for (const id of properties.slice(0, 40)) {
+    const streams = await get(account, `https://analyticsadmin.googleapis.com/v1beta/properties/${id}/dataStreams`).catch(() => null);
+    if (host && (streams?.dataStreams || []).some((stream: any) => hostOf(stream.webStreamData?.defaultUri) === host)) return id;
+  }
+  return null;
+}
+
+/** The Search Console site of this store: the one for the store's domain, or the only one the key can see. */
+async function findSite(account: ServiceAccount): Promise<string | null> {
+  const json = await get(account, "https://www.googleapis.com/webmasters/v3/sites");
+  const sites: string[] = (json.siteEntry || []).filter((entry: any) => entry.permissionLevel !== "siteUnverifiedUser").map((entry: any) => String(entry.siteUrl));
+  const host = storeHost();
+  const domain = sites.find((site) => site.startsWith("sc-domain:") && host && (host === site.slice(10) || host.endsWith("." + site.slice(10))));
+  const prefix = sites.find((site) => !site.startsWith("sc-domain:") && host && hostOf(site) === host);
+  return domain || prefix || (sites.length === 1 ? sites[0]! : null);
+}
+
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000);
 const change = (now: number, before: number) => (before ? (now - before) / before : null);
@@ -211,19 +259,21 @@ export async function googleReport(req: PayloadRequest) {
   } catch {
     return Response.json({ configured: false });
   }
-  const run = async (id: unknown, report: (id: string) => Promise<unknown>) => {
-    if (!id || !String(id).trim()) return null;
+  // The ID typed in Settings, or else the store's own as found from the key; a part with neither is left out
+  const run = async (typed: unknown, find: () => Promise<string | null>, report: (id: string) => Promise<unknown>) => {
     try {
-      return await report(String(id).trim());
+      const id = (typed && String(typed).trim()) || (await find().catch(() => null));
+      return id ? await report(id) : null;
     } catch (error: any) {
       return { error: String(error?.message || error) };
     }
   };
   const [analytics, search] = await Promise.all([
-    run(settings.googlePropertyId, (id) => analyticsReport(account, id, days)),
-    run(settings.googleSearchSite, (site) => searchConsoleReport(account, site, days)),
+    run(settings.googlePropertyId, () => findProperty(account), (id) => analyticsReport(account, id, days)),
+    run(settings.googleSearchSite, () => findSite(account), (site) => searchConsoleReport(account, site, days)),
   ]);
-  const data = { configured: true, days, email: account.client_email, analytics, search };
+  const hint = !analytics && !search ? `The saved key cannot see this store in Google yet. Add ${account.client_email} as a Viewer in Google Analytics and as a user in Search Console.` : undefined;
+  const data = { configured: true, days, email: account.client_email, analytics, search, hint };
   reports.set(String(days), { at: Date.now(), data });
   return Response.json(data);
 }
