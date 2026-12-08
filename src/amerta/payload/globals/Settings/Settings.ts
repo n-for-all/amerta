@@ -12,6 +12,7 @@ import { SocialMediaFields } from "./fields/social-media";
 import { AIFields } from "./fields/ai";
 import { AuthenticationFields } from "./fields/authentication";
 import { admins } from "@/amerta/access/admins";
+import { saveOnboarding } from "./handlers/onboarding";
 
 export const Settings: GlobalConfig = {
   slug: "settings",
@@ -86,6 +87,23 @@ export const Settings: GlobalConfig = {
           fields: ManifestFields,
         },
       ],
+    },
+    {
+      // When the store's first setup (the admin's Set up your store page) was finished or skipped
+      name: "onboarding",
+      type: "group",
+      admin: { hidden: true },
+      fields: [
+        { name: "completedAt", type: "date" },
+        { name: "skipped", type: "checkbox" },
+      ],
+    },
+  ],
+  endpoints: [
+    {
+      path: "/onboarding",
+      method: "post",
+      handler: saveOnboarding,
     },
   ],
 };

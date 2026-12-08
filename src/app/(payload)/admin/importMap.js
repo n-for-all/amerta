@@ -69,6 +69,7 @@ import { default as default_79d3346fbd10228dede0f2b504e327b1 } from '@/amerta/co
 import { default as default_c3bc619fc6ea9a58b3c734facecbaf67 } from '@/amerta/components/DashboardLink'
 import { AdminSearchProvider as AdminSearchProvider_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
 import { default as default_1adc9c57051681d25f140e20110aee95 } from '@/amerta/components/Dashboard'
+import { Onboarding as Onboarding_cdffc91e061718bfc57974c4d56826ff } from '@/amerta/components/Onboarding'
 import { PageVersions as PageVersions_5a815c3a6134f53dd529f87e979e076c } from '@/amerta/components/Versions/Pages/PageVersions'
 import { ImportView as ImportView_78d45beff5565c48bd6068642c03a030 } from '@/amerta/components/Imports/ImportView'
 import { ImportSampleData as ImportSampleData_860412cd692c06c6c62c55a738e6a64f } from '@/amerta/components/Imports/ImportSampleData'
@@ -153,6 +154,7 @@ export const importMap = {
   "@/amerta/components/DashboardLink#default": default_c3bc619fc6ea9a58b3c734facecbaf67,
   "@/amerta/components/AdminSearch#AdminSearchProvider": AdminSearchProvider_5b07a106ab24cc432f597452d272bf58,
   "@/amerta/components/Dashboard#default": default_1adc9c57051681d25f140e20110aee95,
+  "@/amerta/components/Onboarding#Onboarding": Onboarding_cdffc91e061718bfc57974c4d56826ff,
   "@/amerta/components/Versions/Pages/PageVersions#PageVersions": PageVersions_5a815c3a6134f53dd529f87e979e076c,
   "@/amerta/components/Imports/ImportView#ImportView": ImportView_78d45beff5565c48bd6068642c03a030,
   "@/amerta/components/Imports/ImportSampleData#ImportSampleData": ImportSampleData_860412cd692c06c6c62c55a738e6a64f,
