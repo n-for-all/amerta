@@ -29,6 +29,7 @@ async function setMainCurrency(req: PayloadRequest, currencyId: string) {
   const { payload } = req;
   const currency = await payload.findByID({ collection: "currency", id: currencyId, depth: 0 }).catch(() => null);
   if (!currency) throw new Error("Choose a currency from the list.");
+  if ((currency as any).enabled !== "1") await payload.update({ collection: "currency", id: currencyId, data: { enabled: "1" } as any, depth: 0, req });
   const found = await payload.find({ collection: "sales-channel", where: { isDefault: { equals: true } }, limit: 1, depth: 0 });
   const channel: any = found.docs[0] || (await payload.find({ collection: "sales-channel", limit: 1, depth: 0 })).docs[0];
   if (!channel) throw new Error("The store has no sales channel yet.");
@@ -120,7 +121,8 @@ export async function loadOnboarding(req: PayloadRequest) {
   }
   const { payload } = req;
   const settings: any = await payload.findGlobal({ slug: "settings" as any, depth: 0, req });
-  const currencies = await payload.find({ collection: "currency", where: { enabled: { equals: "1" } }, limit: 300, depth: 0, sort: "name" });
+  // Every currency, not only those switched on, so the store's own always shows by its name; choosing one switches it on
+  const currencies = await payload.find({ collection: "currency", limit: 500, depth: 0, sort: "name", pagination: false });
   const channel: any = (await payload.find({ collection: "sales-channel", where: { isDefault: { equals: true } }, limit: 1, depth: 0 })).docs[0];
   const mainCurrency = (channel?.currencies || []).find((row: any) => row.isDefault)?.currency;
   return json({
