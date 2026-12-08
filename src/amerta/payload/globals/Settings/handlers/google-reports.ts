@@ -159,11 +159,16 @@ async function findProperty(account: ServiceAccount, properties?: Property[]): P
   const list = properties || (await listProperties(account));
   if (list.length <= 1) return list[0]?.id || null;
   const host = storeHost();
-  for (const property of list.slice(0, 40)) {
-    const streams = await get(account, `https://analyticsadmin.googleapis.com/v1beta/properties/${property.id}/dataStreams`).catch(() => null);
-    if (host && (streams?.dataStreams || []).some((stream: any) => hostOf(stream.webStreamData?.defaultUri) === host)) return property.id;
-  }
-  return null;
+  if (!host) return null;
+  // Asked of all of them at once: one at a time kept the lists in Settings waiting for seconds
+  const matches = await Promise.all(
+    list.slice(0, 40).map(async (property) => {
+      const streams = await get(account, `https://analyticsadmin.googleapis.com/v1beta/properties/${property.id}/dataStreams`).catch(() => null);
+      return (streams?.dataStreams || []).some((stream: any) => hostOf(stream.webStreamData?.defaultUri) === host);
+    }),
+  );
+  const found = matches.indexOf(true);
+  return found === -1 ? null : list[found]!.id;
 }
 
 /** The Search Console site of this store: the one for the store's domain, or the only one the key can see. */
