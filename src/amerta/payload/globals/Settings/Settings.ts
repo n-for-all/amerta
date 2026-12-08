@@ -13,7 +13,7 @@ import { AIFields } from "./fields/ai";
 import { AuthenticationFields } from "./fields/authentication";
 import { admins } from "@/amerta/access/admins";
 import { loadOnboarding, saveOnboarding } from "./handlers/onboarding";
-import { googleReport, hideGoogleKey, keepGoogleKey } from "./handlers/google-reports";
+import { googleOptions, googleReport, hideGoogleKey, keepGoogleKey } from "./handlers/google-reports";
 
 export const Settings: GlobalConfig = {
   slug: "settings",
@@ -112,6 +112,11 @@ export const Settings: GlobalConfig = {
       path: "/onboarding",
       method: "post",
       handler: saveOnboarding,
+    },
+    {
+      path: "/google-options",
+      method: "get",
+      handler: googleOptions,
     },
     {
       path: "/google-report",

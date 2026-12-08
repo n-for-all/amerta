@@ -7086,13 +7086,7 @@ export interface Settings {
    */
   googleCredentials?: string | null;
   googleCredentialsRemove?: boolean | null;
-  /**
-   * Leave empty: it is found from the key. Fill it in only if the key can see several properties and the wrong one shows (the number in Google Analytics, Admin, Property details, like 123456789).
-   */
   googlePropertyId?: string | null;
-  /**
-   * Leave empty: it is found from the key. Fill it in only if the wrong site shows (a domain property is written sc-domain:example.com, a web address property as https://example.com/).
-   */
   googleSearchSite?: string | null;
   /**
    * PWA icon image (must be exactly 512x512 pixels, SVG/PNG/WebP only)

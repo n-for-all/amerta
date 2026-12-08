@@ -87,14 +87,14 @@ export const GTagFields: Field[] = [
       {
         name: "googlePropertyId",
         type: "text",
-        label: "Google Analytics property ID",
-        admin: { description: "Leave empty: it is found from the key. Fill it in only if the key can see several properties and the wrong one shows (the number in Google Analytics, Admin, Property details, like 123456789)." },
+        label: "Google Analytics property",
+        admin: { components: { Field: { path: "@/amerta/components/GoogleReportFields/index#GoogleChoiceField", clientProps: { kind: "property" } } } },
       },
       {
         name: "googleSearchSite",
         type: "text",
-        label: "Search Console property",
-        admin: { description: "Leave empty: it is found from the key. Fill it in only if the wrong site shows (a domain property is written sc-domain:example.com, a web address property as https://example.com/)." },
+        label: "Search Console site",
+        admin: { components: { Field: { path: "@/amerta/components/GoogleReportFields/index#GoogleChoiceField", clientProps: { kind: "site" } } } },
       },
     ],
   },

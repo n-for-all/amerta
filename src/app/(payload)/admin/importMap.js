@@ -53,6 +53,7 @@ import { EmailBuilder as EmailBuilder_67fa476ffa01b051d0a96133b1314340 } from '@
 import { ExportSubmissionsButton as ExportSubmissionsButton_d578c665be2a14702ab5ae96d8c45dcb } from '@/amerta/components/FormSubmissions/ExportButton'
 import { SendTestEmailButton as SendTestEmailButton_417456c3abb8d06fe8fd73955487a582 } from '@/amerta/components/SendTestEmailButton/index'
 import { LocaleSelector as LocaleSelector_33fbf62731a3e0f8e4b56572c17ae705 } from '@/amerta/fields/localeSelector/index'
+import { GoogleChoiceField as GoogleChoiceField_a5863457e858b7864b7ebba419102636 } from '@/amerta/components/GoogleReportFields/index'
 import { RowLabel as RowLabel_4027df51f784d590fe12493398326d17 } from '@/amerta/theme/blocks/common/Footer/RowLabel'
 import { SocialMediaRowLabel as SocialMediaRowLabel_4027df51f784d590fe12493398326d17 } from '@/amerta/theme/blocks/common/Footer/RowLabel'
 import { N8NTestButton as N8NTestButton_3fc92912a4711ac7db0cd57d17c1a99e } from '@/amerta/globals/Integrations/fields/N8NTestButton'
@@ -140,6 +141,7 @@ export const importMap = {
   "@/amerta/components/FormSubmissions/ExportButton#ExportSubmissionsButton": ExportSubmissionsButton_d578c665be2a14702ab5ae96d8c45dcb,
   "@/amerta/components/SendTestEmailButton/index#SendTestEmailButton": SendTestEmailButton_417456c3abb8d06fe8fd73955487a582,
   "@/amerta/fields/localeSelector/index#LocaleSelector": LocaleSelector_33fbf62731a3e0f8e4b56572c17ae705,
+  "@/amerta/components/GoogleReportFields/index#GoogleChoiceField": GoogleChoiceField_a5863457e858b7864b7ebba419102636,
   "@/amerta/theme/blocks/common/Footer/RowLabel#RowLabel": RowLabel_4027df51f784d590fe12493398326d17,
   "@/amerta/theme/blocks/common/Footer/RowLabel#SocialMediaRowLabel": SocialMediaRowLabel_4027df51f784d590fe12493398326d17,
   "@/amerta/globals/Integrations/fields/N8NTestButton#N8NTestButton": N8NTestButton_3fc92912a4711ac7db0cd57d17c1a99e,

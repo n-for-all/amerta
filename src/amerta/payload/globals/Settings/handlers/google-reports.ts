@@ -72,6 +72,7 @@ export async function keepGoogleKey({ data, req }: { data: any; req: PayloadRequ
   }
   data.googleCredentialsRemove = false;
   reports.clear();
+  options.clear();
   return data;
 }
 
@@ -132,32 +133,93 @@ const hostOf = (address: unknown) => {
 };
 const storeHost = () => hostOf(process.env.NEXT_PUBLIC_SERVER_URL || "");
 
-/** The Analytics property of this store: the only one the key can see, or the one whose website is the store's. */
-async function findProperty(account: ServiceAccount): Promise<string | null> {
-  const properties: string[] = [];
+type Property = { id: string; name: string; account: string };
+
+/** Every Analytics property the key was given access to. */
+async function listProperties(account: ServiceAccount): Promise<Property[]> {
+  const properties: Property[] = [];
   let pageToken = "";
   do {
     const json = await get(account, `https://analyticsadmin.googleapis.com/v1beta/accountSummaries?pageSize=200${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ""}`);
-    for (const summary of json.accountSummaries || []) for (const property of summary.propertySummaries || []) properties.push(String(property.property).replace(/^properties\//, ""));
+    for (const summary of json.accountSummaries || [])
+      for (const property of summary.propertySummaries || []) properties.push({ id: String(property.property).replace(/^properties\//, ""), name: property.displayName || "", account: summary.displayName || "" });
     pageToken = json.nextPageToken || "";
   } while (pageToken && properties.length < 400);
-  if (properties.length <= 1) return properties[0] || null;
+  return properties;
+}
+
+/** Every Search Console site the key was given access to. */
+async function listSites(account: ServiceAccount): Promise<string[]> {
+  const json = await get(account, "https://www.googleapis.com/webmasters/v3/sites");
+  return (json.siteEntry || []).filter((entry: any) => entry.permissionLevel !== "siteUnverifiedUser").map((entry: any) => String(entry.siteUrl));
+}
+
+/** The Analytics property of this store: the only one the key can see, or the one whose website is the store's. */
+async function findProperty(account: ServiceAccount, properties?: Property[]): Promise<string | null> {
+  const list = properties || (await listProperties(account));
+  if (list.length <= 1) return list[0]?.id || null;
   const host = storeHost();
-  for (const id of properties.slice(0, 40)) {
-    const streams = await get(account, `https://analyticsadmin.googleapis.com/v1beta/properties/${id}/dataStreams`).catch(() => null);
-    if (host && (streams?.dataStreams || []).some((stream: any) => hostOf(stream.webStreamData?.defaultUri) === host)) return id;
+  for (const property of list.slice(0, 40)) {
+    const streams = await get(account, `https://analyticsadmin.googleapis.com/v1beta/properties/${property.id}/dataStreams`).catch(() => null);
+    if (host && (streams?.dataStreams || []).some((stream: any) => hostOf(stream.webStreamData?.defaultUri) === host)) return property.id;
   }
   return null;
 }
 
 /** The Search Console site of this store: the one for the store's domain, or the only one the key can see. */
-async function findSite(account: ServiceAccount): Promise<string | null> {
-  const json = await get(account, "https://www.googleapis.com/webmasters/v3/sites");
-  const sites: string[] = (json.siteEntry || []).filter((entry: any) => entry.permissionLevel !== "siteUnverifiedUser").map((entry: any) => String(entry.siteUrl));
+async function findSite(account: ServiceAccount, sites?: string[]): Promise<string | null> {
+  const list = sites || (await listSites(account));
   const host = storeHost();
-  const domain = sites.find((site) => site.startsWith("sc-domain:") && host && (host === site.slice(10) || host.endsWith("." + site.slice(10))));
-  const prefix = sites.find((site) => !site.startsWith("sc-domain:") && host && hostOf(site) === host);
-  return domain || prefix || (sites.length === 1 ? sites[0]! : null);
+  const domain = list.find((site) => site.startsWith("sc-domain:") && host && (host === site.slice(10) || host.endsWith("." + site.slice(10))));
+  const prefix = list.find((site) => !site.startsWith("sc-domain:") && host && hostOf(site) === host);
+  return domain || prefix || (list.length === 1 ? list[0]! : null);
+}
+
+/** The saved key, decrypted; null when none is saved or it cannot be read. */
+async function savedAccount(req: PayloadRequest): Promise<ServiceAccount | null> {
+  const settings = await storedSettings(req);
+  if (!isEncrypted(settings.googleCredentials)) return null;
+  try {
+    return parseKey(decrypt(settings.googleCredentials));
+  } catch {
+    return null;
+  }
+}
+
+const options = new Map<string, { at: number; data: unknown }>();
+
+/**
+ * GET /api/globals/settings/google-options: what the saved key can see, for the two lists in Settings → Google.
+ * { saved, properties, sites, autoProperty, autoSite, propertiesError, sitesError }
+ */
+export async function googleOptions(req: PayloadRequest) {
+  if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: "Forbidden" }, { status: 403 });
+  const account = await savedAccount(req);
+  if (!account) return Response.json({ saved: false });
+  const kept = options.get(account.client_email);
+  if (kept && Date.now() - kept.at < 60 * 1000) return Response.json(kept.data);
+  const reason = (error: any) => String(error?.message || error);
+  const data: any = { saved: true, email: account.client_email, properties: [], sites: [], autoProperty: null, autoSite: null };
+  await Promise.all([
+    (async () => {
+      try {
+        data.properties = await listProperties(account);
+        data.autoProperty = await findProperty(account, data.properties);
+      } catch (error) {
+        data.propertiesError = reason(error);
+      }
+    })(),
+    (async () => {
+      try {
+        data.sites = await listSites(account);
+        data.autoSite = await findSite(account, data.sites);
+      } catch (error) {
+        data.sitesError = reason(error);
+      }
+    })(),
+  ]);
+  options.set(account.client_email, { at: Date.now(), data });
+  return Response.json(data);
 }
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
