@@ -19,7 +19,7 @@ export const getEnabledAuthProviders = async () => {
   const enabledProviders = enabledAuthProviders.map((provider) => ({
     type: provider.slug,
     label: provider.label,
-    ...(provider.slug === "email-code" ? { default: authSettings[`${camelSlug(provider.slug)}Settings`]?.default !== false } : {}),
+    ...(provider.slug === "email-code" ? { default: authSettings[`${camelSlug(provider.slug)}Settings`]?.default !== false, createAccounts: authSettings[`${camelSlug(provider.slug)}Settings`]?.createAccounts !== false } : {}),
     ...(provider.slug === "phone-code" ? { channel: authSettings[`${camelSlug(provider.slug)}Settings`]?.channel || "whatsapp_sms", countryCode: (authSettings as any).defaultPhoneCountryCode || "" } : {}),
   }));
 

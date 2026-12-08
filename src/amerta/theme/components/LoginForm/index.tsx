@@ -162,7 +162,7 @@ const LoginForm: React.FC<{
         await postCode("send", { email });
         setCode("");
         setCodeStep("code");
-        setCodeNotice(printf(__("We sent a 6-digit code to %s. It works for 10 minutes."), email));
+        setCodeNotice(printf(__("Enter the 6-digit code we sent to %s. It expires in 10 minutes."), email));
       } catch (err: any) {
         setError(__(err.message));
       } finally {
@@ -390,7 +390,7 @@ const LoginForm: React.FC<{
                 <div className="flex flex-col w-full gap-4">
                   <PhoneSignIn provider={phoneProvider} __={__} onError={setError} onSignedIn={finishSignIn} />
                   <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode(codeProvider?.default ? "code" : "password")}>
-                    {__("Use your email instead")}
+                    {__("Sign in with your email")}
                   </button>
                 </div>
               ) : useCode ? (
@@ -399,6 +399,7 @@ const LoginForm: React.FC<{
                     <div className="flex flex-col gap-2">
                       <label htmlFor="login-code-email" className="text-sm font-medium">{__("Email")}</label>
                       <Input id="login-code-email" type="email" autoComplete="email" placeholder="you@example.com" value={codeEmail} onChange={(e) => setCodeEmail(e.target.value)} />
+                      {codeProvider?.createAccounts !== false && <p className="text-xs text-muted-foreground">{__("We'll email you a code to sign in. New here? Your account is created when you enter the code.")}</p>}
                     </div>
                   ) : (
                     <>
@@ -411,7 +412,6 @@ const LoginForm: React.FC<{
                           inputMode="numeric"
                           autoComplete="one-time-code"
                           maxLength={6}
-                          placeholder="123456"
                           className="text-lg tracking-[0.4em] text-center"
                           value={code}
                           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -420,25 +420,25 @@ const LoginForm: React.FC<{
                     </>
                   )}
                   <Button type="submit" variant="default" disabled={isLoading} className="w-full">
-                    <Mail className="w-5 h-5 mr-2 rtl:ml-2 rtl:mr-0" />
-                    {codeStep === "email" ? (isLoading ? __("Sending...") : __("Email me a code")) : isLoading ? __("Logging in...") : __("Login")}
+                    {codeStep === "email" && <Mail className="w-5 h-5 mr-2 rtl:ml-2 rtl:mr-0" />}
+                    {codeStep === "email" ? (isLoading ? __("Sending...") : __("Send code")) : isLoading ? __("Signing in...") : __("Sign in")}
                   </Button>
                   {codeStep === "code" && (
                     <div className="flex justify-between text-xs">
                       <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" onClick={() => { setCodeStep("email"); setError(null); setCodeNotice(null); }}>
-                        {__("Use a different email")}
+                        {__("Change email")}
                       </button>
                       <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" disabled={isLoading} onClick={sendCode}>
-                        {__("Send a new code")}
+                        {__("Resend code")}
                       </button>
                     </div>
                   )}
                   <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("password")}>
-                    {__("Use password instead")}
+                    {__("Sign in with a password")}
                   </button>
                   {phoneProvider && (
                     <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("phone")}>
-                      {__("Use your phone number instead")}
+                      {__("Sign in with your phone number")}
                     </button>
                   )}
                 </div>
@@ -500,12 +500,12 @@ const LoginForm: React.FC<{
               </Button>
               {codeProvider && (
                 <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("code")}>
-                  {__("Email me a sign-in code instead")}
+                  {__("Sign in with a code instead")}
                 </button>
               )}
               {phoneProvider && (
                 <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("phone")}>
-                  {__("Use your phone number instead")}
+                  {__("Sign in with your phone number")}
                 </button>
               )}
               </>

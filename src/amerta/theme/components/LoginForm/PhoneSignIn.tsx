@@ -111,7 +111,7 @@ export function PhoneSignIn({ provider, __, onSignedIn, onError }: Props) {
       {step === "code" && (
         <>
           <p className="text-sm text-muted-foreground">
-            {printf(__(sentBy === "whatsapp" ? "We sent a code to %s on WhatsApp." : "We sent a code to %s by SMS."), `${countryCode} ${number}`)}
+            {printf(__(sentBy === "whatsapp" ? "Enter the code we sent to %s on WhatsApp." : "Enter the code we sent to %s by SMS."), `${countryCode} ${number}`)}
           </p>
           <div className="flex flex-col gap-2">
             <label htmlFor="login-phone-code" className="text-sm font-medium">{__("Code")}</label>
@@ -121,7 +121,6 @@ export function PhoneSignIn({ provider, __, onSignedIn, onError }: Props) {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={10}
-              placeholder="123456"
               className="text-lg tracking-[0.4em] text-center"
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
@@ -133,7 +132,7 @@ export function PhoneSignIn({ provider, __, onSignedIn, onError }: Props) {
 
       {step === "email" && (
         <>
-          <p className="text-sm text-muted-foreground">{__("Your number is confirmed. Add your email to create your account: we send your order confirmations there.")}</p>
+          <p className="text-sm text-muted-foreground">{__("Number verified. Enter your email to finish creating your account. We'll send your order confirmations there.")}</p>
           <div className="flex flex-col gap-2">
             <label htmlFor="login-phone-name" className="text-sm font-medium">{__("First name")}</label>
             <Input id="login-phone-name" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
@@ -151,29 +150,29 @@ export function PhoneSignIn({ provider, __, onSignedIn, onError }: Props) {
           ? busy
             ? __("Sending...")
             : usesWhatsApp
-              ? __("Send me a code on WhatsApp")
-              : __("Text me a code")
+              ? __("Send code via WhatsApp")
+              : __("Send code via SMS")
           : step === "code"
             ? busy
-              ? __("Logging in...")
-              : __("Login")
+              ? __("Signing in...")
+              : __("Sign in")
             : busy
-              ? __("Creating your account...")
-              : __("Create my account")}
+              ? __("Creating account...")
+              : __("Create account")}
       </Button>
 
       {step === "code" && (
         <div className="flex justify-between gap-2 text-xs">
           <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" onClick={() => { setStep("number"); onError(null); }}>
-            {__("Use a different number")}
+            {__("Change number")}
           </button>
           {canUseSms ? (
             <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" disabled={busy} onClick={() => send("sms")}>
-              {__("Send by SMS instead")}
+              {__("Send via SMS instead")}
             </button>
           ) : (
             <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" disabled={busy} onClick={() => send(sentBy || undefined)}>
-              {__("Send a new code")}
+              {__("Resend code")}
             </button>
           )}
         </div>

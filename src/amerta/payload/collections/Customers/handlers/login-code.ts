@@ -90,7 +90,7 @@ export async function sendLoginCode(req: PayloadRequest) {
   const email = normalEmail(body?.email);
   if (!validEmail(email)) return json({ message: "Please enter a valid email address" }, 400);
   if (tooOften(`ip:${clientIp(req)}`, 5, 30) || tooOften(`email:${email}`, 1, 5)) {
-    return json({ message: "Please wait a minute before asking for another code." }, 429);
+    return json({ message: "Please wait a minute before requesting another code." }, 429);
   }
 
   const { payload } = req;
@@ -130,17 +130,17 @@ export async function verifyLoginCode(req: PayloadRequest) {
   } catch {
     claim = null;
   }
-  if (!claim || claim.email !== email) return json({ message: "This code has expired. Please ask for a new one." }, 400, { "Set-Cookie": clearCodeCookie() });
+  if (!claim || claim.email !== email) return json({ message: "This code has expired. Please request a new one." }, 400, { "Set-Cookie": clearCodeCookie() });
 
   const used = tries.get(claim.nonce) || { count: 0, until: Date.now() + TTL * 1000 };
-  if (used.count >= MAX_TRIES) return json({ message: "Too many tries. Please ask for a new code." }, 400, { "Set-Cookie": clearCodeCookie() });
+  if (used.count >= MAX_TRIES) return json({ message: "Too many attempts. Please request a new code." }, 400, { "Set-Cookie": clearCodeCookie() });
   tries.set(claim.nonce, { ...used, count: used.count + 1 });
 
   const expected = Buffer.from(claim.hash, "hex");
   const given = Buffer.from(digest(payload.secret, claim.nonce, email, code), "hex");
   if (code.length !== 6 || expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) {
     const left = MAX_TRIES - used.count - 1;
-    return json({ message: left > 0 ? "That code is not right. Please check it and try again." : "Too many tries. Please ask for a new code." }, 400);
+    return json({ message: left > 0 ? "Incorrect code. Please try again." : "Too many attempts. Please request a new code." }, 400);
   }
   tries.set(claim.nonce, { ...used, count: MAX_TRIES }); // a code signs in once
 

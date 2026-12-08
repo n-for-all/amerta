@@ -60,7 +60,7 @@ function twilioProblem(data: any) {
     case 60200:
     case 21211:
     case 21614:
-      return "That phone number does not look right. Check it and the country code.";
+      return "Please check the phone number and country code.";
     case 60203:
     case 60202:
       return "Too many codes were sent to this number. Please try again later.";
@@ -98,7 +98,7 @@ export async function sendPhoneCode(req: PayloadRequest) {
   const phone = phoneOf(body?.countryCode, body?.number);
   if (!phone) return json({ message: "Please enter your phone number with its country code." }, 400);
   if (tooOften(`ip:${clientIp(req)}`, 3, 15) || tooOften(`phone:${phone.e164}`, 1, 5)) {
-    return json({ message: "Please wait a minute before asking for another code." }, 429);
+    return json({ message: "Please wait a minute before requesting another code." }, 429);
   }
 
   // WhatsApp first where the store allows it; SMS when asked for, or when WhatsApp cannot reach the number
@@ -129,16 +129,16 @@ export async function verifyPhoneCode(req: PayloadRequest) {
   const body: any = req.json ? await req.json().catch(() => ({})) : {};
   const code = String(body?.code || "").replace(/\D/g, "");
   const claim = readClaim(req);
-  if (!claim || claim.verified) return json({ message: "This code has expired. Please ask for a new one." }, 400, { "Set-Cookie": clearCookie() });
+  if (!claim || claim.verified) return json({ message: "This code has expired. Please request a new one." }, 400, { "Set-Cookie": clearCookie() });
 
   const count = (tries.get(claim.nonce) || 0) + 1;
   tries.set(claim.nonce, count);
-  if (count > MAX_TRIES) return json({ message: "Too many tries. Please ask for a new code." }, 400, { "Set-Cookie": clearCookie() });
-  if (code.length < 4 || code.length > 10) return json({ message: "That code is not right. Please check it and try again." }, 400);
+  if (count > MAX_TRIES) return json({ message: "Too many attempts. Please request a new code." }, 400, { "Set-Cookie": clearCookie() });
+  if (code.length < 4 || code.length > 10) return json({ message: "Incorrect code. Please try again." }, 400);
 
   const result = await twilio(settings, "VerificationCheck", { To: `${claim.countryCode}${claim.national}`, Code: code }).catch(() => ({ ok: false, status: 0, data: {} }));
-  if (result.status === 404) return json({ message: "This code has expired. Please ask for a new one." }, 400, { "Set-Cookie": clearCookie() });
-  if (!result.ok || result.data?.status !== "approved") return json({ message: "That code is not right. Please check it and try again." }, 400);
+  if (result.status === 404) return json({ message: "This code has expired. Please request a new one." }, 400, { "Set-Cookie": clearCookie() });
+  if (!result.ok || result.data?.status !== "approved") return json({ message: "Incorrect code. Please try again." }, 400);
   tries.set(claim.nonce, MAX_TRIES + 1);
 
   const customer = await customerWithPhone(req, claim);
