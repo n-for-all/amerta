@@ -215,7 +215,7 @@ export function withAmerta(config: Config): Config {
       components: {
         beforeNavLinks: ["@/amerta/components/DashboardLink"],
         // The quick search's button, in the header beside the language
-        actions: ["@/amerta/components/AdminSearch#VisitStoreButton", "@/amerta/components/AdminSearch#AdminSearchButton"],
+        actions: ["@/amerta/components/AdminSearch#VisitStoreButton", "@/amerta/components/AdminSearch#SetupButton", "@/amerta/components/AdminSearch#AdminSearchButton"],
         beforeLogin: ["@/amerta/components/BeforeLogin"],
         graphics: {
           Logo: "@/amerta/theme/admin/Logo#Logo",

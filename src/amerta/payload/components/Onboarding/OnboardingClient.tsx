@@ -114,7 +114,7 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
   return (
     <div style={{ marginTop: "calc(var(--base) * 2)", marginBottom: "calc(var(--base) * 3)", maxWidth: 760 }}>
       <h1 style={{ marginBottom: "calc(var(--base) * 0.5)" }}>Set up your store</h1>
-      <p style={{ ...muted, marginBottom: "calc(var(--base) * 1.5)" }}>A few things every store needs. You can change any of them later in Settings.</p>
+      <p style={{ ...muted, marginBottom: "calc(var(--base) * 1.5)" }}>A few things every store needs. You can change any of them later in Settings, and come back here from the setup icon at the top.</p>
 
       <ol style={{ listStyle: "none", padding: 0, margin: "0 0 calc(var(--base) * 1.5)", display: "flex", flexWrap: "wrap", gap: "calc(var(--base) * 0.4)" }}>
         {STEPS.map((each, index) => {
@@ -327,11 +327,11 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
                   Back
                 </Button>
               )}
-              {at > 0 && (
-                <Button onClick={skipAll} buttonStyle="subtle" disabled={saving} margin={false}>
-                  Skip the rest
+              <span style={{ marginLeft: "auto" }}>
+                <Button onClick={skipAll} buttonStyle="subtle" disabled={saving} margin={false} tooltip="The admin stops opening on this page. You can come back to it from the setup icon at the top.">
+                  I'm done
                 </Button>
-              )}
+              </span>
             </>
           )}
         </div>

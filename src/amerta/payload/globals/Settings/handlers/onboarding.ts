@@ -9,9 +9,9 @@ const json = (body: any, status = 200) => Response.json(body, { status });
 const text = (value: unknown, max = 500) => String(value ?? "").trim().slice(0, max);
 const yes = (value: unknown) => value === true;
 
-/** Whether the store still needs its first setup: no title yet, and the setup was never finished or skipped. */
+/** Whether the admin still opens on the setup: until it is finished, or someone says they are done with it. */
 export function needsOnboarding(settings: any) {
-  return !settings?.onboarding?.completedAt && !settings?.onboarding?.skipped && !text(settings?.siteTitle);
+  return !settings?.onboarding?.completedAt;
 }
 
 /** A WhatsApp number as wa.me wants it: digits only, with the country code. */
@@ -90,9 +90,13 @@ export async function saveOnboarding(req: PayloadRequest) {
         break;
       }
       case "finish":
-      case "skip":
-        patch.onboarding = { completedAt: new Date().toISOString(), skipped: body.step === "skip" };
-        break;
+      case "skip": {
+        // Written straight to the database: the settings may still lack the fields a full save requires
+        const onboarding = { completedAt: new Date().toISOString(), skipped: body.step === "skip" };
+        const updated = await req.payload.db.updateGlobal({ slug: "settings", data: { onboarding } as any, req });
+        if (!updated) await req.payload.db.createGlobal({ slug: "settings", data: { onboarding } as any, req });
+        return json({ saved: true });
+      }
       default:
         return json({ message: "Unknown step." }, 400);
     }

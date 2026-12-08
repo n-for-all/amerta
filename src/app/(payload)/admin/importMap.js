@@ -61,6 +61,7 @@ import { AdminAvatar as AdminAvatar_652e9dc2b9e4f728f2c310cb42900f9a } from '@/a
 import { Icon as Icon_cb15aefbbc30e5bb599344050f8664f7 } from '@/amerta/theme/admin/Icon'
 import { Logo as Logo_46634ccd9d720bf8ed75cdbe749851ad } from '@/amerta/theme/admin/Logo'
 import { VisitStoreButton as VisitStoreButton_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
+import { SetupButton as SetupButton_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
 import { AdminSearchButton as AdminSearchButton_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
 import { AppLinks as AppLinks_1bcfc4289f54cdbe83734174f70ee27a } from '@/amerta/apps/components/AppLinks'
 import { default as default_98f051e3cd759a61574cdf9728f35fef } from '@/amerta/components/Imports/index'
@@ -146,6 +147,7 @@ export const importMap = {
   "@/amerta/theme/admin/Icon#Icon": Icon_cb15aefbbc30e5bb599344050f8664f7,
   "@/amerta/theme/admin/Logo#Logo": Logo_46634ccd9d720bf8ed75cdbe749851ad,
   "@/amerta/components/AdminSearch#VisitStoreButton": VisitStoreButton_5b07a106ab24cc432f597452d272bf58,
+  "@/amerta/components/AdminSearch#SetupButton": SetupButton_5b07a106ab24cc432f597452d272bf58,
   "@/amerta/components/AdminSearch#AdminSearchButton": AdminSearchButton_5b07a106ab24cc432f597452d272bf58,
   "@/amerta/apps/components/AppLinks#AppLinks": AppLinks_1bcfc4289f54cdbe83734174f70ee27a,
   "@/amerta/components/Imports/index#default": default_98f051e3cd759a61574cdf9728f35fef,

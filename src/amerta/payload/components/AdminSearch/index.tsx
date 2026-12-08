@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConfig } from "@payloadcms/ui";
-import { AppWindow, ArrowDown, ArrowUp, BookOpen, CornerDownLeft, ExternalLink, FileText, Folder, Image, LayoutGrid, Mail, Package, Search, ShoppingCart, SlidersHorizontal, Store, User } from "lucide-react";
+import { AppWindow, ArrowDown, ArrowUp, BookOpen, CornerDownLeft, ExternalLink, FileText, Folder, Image, LayoutGrid, ListChecks, Mail, Package, Search, ShoppingCart, SlidersHorizontal, Store, User } from "lucide-react";
 
 type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string };
 
@@ -265,6 +265,30 @@ export const VisitStoreButton: React.FC = () => {
     >
       <Store size={14} aria-hidden />
       <span>Visit store</span>
+    </a>
+  );
+};
+
+/** In the header, beside Visit store: opens "Set up your store" at any time. */
+export const SetupButton: React.FC = () => {
+  const { config } = useConfig();
+  return (
+    <a
+      href={`${config.routes.admin.replace(/\/$/, "")}/onboarding`}
+      title="Set up your store"
+      aria-label="Set up your store"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: "calc(var(--base) * 1.2)",
+        height: "calc(var(--base) * 1.2)",
+        borderRadius: "var(--style-radius-s)",
+        background: "var(--theme-elevation-100)",
+        color: "var(--theme-elevation-800)",
+      }}
+    >
+      <ListChecks size={15} aria-hidden />
     </a>
   );
 };
