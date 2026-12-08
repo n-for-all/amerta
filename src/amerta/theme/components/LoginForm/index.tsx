@@ -23,7 +23,7 @@ import { Message } from "@/amerta/components/Message";
 import { getURL } from "@/amerta/utilities/getURL";
 import { loginWith } from "@/amerta/core/utilities/login-with";
 import { printf } from "fast-printf";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Mail } from "lucide-react";
 import { PasskeyCancelled, passkeysSupported, signInWithPasskey } from "@/amerta/core/utilities/passkeys";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
 
@@ -68,7 +68,14 @@ const LoginForm: React.FC<{
   const [canUsePasskeys, setCanUsePasskeys] = React.useState(false);
   useEffect(() => setCanUsePasskeys(passkeysSupported()), []);
   const passkeyEnabled = canUsePasskeys && providers.some((p) => p.type === "webauthn");
-  const oauthProviders = providers.filter((p) => p.type !== "webauthn");
+  const oauthProviders = providers.filter((p) => p.type !== "webauthn" && p.type !== "email-code");
+  const codeProvider = providers.find((p) => p.type === "email-code");
+  // Sign in with a code sent by email: "email" asks for the address, "code" for the 6 digits
+  const [mode, setMode] = React.useState<"password" | "code">("password");
+  const [codeStep, setCodeStep] = React.useState<"email" | "code">("email");
+  const [codeEmail, setCodeEmail] = React.useState("");
+  const [code, setCode] = React.useState("");
+  const [codeNotice, setCodeNotice] = React.useState<string | null>(null);
 
   useEffect(() => {
     const fetchProviders = async () => {
@@ -76,6 +83,8 @@ const LoginForm: React.FC<{
         const response = await fetch(`/api/auth/providers`);
         const data = await response.json();
         setProviders(data.providers || []);
+        const emailCode = (data.providers || []).find((p: any) => p.type === "email-code");
+        if (emailCode?.default) setMode("code");
       } catch (e) {
         console.error("Failed to fetch auth providers", e);
       }
@@ -122,6 +131,80 @@ const LoginForm: React.FC<{
       }
     },
     [afterLogin, setUser, __],
+  );
+
+  const postCode = useCallback(async (path: "send" | "verify", body: Record<string, string>) => {
+    const response = await fetch(`/api/customers/login-code/${path}`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "Something went wrong, please try again.");
+    return data;
+  }, []);
+
+  const sendCode = useCallback(
+    async (e?: React.FormEvent | React.MouseEvent) => {
+      e?.preventDefault();
+      setError(null);
+      setCodeNotice(null);
+      const email = codeEmail.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setError(__("Please enter a valid email address"));
+        return;
+      }
+      setIsLoading(true);
+      try {
+        await postCode("send", { email });
+        setCode("");
+        setCodeStep("code");
+        setCodeNotice(printf(__("We sent a 6-digit code to %s. It works for 10 minutes."), email));
+      } catch (err: any) {
+        setError(__(err.message));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [codeEmail, postCode, __],
+  );
+
+  const verifyCode = useCallback(
+    async (e?: React.FormEvent) => {
+      e?.preventDefault();
+      setError(null);
+      if (code.replace(/\D/g, "").length !== 6) {
+        setError(__("Please enter the 6-digit code from the email."));
+        return;
+      }
+      setIsLoading(true);
+      try {
+        await postCode("verify", { email: codeEmail.trim(), code });
+        const me = await fetch(`${getServerSideURL()}/api/customers/me`, { credentials: "include", cache: "no-store" });
+        const data = me.ok ? await me.json() : null;
+        if (!data?.customer) throw new Error(__("Login failed. Please try again."));
+        setUser(data.customer);
+        afterLogin();
+      } catch (err: any) {
+        setError(__(err.message));
+        setIsLoading(false);
+      }
+    },
+    [code, codeEmail, postCode, setUser, afterLogin, __],
+  );
+
+  const switchMode = useCallback(
+    (next: "password" | "code") => {
+      setError(null);
+      setCodeNotice(null);
+      setVerification(false);
+      if (next === "password" && codeEmail) form.setValue("email", codeEmail.trim());
+      if (next === "code" && form.getValues("email")) setCodeEmail(form.getValues("email"));
+      setCodeStep("email");
+      setMode(next);
+    },
+    [codeEmail, form],
   );
 
   const onSubmit = useCallback(
@@ -184,9 +267,11 @@ const LoginForm: React.FC<{
     );
   }
 
+  const useCode = mode === "code" && !!codeProvider;
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+      <form onSubmit={useCode ? (codeStep === "email" ? sendCode : verifyCode) : form.handleSubmit(onSubmit)}>
         <div className="flex items-center justify-center h-full">
           <div className="flex flex-col items-center gap-6 lg:justify-start">
             {logo}
@@ -290,6 +375,52 @@ const LoginForm: React.FC<{
                   </div>
                 </>
               ) : null}
+              {useCode ? (
+                <div className="flex flex-col w-full gap-4">
+                  {codeStep === "email" ? (
+                    <div className="flex flex-col gap-2">
+                      <label htmlFor="login-code-email" className="text-sm font-medium">{__("Email")}</label>
+                      <Input id="login-code-email" type="email" autoComplete="email" placeholder="you@example.com" value={codeEmail} onChange={(e) => setCodeEmail(e.target.value)} />
+                    </div>
+                  ) : (
+                    <>
+                      {codeNotice && <p className="text-sm text-muted-foreground">{codeNotice}</p>}
+                      <div className="flex flex-col gap-2">
+                        <label htmlFor="login-code" className="text-sm font-medium">{__("Code")}</label>
+                        <Input
+                          id="login-code"
+                          autoFocus
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          maxLength={6}
+                          placeholder="123456"
+                          className="text-lg tracking-[0.4em] text-center"
+                          value={code}
+                          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        />
+                      </div>
+                    </>
+                  )}
+                  <Button type="submit" variant="default" disabled={isLoading} className="w-full">
+                    <Mail className="w-5 h-5 mr-2 rtl:ml-2 rtl:mr-0" />
+                    {codeStep === "email" ? (isLoading ? __("Sending...") : __("Email me a code")) : isLoading ? __("Logging in...") : __("Login")}
+                  </Button>
+                  {codeStep === "code" && (
+                    <div className="flex justify-between text-xs">
+                      <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" onClick={() => { setCodeStep("email"); setError(null); setCodeNotice(null); }}>
+                        {__("Use a different email")}
+                      </button>
+                      <button type="button" className="text-blue-600 dark:text-blue-400 hover:underline" disabled={isLoading} onClick={sendCode}>
+                        {__("Send a new code")}
+                      </button>
+                    </div>
+                  )}
+                  <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("password")}>
+                    {__("Use password instead")}
+                  </button>
+                </div>
+              ) : (
+              <>
               <div className="flex flex-col w-full gap-4">
                 <FormField
                   control={form.control}
@@ -344,6 +475,13 @@ const LoginForm: React.FC<{
               >
                 {isLoading ? __("Logging in...") : __("Login")}
               </Button>
+              {codeProvider && (
+                <button type="button" className="text-sm text-muted-foreground hover:underline" onClick={() => switchMode("code")}>
+                  {__("Email me a sign-in code instead")}
+                </button>
+              )}
+              </>
+              )}
             </div>
             <div className="flex justify-center gap-1 text-sm text-muted-foreground">
               <p>{__("Need an account?")}</p>

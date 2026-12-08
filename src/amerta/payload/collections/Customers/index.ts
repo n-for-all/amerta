@@ -22,6 +22,7 @@ import registerVerify from "./handlers/webauthn/register-verify";
 import authOptions from "./handlers/webauthn/auth-options";
 import authVerify from "./handlers/webauthn/auth-verify";
 import { deletePasskeyHandler, listPasskeysHandler } from "./handlers/webauthn/passkeys";
+import { sendLoginCode, verifyLoginCode } from "./handlers/login-code";
 import jwt from "jsonwebtoken";
 import { parse } from "cookie";
 import { cookies } from "next/headers";
@@ -475,6 +476,17 @@ const Customers: CollectionConfig = {
       path: "/orders",
       method: "get",
       handler: getOrders,
+    },
+    // Sign-in code by email
+    {
+      path: "/login-code/send",
+      method: "post",
+      handler: sendLoginCode,
+    },
+    {
+      path: "/login-code/verify",
+      method: "post",
+      handler: verifyLoginCode,
     },
     // WebAuthn / Passkey endpoints
     {

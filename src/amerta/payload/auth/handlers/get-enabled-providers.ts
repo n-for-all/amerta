@@ -19,6 +19,7 @@ export const getEnabledAuthProviders = async () => {
   const enabledProviders = enabledAuthProviders.map((provider) => ({
     type: provider.slug,
     label: provider.label,
+    ...(provider.slug === "email-code" ? { default: authSettings[`${camelSlug(provider.slug)}Settings`]?.default !== false } : {}),
   }));
 
   return NextResponse.json({ providers: enabledProviders });

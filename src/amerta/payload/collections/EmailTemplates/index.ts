@@ -24,6 +24,7 @@ export const EMAIL_OPTIONS = [
   { label: "New Account", value: "customer_new_account", for: "customer" },
   { label: "Verify Email", value: "customer_verify_email", for: "customer" },
   { label: "Reset Password", value: "customer_reset_password", for: "customer" },
+  { label: "Sign-in Code", value: "customer_login_code", for: "customer" },
 ] as const;
 
 export const CUSTOMER_EMAILS = EMAIL_OPTIONS.filter((option) => !option.for || option.for !== "admin").map((option) => option.value);
