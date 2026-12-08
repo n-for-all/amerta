@@ -13,6 +13,7 @@ import { AIFields } from "./fields/ai";
 import { AuthenticationFields } from "./fields/authentication";
 import { admins } from "@/amerta/access/admins";
 import { loadOnboarding, saveOnboarding } from "./handlers/onboarding";
+import { googleReport, hideGoogleKey, keepGoogleKey } from "./handlers/google-reports";
 
 export const Settings: GlobalConfig = {
   slug: "settings",
@@ -31,6 +32,8 @@ export const Settings: GlobalConfig = {
     read: () => true,
   },
   hooks: {
+    beforeChange: [keepGoogleKey as any],
+    afterRead: [hideGoogleKey],
     afterChange: [
       async ({ req }) => {
         revalidateCacheTags(["global_settings", "layout"], req);
@@ -79,7 +82,7 @@ export const Settings: GlobalConfig = {
           fields: AIFields,
         },
         {
-          label: "Google GTag",
+          label: "Google",
           fields: GTagFields,
         },
         {
@@ -109,6 +112,11 @@ export const Settings: GlobalConfig = {
       path: "/onboarding",
       method: "post",
       handler: saveOnboarding,
+    },
+    {
+      path: "/google-report",
+      method: "get",
+      handler: googleReport,
     },
   ],
 };

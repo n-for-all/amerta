@@ -3468,7 +3468,8 @@ export interface EmailTemplate {
     | 'new_account'
     | 'customer_new_account'
     | 'customer_verify_email'
-    | 'customer_reset_password';
+    | 'customer_reset_password'
+    | 'customer_login_code';
   subject: string;
   /**
    * Who receives this alert?
@@ -3773,6 +3774,10 @@ export interface PayloadMcpApiKey {
      * Allow clients to update redirects.
      */
     update?: boolean | null;
+    /**
+     * Allow clients to delete redirects.
+     */
+    delete?: boolean | null;
   };
   emailTemplates?: {
     /**
@@ -6242,6 +6247,7 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         find?: T;
         create?: T;
         update?: T;
+        delete?: T;
       };
   emailTemplates?:
     | T
@@ -6931,6 +6937,57 @@ export interface Settings {
     };
     [k: string]: unknown;
   } | null;
+  emailCodeSettings?: {
+    enabled?: boolean | null;
+    /**
+     * Customers are asked for their email and get a 6-digit code. Signing in with a password stays one click away.
+     */
+    default?: boolean | null;
+    /**
+     * When someone without an account enters the code, an account is made for them. Unticked, only existing customers can sign in with a code.
+     */
+    createAccounts?: boolean | null;
+  };
+  phoneCodeSettings?: {
+    enabled?: boolean | null;
+    channel?: ('whatsapp_sms' | 'whatsapp' | 'sms') | null;
+    /**
+     * WhatsApp codes are sent through PubSub, from your own WhatsApp number. In PubSub: Account → API key. Kept secret: it is never shown to visitors or AI tools.
+     */
+    pubsubApiKey?: string | null;
+    /**
+     * In PubSub: the app that has your WhatsApp number, on its settings page.
+     */
+    pubsubAppKey?: string | null;
+    /**
+     * The ID of the WhatsApp number that sends the codes, as PubSub lists it.
+     */
+    pubsubPhoneNumberId?: string | null;
+    /**
+     * The name of the number's approved authentication template (the kind with a Copy code button), as Meta shows it.
+     */
+    pubsubTemplate?: string | null;
+    /**
+     * The template's language code, like en or en_US.
+     */
+    pubsubLanguage?: string | null;
+    /**
+     * SMS codes are sent through Twilio. In the Twilio Console, on the account's home page. Starts with AC.
+     */
+    accountSid?: string | null;
+    /**
+     * Next to the Account SID in the Twilio Console. Kept secret: it is never shown to visitors or AI tools.
+     */
+    authToken?: string | null;
+    /**
+     * In the Twilio Console: Verify → Services → Create new, then copy its Service SID. Starts with VA.
+     */
+    verifyServiceSid?: string | null;
+    /**
+     * When a number has no account yet, the customer adds their email once and an account is made. Unticked, only customers who already saved this number can sign in with it.
+     */
+    createAccounts?: boolean | null;
+  };
   googleSettings?: {
     enabled?: boolean | null;
     clientId?: string | null;
@@ -7021,6 +7078,23 @@ export interface Settings {
    */
   consentPrivacyPolicy?: (string | null) | Page;
   /**
+   * The number in Google Analytics, Admin, Property details, like 123456789. Not the G- measurement ID. Leave empty to leave visits out.
+   */
+  googlePropertyId?: string | null;
+  /**
+   * A domain property is written sc-domain:example.com, a web address property as https://example.com/. Leave empty to leave Google Search out.
+   */
+  googleSearchSite?: string | null;
+  /**
+   * Add this address as a Viewer in Google Analytics (Admin, Property access management) and as a user in Search Console (Settings, Users and permissions).
+   */
+  googleCredentialsEmail?: string | null;
+  /**
+   * Paste the whole JSON key file. It is encrypted when saved and never shown again. Leave empty to keep the saved key.
+   */
+  googleCredentials?: string | null;
+  googleCredentialsRemove?: boolean | null;
+  /**
    * PWA icon image (must be exactly 512x512 pixels, SVG/PNG/WebP only)
    */
   manifestIcon?: (string | null) | Media;
@@ -7056,6 +7130,10 @@ export interface Settings {
    * Unique identifier for the PWA
    */
   pwaId?: string | null;
+  onboarding?: {
+    completedAt?: string | null;
+    skipped?: boolean | null;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -7461,6 +7539,28 @@ export interface SettingsSelect<T extends boolean = true> {
         id?: T;
       };
   reviewNotificationTemplate?: T;
+  emailCodeSettings?:
+    | T
+    | {
+        enabled?: T;
+        default?: T;
+        createAccounts?: T;
+      };
+  phoneCodeSettings?:
+    | T
+    | {
+        enabled?: T;
+        channel?: T;
+        pubsubApiKey?: T;
+        pubsubAppKey?: T;
+        pubsubPhoneNumberId?: T;
+        pubsubTemplate?: T;
+        pubsubLanguage?: T;
+        accountSid?: T;
+        authToken?: T;
+        verifyServiceSid?: T;
+        createAccounts?: T;
+      };
   googleSettings?:
     | T
     | {
@@ -7511,6 +7611,11 @@ export interface SettingsSelect<T extends boolean = true> {
   gtagConsentEnabled?: T;
   gtagId?: T;
   consentPrivacyPolicy?: T;
+  googlePropertyId?: T;
+  googleSearchSite?: T;
+  googleCredentialsEmail?: T;
+  googleCredentials?: T;
+  googleCredentialsRemove?: T;
   manifestIcon?: T;
   desktopScreenshot?: T;
   mobileScreenshot?: T;
@@ -7520,6 +7625,12 @@ export interface SettingsSelect<T extends boolean = true> {
   lang?: T;
   dir?: T;
   pwaId?: T;
+  onboarding?:
+    | T
+    | {
+        completedAt?: T;
+        skipped?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

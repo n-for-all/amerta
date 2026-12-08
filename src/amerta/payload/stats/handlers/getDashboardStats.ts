@@ -41,65 +41,79 @@ export const getDashboardStats = async (request: PayloadRequest) => {
   from.setHours(0, 0, 0, 0);
   to.setHours(23, 59, 59, 999);
 
-  // 4. Fetch Orders (Filtered by Date AND Sales Channel)
-  const orders = await request.payload.find({
-    collection: "orders",
-    limit: 10000,
-    where: {
-      and: [
-        { createdAt: { greater_than_equal: from.toISOString() } },
-        { createdAt: { less_than_equal: to.toISOString() } },
-        { salesChannel: { in: [activeChannel.id] } }, // 👈 Filter by Channel
-      ],
-    },
-  });
+  // 4. Orders of the period, and of the period of the same length just before it (for the comparisons)
+  const DAY = 86400000;
+  const days = Math.max(1, Math.round((to.getTime() - from.getTime()) / DAY));
+  const prevTo = new Date(from.getTime() - 1);
+  const prevFrom = new Date(from.getTime() - days * DAY);
+  const ordersBetween = (start: Date, end: Date) =>
+    request.payload.find({
+      collection: "orders",
+      limit: 10000,
+      depth: 1,
+      where: {
+        and: [{ createdAt: { greater_than_equal: start.toISOString() } }, { createdAt: { less_than_equal: end.toISOString() } }, { salesChannel: { in: [activeChannel.id] } }],
+      },
+    });
+  const customersBetween = (start: Date, end: Date) =>
+    request.payload.count({ collection: "customers", where: { and: [{ createdAt: { greater_than_equal: start.toISOString() } }, { createdAt: { less_than_equal: end.toISOString() } }] } });
+  const [orders, previousOrders, customers, previousCustomers] = await Promise.all([ordersBetween(from, to), ordersBetween(prevFrom, prevTo), customersBetween(from, to), customersBetween(prevFrom, prevTo)]);
 
-  // 5. Fetch Customers (Filtered by Date AND Sales Channel)
-  const customers = await request.payload.count({
-    collection: "customers",
-    where: {
-      and: [{ createdAt: { greater_than_equal: from.toISOString() } }],
-    },
-  });
-
-  // 6. Data Aggregation
+  // 5. Totals
   // Paid = the gateway confirmed the money (paidAt), or staff moved it past pending (COD, manual payments).
   // Unpaid = still pending: abandoned or declined checkouts. Cancelled / refunded count as neither.
   const PAID_STATUSES = ["processing", "shipped", "completed"];
   const isPaid = (order: any) => !!order.paidAt || PAID_STATUSES.includes(order.status);
   const isUnpaid = (order: any) => !isPaid(order) && (order.status === "pending" || order.status === "on-hold");
+  const dayKey = (date: Date | string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-  const dateMap = new Map<string, { date: string; sales: number; unpaid: number; orders: number }>();
-
-  // Fill gaps
-  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
-    const key = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    dateMap.set(key, { date: key, sales: 0, unpaid: 0, orders: 0 });
-  }
-
-  let grossSales = 0;
-  let netRevenue = 0;
-  let unpaidTotal = 0;
-  let unpaidCount = 0;
-
-  orders.docs.forEach((order) => {
-    const key = new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const orderTotal = order.total || 0; // Gross
-    const day = dateMap.get(key);
-
-    if (isPaid(order)) {
-      grossSales += orderTotal;
-      netRevenue += (order.subtotal || orderTotal) - (order.tax || 0); // Approx Net
-      if (day) {
-        day.sales += orderTotal;
-        day.orders += 1;
+  const summarise = (docs: any[]) => {
+    const totals = { grossSales: 0, netRevenue: 0, unpaidTotal: 0, unpaidCount: 0, paidOrders: 0, discounts: 0, shipping: 0, taxes: 0, subtotal: 0 };
+    for (const order of docs) {
+      const total = order.total || 0;
+      if (isPaid(order)) {
+        totals.grossSales += total;
+        totals.netRevenue += (order.subtotal || total) - (order.tax || 0);
+        totals.paidOrders += 1;
+        totals.subtotal += order.subtotal || 0;
+        totals.discounts += order.discountTotal || 0;
+        totals.shipping += order.shippingTotal || 0;
+        totals.taxes += order.tax || 0;
+      } else if (isUnpaid(order)) {
+        totals.unpaidTotal += total;
+        totals.unpaidCount += 1;
       }
-    } else if (isUnpaid(order)) {
-      unpaidTotal += orderTotal;
-      unpaidCount += 1;
-      if (day) day.unpaid += orderTotal;
     }
-  });
+    return { ...totals, averageOrderValue: totals.paidOrders ? totals.grossSales / totals.paidOrders : 0 };
+  };
+  const current = summarise(orders.docs);
+  const previous = summarise(previousOrders.docs);
+
+  // 6. One row a day, with the same day of the period before beside it
+  const dateMap = new Map<string, { date: string; sales: number; unpaid: number; orders: number; prev_sales: number; prev_orders: number }>();
+  const previousByDay = new Map<string, { sales: number; orders: number }>();
+  for (const order of previousOrders.docs as any[]) {
+    if (!isPaid(order)) continue;
+    const key = dayKey(order.createdAt);
+    const day = previousByDay.get(key) || { sales: 0, orders: 0 };
+    day.sales += order.total || 0;
+    day.orders += 1;
+    previousByDay.set(key, day);
+  }
+  for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+    const key = dayKey(d);
+    const before = previousByDay.get(dayKey(new Date(d.getTime() - days * DAY)));
+    dateMap.set(key, { date: key, sales: 0, unpaid: 0, orders: 0, prev_sales: before?.sales || 0, prev_orders: before?.orders || 0 });
+  }
+  for (const order of orders.docs as any[]) {
+    const day = dateMap.get(dayKey(order.createdAt));
+    if (!day) continue;
+    if (isPaid(order)) {
+      day.sales += order.total || 0;
+      day.orders += 1;
+    } else if (isUnpaid(order)) day.unpaid += order.total || 0;
+  }
+  const { grossSales, netRevenue, unpaidTotal, unpaidCount } = current;
 
   const productMap = new Map<string, { name: string; revenue: number; quantity: number }>();
 
@@ -148,7 +162,15 @@ export const getDashboardStats = async (request: PayloadRequest) => {
       unpaidCount,
       customersCount: customers.totalDocs,
       sessions: 0,
+      paidOrders: current.paidOrders,
+      averageOrderValue: current.averageOrderValue,
+      subtotal: current.subtotal,
+      discounts: current.discounts,
+      shipping: current.shipping,
+      taxes: current.taxes,
     },
+    previous: { ...previous, ordersCount: previousOrders.totalDocs, customersCount: previousCustomers.totalDocs },
+    range: { from: from.toISOString(), to: to.toISOString(), prevFrom: prevFrom.toISOString(), prevTo: prevTo.toISOString() },
     currency: currency,
     salesChannelId: activeChannel?.id,
   });

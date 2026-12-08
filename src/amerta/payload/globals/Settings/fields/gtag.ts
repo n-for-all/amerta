@@ -1,4 +1,5 @@
 import { Field } from "payload";
+import { validateKey } from "../handlers/google-reports";
 
 export const GTagFields: Field[] = [
   {
@@ -49,5 +50,52 @@ export const GTagFields: Field[] = [
       }
       return true;
     },
+  },
+  {
+    type: "collapsible",
+    label: "Reports on the dashboard",
+    admin: {
+      initCollapsed: false,
+      description:
+        "Shows Google Analytics visits and Google Search results on the admin dashboard. It reads them with a Google service account: in Google Cloud, create a service account, add a JSON key to it, and paste the key here.",
+    },
+    fields: [
+      {
+        name: "googlePropertyId",
+        type: "text",
+        label: "Google Analytics property ID",
+        admin: { description: "The number in Google Analytics, Admin, Property details, like 123456789. Not the G- measurement ID. Leave empty to leave visits out." },
+      },
+      {
+        name: "googleSearchSite",
+        type: "text",
+        label: "Search Console property",
+        admin: { description: "A domain property is written sc-domain:example.com, a web address property as https://example.com/. Leave empty to leave Google Search out." },
+      },
+      {
+        name: "googleCredentialsEmail",
+        type: "text",
+        label: "Saved key belongs to",
+        access: { read: ({ req }) => !!req.user },
+        admin: {
+          readOnly: true,
+          condition: (data) => !!data?.googleCredentialsEmail,
+          description: "Add this address as a Viewer in Google Analytics (Admin, Property access management) and as a user in Search Console (Settings, Users and permissions).",
+        },
+      },
+      {
+        name: "googleCredentials",
+        type: "textarea",
+        label: "Service account key (JSON)",
+        validate: validateKey,
+        admin: { rows: 4, description: "Paste the whole JSON key file. It is encrypted when saved and never shown again. Leave empty to keep the saved key." },
+      },
+      {
+        name: "googleCredentialsRemove",
+        type: "checkbox",
+        label: "Remove the saved key",
+        admin: { condition: (data) => !!data?.googleCredentialsEmail },
+      },
+    ],
   },
 ];
