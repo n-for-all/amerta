@@ -4,7 +4,7 @@
  * @description This module defines the collections related to the email templates functionality in Amerta, including template content, categories, and notification settings.
  */
 
-import { CollectionConfig } from "payload";
+import { APIError, CollectionConfig } from "payload";
 
 export const ADMIN_EMAILS = ["new_order", "cancelled_order", "failed_order", "new_account"] as const;
 
@@ -45,6 +45,15 @@ export const EmailTemplates: CollectionConfig = {
   access: {
     read: () => true,
     update: ({ req }) => !!req.user,
+  },
+  hooks: {
+    // Signing in with an email code needs this template, so it always stays in the list (it can be changed, not removed)
+    beforeDelete: [
+      async ({ req, id }) => {
+        const doc = await req.payload.findByID({ collection: "email-templates", id, depth: 0, req }).catch(() => null);
+        if ((doc as any)?.type === "customer_login_code") throw new APIError("The Sign-in Code email is needed to sign in with an email code, so it cannot be deleted. You can change its wording instead.", 400, undefined, true);
+      },
+    ],
   },
   fields: [
     {
