@@ -1,5 +1,3 @@
-import { Gutter } from "@payloadcms/ui/elements/Gutter";
-import { DefaultTemplate } from "@payloadcms/next/templates";
 import { AdminViewServerProps } from "payload";
 import { LOCALES } from "@/amerta/localization/locales";
 import { COUNTRIES } from "@/amerta/constants";
@@ -10,7 +8,7 @@ import type { User } from "@/payload-types";
 import { OnboardingClient } from "./OnboardingClient";
 
 /** The admin's "Set up your store" page: the first things a new store needs, a step at a time. */
-export const Onboarding = async ({ initPageResult, params, searchParams }: AdminViewServerProps) => {
+export const Onboarding = async ({ initPageResult }: AdminViewServerProps) => {
   const { req } = initPageResult;
   const { payload } = req;
   const isAdmin = !!req.user && req.user.collection === "users" && checkRole(["admin"], req.user as User);
@@ -50,11 +48,10 @@ export const Onboarding = async ({ initPageResult, params, searchParams }: Admin
   };
 
   return (
-    <DefaultTemplate i18n={req.i18n} locale={initPageResult.locale} params={params} payload={payload} permissions={initPageResult.permissions} searchParams={searchParams} user={req.user || undefined} visibleEntities={initPageResult.visibleEntities}>
-      <Gutter>
-        <OnboardingClient isAdmin={isAdmin} initial={initial} lists={lists} storeURL={getServerSideURL()} adminRoute={payload.config.routes.admin} apiRoute={payload.config.routes.api} />
-      </Gutter>
-    </DefaultTemplate>
+    // A wizard of its own: the whole screen, without the admin's menu and header, until it is finished or left
+    <div style={{ minHeight: "100vh", background: "var(--theme-bg)" }}>
+      <OnboardingClient isAdmin={isAdmin} initial={initial} lists={lists} storeURL={getServerSideURL()} adminRoute={payload.config.routes.admin} apiRoute={payload.config.routes.api} />
+    </div>
   );
 };
 

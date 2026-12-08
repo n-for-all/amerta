@@ -258,7 +258,7 @@ export function withAmerta(config: Config): Config {
           },
         },
         // The quick search (⌘K); what it finds comes from the config itself, see admin-search-handler.ts
-        providers: ["@/amerta/components/AdminSearch#AdminSearchProvider"],
+        providers: ["@/amerta/components/AdminSearch#AdminSearchProvider", "@/amerta/components/Onboarding/OnboardingClient#OnboardingGate"],
       },
     },
     hooks: {

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { Banner, Button, CheckboxInput, SelectInput, TextareaInput, TextInput } from "@payloadcms/ui";
+import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { Banner, Button, CheckboxInput, SelectInput, TextareaInput, TextInput, useAuth, useConfig } from "@payloadcms/ui";
 import { ArrowUpRight, BookOpen, Check, CreditCard, FolderTree, KeyRound, Package, Truck } from "lucide-react";
 
 type Option = { label: string; value: string };
@@ -16,6 +17,42 @@ type Props = {
 };
 
 const HELP = "https://help.amerta.io";
+const DONE = "amerta:onboarded";
+
+/** Around the whole admin: until the setup is finished or left with "I'm done", every admin page sends an
+ * administrator to it. */
+export const OnboardingGate: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+  const { config } = useConfig();
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const [needed, setNeeded] = useState(false);
+  const adminRoute = config.routes.admin.replace(/\/$/, "");
+  const isAdmin = !!user && (user as any).collection === "users" && ((user as any).roles || []).includes("admin");
+  const api = `${config.serverURL || ""}${config.routes.api}`;
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let stale = false;
+    fetch(`${api}/globals/settings?depth=0&select[onboarding]=true`, { credentials: "include" })
+      .then((response) => response.json())
+      .then((settings) => !stale && setNeeded(!settings?.onboarding?.completedAt))
+      .catch(() => {});
+    const done = () => setNeeded(false);
+    window.addEventListener(DONE, done);
+    return () => {
+      stale = true;
+      window.removeEventListener(DONE, done);
+    };
+  }, [isAdmin, api]);
+
+  useEffect(() => {
+    if (needed && isAdmin && pathname && !pathname.startsWith(`${adminRoute}/onboarding`) && !/\/(login|logout)/.test(pathname)) {
+      window.location.replace(`${adminRoute}/onboarding`);
+    }
+  }, [needed, isAdmin, pathname, adminRoute]);
+
+  return <>{children}</>;
+};
 const STEPS = [
   { key: "store", title: "Your store", intro: "The name and description customers and search engines see." },
   { key: "region", title: "Currency and languages", intro: "What your prices are in, and the languages the store is shown in." },
@@ -81,6 +118,7 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
       });
       const answer = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(answer.message || "That could not be saved. Please try again.");
+      if (key === "finish" || key === "skip") window.dispatchEvent(new Event(DONE));
       return true;
     } catch (err: any) {
       setError(err.message);
@@ -112,11 +150,13 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
   };
 
   return (
-    <div style={{ marginTop: "calc(var(--base) * 2)", marginBottom: "calc(var(--base) * 3)", maxWidth: 760 }}>
+    <div style={{ maxWidth: 1040, margin: "0 auto", padding: "calc(var(--base) * 3) calc(var(--base) * 1.5)" }}>
       <h1 style={{ marginBottom: "calc(var(--base) * 0.5)" }}>Set up your store</h1>
-      <p style={{ ...muted, marginBottom: "calc(var(--base) * 1.5)" }}>A few things every store needs. You can change any of them later in Settings, and come back here from the setup icon at the top.</p>
+      <p style={{ ...muted, marginBottom: "calc(var(--base) * 2)" }}>A few things every store needs. You can change any of them later in Settings, and come back here from the setup icon at the top of the admin.</p>
 
-      <ol style={{ listStyle: "none", padding: 0, margin: "0 0 calc(var(--base) * 1.5)", display: "flex", flexWrap: "wrap", gap: "calc(var(--base) * 0.4)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "calc(var(--base) * 1.5)" }}>
+
+      <ol style={{ listStyle: "none", padding: 0, margin: 0, flex: "0 0 220px", display: "flex", flexDirection: "column", gap: "calc(var(--base) * 0.3)" }}>
         {STEPS.map((each, index) => {
           const done = index < at;
           const current = index === at;
@@ -129,10 +169,12 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 6,
+                  gap: 8,
+                  width: "100%",
+                  textAlign: "left",
                   border: 0,
                   borderRadius: "var(--style-radius-s)",
-                  padding: "4px 10px",
+                  padding: "7px 12px",
                   cursor: index < at ? "pointer" : "default",
                   font: "inherit",
                   fontSize: "0.9em",
@@ -140,7 +182,7 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
                   color: current ? "var(--theme-elevation-0)" : done ? "var(--theme-elevation-800)" : "var(--theme-elevation-500)",
                 }}
               >
-                {done ? <Check size={14} aria-hidden /> : <span aria-hidden>{index + 1}</span>}
+                {done ? <Check size={14} aria-hidden /> : <span aria-hidden style={{ width: 14, textAlign: "center" }}>{index + 1}</span>}
                 {each.title}
               </button>
             </li>
@@ -148,7 +190,7 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
         })}
       </ol>
 
-      <section style={{ border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", padding: "calc(var(--base) * 1.5)", background: "var(--theme-elevation-0)" }}>
+      <section style={{ flex: "1 1 460px", minWidth: 0, border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", padding: "calc(var(--base) * 1.5)", background: "var(--theme-elevation-0)" }}>
         <h2 style={{ margin: "0 0 calc(var(--base) * 0.3)" }}>{step.title}</h2>
         <p style={{ ...muted, marginBottom: "calc(var(--base) * 1.2)" }}>{step.intro}</p>
 
@@ -336,6 +378,7 @@ export function OnboardingClient({ isAdmin, initial, lists, storeURL, adminRoute
           )}
         </div>
       </section>
+      </div>
     </div>
   );
 }
