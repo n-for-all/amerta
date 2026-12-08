@@ -28,7 +28,8 @@ export const AuthenticationFields: Field[] = [
                     ...field,
                     admin: {
                       ...field.admin,
-                      condition: (_data, siblingData) => Boolean(siblingData?.enabled),
+                      // Shown once the method is on, and then only when its own condition says so
+                      condition: (data: any, siblingData: any, context: any) => Boolean(siblingData?.enabled) && ((field.admin as any)?.condition ? (field.admin as any).condition(data, siblingData, context) : true),
                     },
                   } as Field;
                 }),

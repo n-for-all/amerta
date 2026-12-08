@@ -5,9 +5,11 @@ import { parse } from "cookie";
 import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
 import { clientIp, json, normalEmail, startSession, tidy, tooOften, validEmail } from "./login-code";
 
-// Sign in with a code sent to the customer's phone by WhatsApp or SMS, through the store's own Twilio Verify service,
-// which makes, sends and checks the code. Amerta adds its own limits, keeps the number in a short-lived signed cookie
-// so a code is only checked in the browser that asked for it, and finds or makes the customer.
+// Sign in with a code sent to the customer's phone. WhatsApp goes through PubSub (an authentication template that
+// carries a code Amerta makes and checks, like email codes) or through Twilio Verify; SMS goes through Twilio Verify,
+// which makes and checks its own code. Amerta adds its own limits, keeps the number (and, for its own codes, a hash
+// of the code) in a short-lived signed cookie so a code is only checked in the browser that asked for it, and finds
+// or makes the customer.
 //
 //   POST /api/customers/phone-code/send     {countryCode, number, channel?}  -> code sent
 //   POST /api/customers/phone-code/verify   {code}                           -> signed in, or {needEmail} for a new number
@@ -22,12 +24,37 @@ const cookie = (token: string) => `${COOKIE}=${token}; Path=${COOKIE_PATH}; Http
 const clearCookie = () => `${COOKIE}=; Path=${COOKIE_PATH}; HttpOnly; SameSite=Strict; Max-Age=0${secure}`;
 const tries = new Map<string, number>();
 
-type Claim = { countryCode: string; national: string; nonce: string; verified?: boolean };
+type Claim = { countryCode: string; national: string; nonce: string; verified?: boolean; hash?: string };
 
+const PUBSUB = "https://pubsub.nextmark.ae";
+const channelsOf = (settings: any) => (settings.channel === "sms" ? ["sms"] : settings.channel === "whatsapp" ? ["whatsapp"] : ["whatsapp", "sms"]);
+const whatsappBy = (settings: any) => (settings.whatsappProvider === "twilio" ? "twilio" : "pubsub");
+const hasTwilio = (settings: any) => !!(settings.accountSid && settings.authToken && settings.verifyServiceSid);
+const hasPubsub = (settings: any) => !!(settings.pubsubApiKey && settings.pubsubAppKey && settings.pubsubPhoneNumberId && settings.pubsubTemplate);
+
+/** The phone sign-in settings, when it is on and every service its channels use has its keys. */
 async function phoneSettings(): Promise<any | null> {
   const settings: any = await getCachedGlobal("settings" as keyof Config["globals"], 1)();
   const phone = settings?.phoneCodeSettings;
-  return phone?.enabled && phone.accountSid && phone.authToken && phone.verifyServiceSid ? phone : null;
+  if (!phone?.enabled) return null;
+  const channels = channelsOf(phone);
+  const needsTwilio = channels.includes("sms") || (channels.includes("whatsapp") && whatsappBy(phone) === "twilio");
+  const needsPubsub = channels.includes("whatsapp") && whatsappBy(phone) === "pubsub";
+  return (!needsTwilio || hasTwilio(phone)) && (!needsPubsub || hasPubsub(phone)) ? phone : null;
+}
+
+const digest = (secret: string, nonce: string, phone: string, code: string) => crypto.createHmac("sha256", secret).update(`${nonce}:${phone}:${code}`).digest("hex");
+
+/** Sends our own code in the store's WhatsApp authentication template, through PubSub. */
+async function pubsub(settings: any, to: string, code: string) {
+  const response = await fetch(`${PUBSUB}/api/whatsapp/templates/send`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-API-Key": settings.pubsubApiKey, "X-APP-Key": settings.pubsubAppKey },
+    body: JSON.stringify({ phoneNumberId: String(settings.pubsubPhoneNumberId).trim(), to: to.replace(/\D/g, ""), templateName: String(settings.pubsubTemplate).trim(), language: String(settings.pubsubLanguage || "en").trim(), code }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const data: any = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, data };
 }
 
 /** "+971" and "050 123 4567" -> {countryCode: "+971", national: "501234567", e164: "+971501234567"}, or null. */
@@ -102,24 +129,41 @@ export async function sendPhoneCode(req: PayloadRequest) {
   }
 
   // WhatsApp first where the store allows it; SMS when asked for, or when WhatsApp cannot reach the number
-  const allowed = settings.channel === "sms" ? ["sms"] : settings.channel === "whatsapp" ? ["whatsapp"] : ["whatsapp", "sms"];
+  const allowed = channelsOf(settings);
   const wanted = allowed.includes(body?.channel) ? [body.channel, ...allowed.filter((each) => each !== body.channel)] : allowed;
+  const nonce = crypto.randomUUID();
   let sent: string | null = null;
-  let last: any = null;
+  let hash: string | undefined;
+  let problem = "The code could not be sent. Please try again in a moment.";
   for (const channel of wanted) {
+    if (channel === "whatsapp" && whatsappBy(settings) === "pubsub") {
+      const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, "0");
+      const result = await pubsub(settings, phone.e164, code).catch((error) => ({ ok: false, status: 0, data: { error: String(error) } }));
+      if (result.ok) {
+        sent = channel;
+        hash = digest(req.payload.secret, nonce, phone.e164, code);
+        break;
+      }
+      console.error("WhatsApp code could not be sent through PubSub:", result.status, result.data?.error);
+      if (result.status === 429) problem = "Too many codes were sent to this number. Please try again later.";
+      if (/international format/.test(result.data?.error || "")) {
+        problem = "Please check the phone number and country code.";
+        break; // the number itself: SMS would not help
+      }
+      continue;
+    }
     const result = await twilio(settings, "Verifications", { To: phone.e164, Channel: channel }).catch((error) => ({ ok: false, status: 0, data: { message: String(error) } }));
     if (result.ok) {
       sent = channel;
+      hash = undefined; // Twilio made this code and checks it
       break;
     }
-    last = result.data;
-    if ([60200, 21211, 21614, 60203, 60202].includes(last?.code)) break; // the number itself, or too many: another channel would not help
+    console.error("Phone code could not be sent through Twilio:", result.data?.code, result.data?.message);
+    problem = twilioProblem(result.data);
+    if ([60200, 21211, 21614, 60203, 60202].includes(result.data?.code)) break; // the number itself, or too many: another channel would not help
   }
-  if (!sent) {
-    console.error("Phone code could not be sent:", last?.code, last?.message);
-    return json({ message: twilioProblem(last) }, 502);
-  }
-  const token = jwt.sign({ countryCode: phone.countryCode, national: phone.national, nonce: crypto.randomUUID() } satisfies Claim, req.payload.secret, { expiresIn: TTL });
+  if (!sent) return json({ message: problem }, 502);
+  const token = jwt.sign({ countryCode: phone.countryCode, national: phone.national, nonce, ...(hash ? { hash } : {}) } satisfies Claim, req.payload.secret, { expiresIn: TTL });
   return json({ sent: true, channel: sent, canUseSms: allowed.includes("sms") && sent !== "sms" }, 200, { "Set-Cookie": cookie(token) });
 }
 
@@ -136,9 +180,16 @@ export async function verifyPhoneCode(req: PayloadRequest) {
   if (count > MAX_TRIES) return json({ message: "Too many attempts. Please request a new code." }, 400, { "Set-Cookie": clearCookie() });
   if (code.length < 4 || code.length > 10) return json({ message: "Incorrect code. Please try again." }, 400);
 
-  const result = await twilio(settings, "VerificationCheck", { To: `${claim.countryCode}${claim.national}`, Code: code }).catch(() => ({ ok: false, status: 0, data: {} }));
-  if (result.status === 404) return json({ message: "This code has expired. Please request a new one." }, 400, { "Set-Cookie": clearCookie() });
-  if (!result.ok || result.data?.status !== "approved") return json({ message: "Incorrect code. Please try again." }, 400);
+  if (claim.hash) {
+    // Our own code, sent through PubSub
+    const expected = Buffer.from(claim.hash, "hex");
+    const given = Buffer.from(digest(req.payload.secret, claim.nonce, `${claim.countryCode}${claim.national}`, code), "hex");
+    if (code.length !== 6 || expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return json({ message: "Incorrect code. Please try again." }, 400);
+  } else {
+    const result = await twilio(settings, "VerificationCheck", { To: `${claim.countryCode}${claim.national}`, Code: code }).catch(() => ({ ok: false, status: 0, data: {} }));
+    if (result.status === 404) return json({ message: "This code has expired. Please request a new one." }, 400, { "Set-Cookie": clearCookie() });
+    if (!result.ok || result.data?.status !== "approved") return json({ message: "Incorrect code. Please try again." }, 400);
+  }
   tries.set(claim.nonce, MAX_TRIES + 1);
 
   const customer = await customerWithPhone(req, claim);
