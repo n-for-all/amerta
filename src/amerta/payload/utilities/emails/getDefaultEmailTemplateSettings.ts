@@ -25,7 +25,7 @@ export async function getDefaultEmailTemplateSettings() {
     color: settings.emailThemeColor || null,
     fromName: settings.fromName || null,
     fromEmail: settings.fromEmail || null,
-    siteName: settings.siteTitle || null,
+    siteName: settings.siteTitle || new URL(getURL("/")).hostname || null, // a store without a title is still named in its emails
     siteDescription: settings.siteDescription || null,
     footerAddress: settings.emailFooterAddress || null,
     footerEmail: settings.emailFooterEmail || null,
