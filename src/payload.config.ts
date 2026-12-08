@@ -395,6 +395,9 @@ export default buildConfig(
       suppressHydrationWarning: true,
       importMap: {
         baseDir: path.resolve(dirname),
+        // The admin folder keeps its name when PAYLOAD_ADMIN_ROUTE moves the admin to another address, so the
+        // import map is named outright rather than looked for under that address
+        importMapFile: path.resolve(dirname, "app/(payload)/admin/importMap.js"),
       },
       autoLogin: {
         prefillOnly: true,
