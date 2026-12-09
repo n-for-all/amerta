@@ -285,6 +285,17 @@ export const EcommerceSettings: GlobalConfig = {
             },
           ],
         },
+        {
+          label: "Import Data",
+          description: "Bring in sample data, or your products and posts from WooCommerce or Shopify. An import starts from its own button; nothing here is saved with the settings.",
+          fields: [
+            {
+              name: "importData",
+              type: "ui",
+              admin: { components: { Field: "@/amerta/components/Imports/ImportDataField#ImportDataField" } },
+            },
+          ],
+        },
       ],
     },
   ],

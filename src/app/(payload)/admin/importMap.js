@@ -51,6 +51,7 @@ import { RowLabel as RowLabel_9f89a51446befc05f6190d7c481d0d20 } from '@/amerta/
 import { UnsplashImport as UnsplashImport_87eec4ae3a925586386d06209c58fdaa } from '@/amerta/components/UnsplashImport'
 import { EmailBuilder as EmailBuilder_67fa476ffa01b051d0a96133b1314340 } from '@/amerta/components/EmailTemplate/index'
 import { ExportSubmissionsButton as ExportSubmissionsButton_d578c665be2a14702ab5ae96d8c45dcb } from '@/amerta/components/FormSubmissions/ExportButton'
+import { ImportDataField as ImportDataField_0bd9500bb471b34f57f474d5de1a5216 } from '@/amerta/components/Imports/ImportDataField'
 import { SendTestEmailButton as SendTestEmailButton_417456c3abb8d06fe8fd73955487a582 } from '@/amerta/components/SendTestEmailButton/index'
 import { LocaleSelector as LocaleSelector_33fbf62731a3e0f8e4b56572c17ae705 } from '@/amerta/fields/localeSelector/index'
 import { GoogleChoiceField as GoogleChoiceField_a5863457e858b7864b7ebba419102636 } from '@/amerta/components/GoogleReportFields/index'
@@ -66,7 +67,6 @@ import { VisitStoreButton as VisitStoreButton_5b07a106ab24cc432f597452d272bf58 }
 import { SetupButton as SetupButton_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
 import { AdminSearchButton as AdminSearchButton_5b07a106ab24cc432f597452d272bf58 } from '@/amerta/components/AdminSearch'
 import { AppLinks as AppLinks_1bcfc4289f54cdbe83734174f70ee27a } from '@/amerta/apps/components/AppLinks'
-import { default as default_98f051e3cd759a61574cdf9728f35fef } from '@/amerta/components/Imports/index'
 import { AmertaBranding as AmertaBranding_678971af90eba11248fe8384adb74578 } from '@/amerta/components/Branding/AmertaBranding'
 import { default as default_79d3346fbd10228dede0f2b504e327b1 } from '@/amerta/components/BeforeLogin'
 import { default as default_c3bc619fc6ea9a58b3c734facecbaf67 } from '@/amerta/components/DashboardLink'
@@ -74,9 +74,6 @@ import { AdminSearchProvider as AdminSearchProvider_5b07a106ab24cc432f597452d272
 import { OnboardingGate as OnboardingGate_202801bf59e4c570067b79cb295eb9e4 } from '@/amerta/components/Onboarding/OnboardingClient'
 import { default as default_1adc9c57051681d25f140e20110aee95 } from '@/amerta/components/Dashboard'
 import { PageVersions as PageVersions_5a815c3a6134f53dd529f87e979e076c } from '@/amerta/components/Versions/Pages/PageVersions'
-import { ImportView as ImportView_78d45beff5565c48bd6068642c03a030 } from '@/amerta/components/Imports/ImportView'
-import { ImportSampleData as ImportSampleData_860412cd692c06c6c62c55a738e6a64f } from '@/amerta/components/Imports/ImportSampleData'
-import { ImportShopifyData as ImportShopifyData_361417f9da6060fadef2ba6a85278576 } from '@/amerta/components/Imports/ImportShopifyData'
 import { SettingsView as SettingsView_1a6047364e757ac9b61a6c056f13cf80 } from '@/amerta/apps/google-merchant/components/SettingsView'
 import { SettingsView as SettingsView_631a5ced33b988f2dcac771f8e6d22ec } from '@/amerta/apps/cj-dropshipping/components/SettingsView'
 import { LoyaltySettingsView as LoyaltySettingsView_529dfbc1819d5e59f192fed1067fbd37 } from '@/amerta/apps/loyalty/components/LoyaltySettingsView'
@@ -139,6 +136,7 @@ export const importMap = {
   "@/amerta/components/UnsplashImport#UnsplashImport": UnsplashImport_87eec4ae3a925586386d06209c58fdaa,
   "@/amerta/components/EmailTemplate/index#EmailBuilder": EmailBuilder_67fa476ffa01b051d0a96133b1314340,
   "@/amerta/components/FormSubmissions/ExportButton#ExportSubmissionsButton": ExportSubmissionsButton_d578c665be2a14702ab5ae96d8c45dcb,
+  "@/amerta/components/Imports/ImportDataField#ImportDataField": ImportDataField_0bd9500bb471b34f57f474d5de1a5216,
   "@/amerta/components/SendTestEmailButton/index#SendTestEmailButton": SendTestEmailButton_417456c3abb8d06fe8fd73955487a582,
   "@/amerta/fields/localeSelector/index#LocaleSelector": LocaleSelector_33fbf62731a3e0f8e4b56572c17ae705,
   "@/amerta/components/GoogleReportFields/index#GoogleChoiceField": GoogleChoiceField_a5863457e858b7864b7ebba419102636,
@@ -154,7 +152,6 @@ export const importMap = {
   "@/amerta/components/AdminSearch#SetupButton": SetupButton_5b07a106ab24cc432f597452d272bf58,
   "@/amerta/components/AdminSearch#AdminSearchButton": AdminSearchButton_5b07a106ab24cc432f597452d272bf58,
   "@/amerta/apps/components/AppLinks#AppLinks": AppLinks_1bcfc4289f54cdbe83734174f70ee27a,
-  "@/amerta/components/Imports/index#default": default_98f051e3cd759a61574cdf9728f35fef,
   "@/amerta/components/Branding/AmertaBranding#AmertaBranding": AmertaBranding_678971af90eba11248fe8384adb74578,
   "@/amerta/components/BeforeLogin#default": default_79d3346fbd10228dede0f2b504e327b1,
   "@/amerta/components/DashboardLink#default": default_c3bc619fc6ea9a58b3c734facecbaf67,
@@ -162,9 +159,6 @@ export const importMap = {
   "@/amerta/components/Onboarding/OnboardingClient#OnboardingGate": OnboardingGate_202801bf59e4c570067b79cb295eb9e4,
   "@/amerta/components/Dashboard#default": default_1adc9c57051681d25f140e20110aee95,
   "@/amerta/components/Versions/Pages/PageVersions#PageVersions": PageVersions_5a815c3a6134f53dd529f87e979e076c,
-  "@/amerta/components/Imports/ImportView#ImportView": ImportView_78d45beff5565c48bd6068642c03a030,
-  "@/amerta/components/Imports/ImportSampleData#ImportSampleData": ImportSampleData_860412cd692c06c6c62c55a738e6a64f,
-  "@/amerta/components/Imports/ImportShopifyData#ImportShopifyData": ImportShopifyData_361417f9da6060fadef2ba6a85278576,
   "@/amerta/apps/google-merchant/components/SettingsView#SettingsView": SettingsView_1a6047364e757ac9b61a6c056f13cf80,
   "@/amerta/apps/cj-dropshipping/components/SettingsView#SettingsView": SettingsView_631a5ced33b988f2dcac771f8e6d22ec,
   "@/amerta/apps/loyalty/components/LoyaltySettingsView#LoyaltySettingsView": LoyaltySettingsView_529dfbc1819d5e59f192fed1067fbd37,

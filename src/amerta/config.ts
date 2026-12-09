@@ -221,7 +221,7 @@ export function withAmerta(config: Config): Config {
           Logo: "@/amerta/theme/admin/Logo#Logo",
           Icon: "@/amerta/theme/admin/Icon#Icon",
         },
-        afterNavLinks: ["@/amerta/apps/components/AppLinks#AppLinks", "@/amerta/components/Imports/index", "@/amerta/components/Branding/AmertaBranding#AmertaBranding"],
+        afterNavLinks: ["@/amerta/apps/components/AppLinks#AppLinks", "@/amerta/components/Branding/AmertaBranding#AmertaBranding"],
         views: {
           dashboard: {
             path: "/",
@@ -230,21 +230,6 @@ export function withAmerta(config: Config): Config {
           list: {
             path: "/versions",
             Component: "@/amerta/components/Versions/Pages/PageVersions#PageVersions",
-          },
-          CustomImportPage: {
-            Component: "@/amerta/components/Imports/ImportView#ImportView",
-            path: "/import-wp",
-            meta: { title: "Import from WordPress", description: "Bring in posts, pages and products from a WordPress export" },
-          },
-          CustomSampleDataPage: {
-            Component: "@/amerta/components/Imports/ImportSampleData#ImportSampleData",
-            path: "/import-sample-data",
-            meta: { title: "Import sample data", description: "Fill the store with sample products and pages" },
-          },
-          CustomShopifyDataPage: {
-            Component: "@/amerta/components/Imports/ImportShopifyData#ImportShopifyData",
-            path: "/import-shopify-data",
-            meta: { title: "Import from Shopify", description: "Bring in products from a Shopify store" },
           },
           GoogleMerchantSettingsPage: {
             Component: "@/amerta/apps/google-merchant/components/SettingsView#SettingsView",

@@ -5,7 +5,7 @@
 // /api/globals/settings/onboarding (src/amerta/payload/globals/Settings/handlers/onboarding.ts).
 import React, { useCallback, useEffect, useState } from "react";
 import { Banner, Button, CheckboxInput, SelectInput, TextareaInput, TextInput, useAuth, useConfig } from "@payloadcms/ui";
-import { ArrowUpRight, BookOpen, Check, CreditCard, FolderTree, KeyRound, Package, Truck } from "lucide-react";
+import { ArrowUpRight, BookOpen, Check, CreditCard, Download, FolderTree, KeyRound, Package, Truck } from "lucide-react";
 
 type Option = { label: string; value: string };
 type Values = Record<string, any>;
@@ -318,6 +318,7 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "calc(var(--base) * 0.8)", ...gap }}>
                 {[
                   { icon: Package, title: "Add your products", text: "Pictures, prices, variants and stock.", href: admin("/collections/products/create"), help: `${HELP}/products/products-and-variants/` },
+                  { icon: Download, title: "Import your data", text: "Sample data to try the store, or your products from WooCommerce or Shopify.", href: admin("/globals/ecommerce-settings"), help: `${HELP}/products/importing-products/` },
                   { icon: FolderTree, title: "Group them in collections", text: "The categories customers browse.", href: admin("/collections/collections"), help: `${HELP}/products/collections-brands-and-tags/` },
                   { icon: Truck, title: "Set up shipping", text: "Where you deliver, what it costs and how long it takes.", href: admin("/collections/shipping"), help: `${HELP}/selling/shipping/` },
                   { icon: CreditCard, title: "Take payments", text: "Connect a payment provider, or cash on delivery.", href: admin("/collections/payments"), help: `${HELP}/selling/payments/` },

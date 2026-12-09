@@ -21,6 +21,7 @@ export const ImportTabs = () => {
       }}>
         {tabs.map((tab) => (
           <button
+            type="button"
             key={tab.value}
             onClick={() => setActiveTab(tab.value)}
             style={{
