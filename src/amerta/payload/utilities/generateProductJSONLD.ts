@@ -184,6 +184,9 @@ export const generateProductJSONLD = (
           "@type": "Product",
           "sku": v.sku || product.sku || `${product.id}-${v.id}`,
           "name": variantName,
+          // Google reads each variant as a product of its own and flags one without a description or brand
+          "description": commonData.description,
+          ...(commonData.brand ? { "brand": commonData.brand } : {}),
           "offers": {
             "@type": "Offer",
             "url": `${url}?variant=${v.id}`,
