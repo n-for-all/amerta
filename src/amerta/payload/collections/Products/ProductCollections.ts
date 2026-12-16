@@ -14,6 +14,7 @@ import { CollectionConfig } from "payload";
 import { FixedToolbarFeature, HeadingFeature, InlineToolbarFeature, lexicalEditor } from "@payloadcms/richtext-lexical/dist";
 import { SlateToLexicalFeature } from "@payloadcms/richtext-lexical/dist/exports/server/migrate";
 import { slugField } from "@/amerta/fields/slug";
+import { indexNowAfterChange, indexNowAfterDelete } from "@/amerta/utilities/indexNow";
 
 export const ProductCollections: CollectionConfig = {
   slug: "collections",
@@ -23,6 +24,10 @@ export const ProductCollections: CollectionConfig = {
   },
   versions: {
     drafts: true,
+  },
+  hooks: {
+    afterChange: [indexNowAfterChange("collections")],
+    afterDelete: [indexNowAfterDelete("collections")],
   },
   admin: {
     useAsTitle: "title",

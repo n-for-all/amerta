@@ -12,6 +12,7 @@ import { SocialMediaFields } from "./fields/social-media";
 import { AIFields } from "./fields/ai";
 import { AuthenticationFields } from "./fields/authentication";
 import { admins } from "@/amerta/access/admins";
+import { keepIndexNowKey } from "@/amerta/utilities/indexNow";
 import { loadOnboarding, saveOnboarding } from "./handlers/onboarding";
 import { googleOptions, googleReport, hideGoogleKey, keepGoogleKey } from "./handlers/google-reports";
 
@@ -32,7 +33,7 @@ export const Settings: GlobalConfig = {
     read: () => true,
   },
   hooks: {
-    beforeChange: [keepGoogleKey as any],
+    beforeChange: [keepGoogleKey as any, keepIndexNowKey],
     afterRead: [hideGoogleKey],
     afterChange: [
       async ({ req }) => {

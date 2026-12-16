@@ -6649,6 +6649,14 @@ export interface Settings {
    */
   agentDiscovery?: boolean | null;
   /**
+   * When a product, page, post or collection is published, changed or deleted, Bing, Yandex and the other engines that use IndexNow are told within seconds, in every language of the store. Google does not use IndexNow; it reads the sitemap.
+   */
+  indexNow?: boolean | null;
+  /**
+   * Made by the store when IndexNow is turned on; nothing to enter. It is shown at /indexnow.txt, which is how the search engines know the addresses the store sends are its own.
+   */
+  indexNowKey?: string | null;
+  /**
    * Template for page titles. Use %s as placeholder for page title and {siteName} for site name
    */
   seoTitleTemplate?: string | null;
@@ -7464,6 +7472,8 @@ export interface SettingsSelect<T extends boolean = true> {
   appleTouchIcon?: T;
   androidIcon?: T;
   agentDiscovery?: T;
+  indexNow?: T;
+  indexNowKey?: T;
   seoTitleTemplate?: T;
   defaultSeoTitle?: T;
   defaultSeoDescription?: T;

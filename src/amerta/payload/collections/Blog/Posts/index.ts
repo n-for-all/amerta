@@ -9,6 +9,7 @@ import type { CollectionConfig } from "payload";
 import { BlocksFeature, FixedToolbarFeature, HeadingFeature, HorizontalRuleFeature, InlineToolbarFeature, lexicalEditor } from "@payloadcms/richtext-lexical";
 import { populateAuthors } from "./hooks/populateAuthors";
 import { revalidateDelete, revalidatePost } from "./hooks/revalidatePost";
+import { indexNowAfterChange, indexNowAfterDelete } from "@/amerta/utilities/indexNow";
 
 import { MetaDescriptionField, MetaImageField, MetaTitleField, OverviewField, PreviewField } from "@payloadcms/plugin-seo/fields";
 import { slugField } from "@/amerta/fields/slug";
@@ -227,9 +228,9 @@ export const Posts: CollectionConfig<"posts"> = {
     ...slugField(),
   ],
   hooks: {
-    afterChange: [revalidatePost],
+    afterChange: [revalidatePost, indexNowAfterChange("posts")],
     afterRead: [populateAuthors],
-    afterDelete: [revalidateDelete],
+    afterDelete: [revalidateDelete, indexNowAfterDelete("posts")],
   },
   versions: {
     drafts: {

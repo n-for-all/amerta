@@ -11,6 +11,25 @@ export const SEOFields: Field[] = [
         },
     },
     {
+        name: "indexNow",
+        type: "checkbox",
+        label: "Tell search engines about changes right away (IndexNow)",
+        defaultValue: false,
+        admin: {
+            description: "When a product, page, post or collection is published, changed or deleted, Bing, Yandex and the other engines that use IndexNow are told within seconds, in every language of the store. Google does not use IndexNow; it reads the sitemap.",
+        },
+    },
+    {
+        name: "indexNowKey",
+        type: "text",
+        label: "IndexNow key",
+        admin: {
+            readOnly: true,
+            condition: (data) => !!data?.indexNow,
+            description: "Made by the store when IndexNow is turned on; nothing to enter. It is shown at /indexnow.txt, which is how the search engines know the addresses the store sends are its own.",
+        },
+    },
+    {
         name: "seoTitleTemplate",
         type: "text",
         label: "SEO Title Template",

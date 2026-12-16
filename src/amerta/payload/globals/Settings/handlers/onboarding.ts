@@ -89,6 +89,11 @@ export async function saveOnboarding(req: PayloadRequest) {
         if (text(data.geminiKey)) patch.geminiTranslateApiKey = text(data.geminiKey, 200);
         break;
       }
+      case "search": {
+        // The IndexNow key is made by the settings when this is first turned on (keepIndexNowKey)
+        patch.indexNow = yes(data.indexNow);
+        break;
+      }
       case "analytics": {
         const gtagId = text(data.gtagId, 40).toUpperCase();
         if (yes(data.enabled) && !/^(G|GT|AW|UA|DC)-[A-Z0-9-]+$/.test(gtagId)) return json({ message: "Enter the Google tag ID, like G-ABC123XYZ." }, 400);
@@ -143,6 +148,8 @@ export async function loadOnboarding(req: PayloadRequest) {
       whatsappNumber: String(settings?.whatsappChatLink || "").replace(/^https:\/\/wa\.me\//, ""),
       agentDiscovery: settings?.agentDiscovery !== false,
       hasGeminiKey: !!settings?.geminiTranslateApiKey,
+      // Ticked on a store's first setup; after that, as saved
+      indexNow: needsOnboarding(settings) ? true : !!settings?.indexNow,
       gtag: !!settings?.gtagEnabled,
       gtagId: settings?.gtagId || "",
     },

@@ -15,6 +15,7 @@ import ThemeShopBlocks from "@/amerta/theme/blocks";
 import { getServerSideURL, getURL } from "@/amerta/utilities/getURL";
 import { removeVersion } from "./handlers/remove-version";
 import { ensureUniqueHomepage } from "./hooks/ensure-unique-homepage";
+import { indexNowAfterChange, indexNowAfterDelete } from "@/amerta/utilities/indexNow";
 
 const blocksWithHide: Block[] = ThemeShopBlocks.map((block) => {
   return {
@@ -60,7 +61,8 @@ export const Pages: CollectionConfig = {
     },
   },
   hooks: {
-    afterChange: [revalidatePage, ensureUniqueHomepage],
+    afterChange: [revalidatePage, ensureUniqueHomepage, indexNowAfterChange("pages")],
+    afterDelete: [indexNowAfterDelete("pages")],
   },
   versions: {
     drafts: {

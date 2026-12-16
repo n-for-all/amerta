@@ -13,6 +13,7 @@ import { OverviewField } from "@payloadcms/plugin-seo/dist/fields/Overview";
 import { PreviewField } from "@payloadcms/plugin-seo/dist/fields/Preview";
 import { CollectionConfig } from "payload";
 import { revalidateProduct } from "./hooks/revalidateProduct";
+import { indexNowAfterChange, indexNowAfterDelete } from "@/amerta/utilities/indexNow";
 import { admins } from "@/amerta/access/admins";
 import { adminsOrPublished } from "@/amerta/access/adminsOrPublished";
 import { slugField } from "@/amerta/fields/slug";
@@ -34,7 +35,8 @@ export const Products: CollectionConfig = {
     },
   },
   hooks: {
-    afterChange: [revalidateProduct],
+    afterChange: [revalidateProduct, indexNowAfterChange("products")],
+    afterDelete: [indexNowAfterDelete("products")],
   },
   versions: {
     drafts: true,

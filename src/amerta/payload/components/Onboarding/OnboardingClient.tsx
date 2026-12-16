@@ -22,7 +22,7 @@ const HELP = "https://help.amerta.io";
 const STEPS = [
   { key: "store", title: "Your store", saves: ["store", "region"] },
   { key: "customers", title: "Customers", saves: ["emails", "signin", "whatsapp"] },
-  { key: "extras", title: "AI and analytics", saves: ["ai", "analytics"] },
+  { key: "extras", title: "AI, search and analytics", saves: ["ai", "search", "analytics"] },
   { key: "done", title: "Next steps", saves: [] },
 ] as const;
 
@@ -117,6 +117,8 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
         return { enabled: values.whatsapp, number: values.whatsappNumber };
       case "ai":
         return { agentDiscovery: values.agentDiscovery, geminiKey: values.geminiKey };
+      case "search":
+        return { indexNow: values.indexNow };
       case "analytics":
         return { enabled: values.gtag, gtagId: values.gtagId };
       default:
@@ -296,6 +298,12 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
                   <Button el="anchor" url={admin("/collections/payload-mcp-api-keys/create")} buttonStyle="secondary" size="small" margin={false} newTab>
                     Create an MCP key
                   </Button>
+                </div>
+              </Part>
+              <Part title="Search engines" text="Help search engines find new and changed pages sooner.">
+                <div style={gap}>
+                  <CheckboxInput id="setup-indexNow" label="Tell search engines about changes right away (IndexNow)" checked={values.indexNow} onToggle={() => set("indexNow", !values.indexNow)} />
+                  <p style={{ ...muted, marginTop: 4 }}>When you publish, change or delete a product or page, Bing and the other engines that use IndexNow hear about it within seconds. Nothing to sign up for: the store makes its own key. Google reads your sitemap instead.</p>
                 </div>
               </Part>
               <Part title="Analytics" text="Measure visits and sales with Google Analytics.">
