@@ -16,7 +16,9 @@ const idOf = (value: any): string | null => (value == null ? null : typeof value
 
 /** What a customer may see of a subscription: the provider's references to the card stay on the server */
 export function forCustomer(sub: any) {
-  const { payment, consent: _consent, events: _events, reminders: _reminders, counter: _counter, ...rest } = sub || {};
+  const rest = { ...(sub || {}) };
+  const payment = rest.payment;
+  for (const key of ["payment", "consent", "events", "reminders", "counter"]) delete rest[key];
   const method = typeof sub?.paymentMethod === "object" ? sub.paymentMethod : null;
   return {
     ...rest,

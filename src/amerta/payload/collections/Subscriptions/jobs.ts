@@ -14,8 +14,8 @@ export const subscriptionRenewalsTask: TaskConfig<{ input: Record<string, never>
   retries: 2,
   handler: async ({ req }) => {
     const { runSubscriptions } = await import("./renewal");
-    const { skipped: _skipped, ...output } = await runSubscriptions(req.payload);
-    return { output };
+    const { reminded, renewed, retried, errors } = await runSubscriptions(req.payload);
+    return { output: { reminded, renewed, retried, errors } };
   },
 };
 

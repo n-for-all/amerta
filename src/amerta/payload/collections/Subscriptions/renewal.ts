@@ -159,7 +159,9 @@ function estimateAmount(sub: Sub, order: Order) {
 
 const stripIds = (address: any) => {
   if (!address || typeof address !== "object") return null;
-  const { id: _id, countryName: _name, ...rest } = address;
+  const rest = { ...address };
+  delete rest.id;
+  delete rest.countryName;
   return { ...rest, country: idOf(rest.country) };
 };
 

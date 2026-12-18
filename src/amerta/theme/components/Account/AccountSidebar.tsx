@@ -4,7 +4,7 @@ import { Separator } from "@/amerta/theme/blocks/common/Separator";
 import { Button } from "@/amerta/theme/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/amerta/theme/ui/select"; // Assuming this is where your component lives
 import { cn } from "@/amerta/utilities/ui";
-import { Loader2, LogOut, LayoutDashboard, MapPin, ShoppingBag, User } from "lucide-react";
+import { Loader2, LogOut, LayoutDashboard, MapPin, Repeat, ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -13,16 +13,20 @@ import { useEcommerce } from "@/amerta/core/providers/EcommerceProvider";
 
 type AccountSidebarProps = {
   locale: string;
+  /** The shop offers subscriptions: the menu has "Subscriptions" */
+  subscriptions?: boolean;
 };
 
-const menuItems = [
+const baseMenuItems = [
   { id: "dashboard", href: "/", label: "Dashboard", icon: LayoutDashboard },
   { id: "account", href: "/profile", label: "Account Details", icon: User },
   { id: "addresses", href: "/addresses", label: "Addresses", icon: MapPin },
   { id: "orders", href: "/orders", label: "Orders", icon: ShoppingBag },
 ];
+const subscriptionsItem = { id: "subscriptions", href: "/subscriptions", label: "Subscriptions", icon: Repeat };
 
-export function AccountSidebar({ locale }: AccountSidebarProps) {
+export function AccountSidebar({ locale, subscriptions }: AccountSidebarProps) {
+  const menuItems = subscriptions ? [...baseMenuItems, subscriptionsItem] : baseMenuItems;
   const pathname = usePathname();
   const router = useRouter();
   const { __ } = useEcommerce();
