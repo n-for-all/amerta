@@ -65,11 +65,12 @@ async function send(payload: Payload) {
   const base = getServerSideURL();
   // The check the engines make first: the key at /indexnow.txt, read from outside. A store still behind its
   // visitor password (or not yet on its address) fails it, and then nothing is sent.
+  // An address its server keeps away from search engines (a hosted store's development address) is not sent either.
   const shown = await fetch(base + INDEXNOW_PATH, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(10_000) })
-    .then(async (response) => (response.ok ? (await response.text()).trim() : ""))
+    .then(async (response) => (response.ok && !/noindex/i.test(response.headers.get("x-robots-tag") || "") ? (await response.text()).trim() : ""))
     .catch(() => "");
   if (shown !== settings.key) {
-    payload.logger.info(`IndexNow: not sent, because ${base + INDEXNOW_PATH} does not show the key from outside (is the store still behind its visitor password?)`);
+    payload.logger.info(`IndexNow: not sent, because ${base + INDEXNOW_PATH} does not show the key from outside, or its server asks search engines to stay away (a development address)`);
     return;
   }
   try {
