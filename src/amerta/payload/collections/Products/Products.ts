@@ -17,6 +17,7 @@ import { indexNowAfterChange, indexNowAfterDelete } from "@/amerta/utilities/ind
 import { admins } from "@/amerta/access/admins";
 import { adminsOrPublished } from "@/amerta/access/adminsOrPublished";
 import { slugField } from "@/amerta/fields/slug";
+import { productSubscriptionField, variantSubscriptionField } from "@/amerta/fields/subscriptionField";
 
 export const Products: CollectionConfig = {
   slug: "products",
@@ -367,6 +368,7 @@ export const Products: CollectionConfig = {
                     },
                   ],
                 },
+                variantSubscriptionField,
                 {
                   label: "Requires shipping (if not, Customers won't enter shipping details at checkout)",
                   name: "requires_shipping",
@@ -579,6 +581,10 @@ export const Products: CollectionConfig = {
               ],
             },
           ],
+        },
+        {
+          label: "Subscriptions",
+          fields: [productSubscriptionField],
         },
         {
           label: "Content",

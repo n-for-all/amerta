@@ -14,6 +14,7 @@ export const saveOrderPayment = async ({
   status,
   orderId,
   rawResponse,
+  automatic = false,
 }: {
   paymentMethodId: string;
   transactionId: string;
@@ -23,6 +24,8 @@ export const saveOrderPayment = async ({
   status: "pending" | "success" | "failed" | "refunded";
   orderId: string;
   rawResponse: any;
+  /** A subscription renewal charged by the shop without the customer */
+  automatic?: boolean;
 }) => {
   const order = await getOrderById({ id: orderId });
   if (!order) {
@@ -92,9 +95,19 @@ export const saveOrderPayment = async ({
       try {
         // Paid order: notify the customer AND the store staff ("new_order" template recipients).
         // (The admin email was previously disabled here, so staff were never notified.)
-        await sendNewOrderEmail(order.orderedBy as Customer, order, true);
+        // A subscription renewal: the customer gets the subscription's own receipt instead
+        await sendNewOrderEmail(order.orderedBy as Customer, order, true, !order.subscription);
       } catch (e) {
         console.error("Error sending order confirmation email:", e);
+      }
+    }
+    // Subscriptions: a checkout with subscription items starts them, a paid renewal brings its subscription back to active
+    if (order.subscription || (order.items || []).some((item: any) => item.subscription?.every)) {
+      try {
+        const { onOrderPaid } = await import("@/amerta/collections/Subscriptions/renewal");
+        await onOrderPaid({ orderId: order.id, transactionId, raw: rawResponse, paymentMethodId, automatic });
+      } catch (e) {
+        console.error("Error starting or renewing the subscription of this order:", e);
       }
     }
   }

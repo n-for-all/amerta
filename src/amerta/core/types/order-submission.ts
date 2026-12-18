@@ -8,6 +8,9 @@ const baseOrderSchema = z.object({
   orderNote: z.string().optional(),
   locale: z.string(),
   useShippingAsBilling: z.boolean().default(true),
+  // Subscriptions in the cart: the customer ticked the box, and the words they agreed to
+  subscriptionConsent: z.boolean().optional(),
+  subscriptionConsentText: z.string().max(2000).optional(),
 });
 
 const customerOrderSchema = baseOrderSchema

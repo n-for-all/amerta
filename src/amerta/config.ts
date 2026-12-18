@@ -7,6 +7,8 @@ import { ar } from "@payloadcms/translations/languages/ar";
 import { en } from "@payloadcms/translations/languages/en";
 import { Media, storagePlugins } from "@/amerta/collections/Media";
 import { Orders } from "@/amerta/collections/Orders";
+import { Subscriptions } from "@/amerta/collections/Subscriptions";
+import { subscriptionJobs } from "@/amerta/collections/Subscriptions/jobs";
 import { Pages } from "@/amerta/collections/Pages";
 import ProductsConfig from "@/amerta/collections/Products";
 import Users from "@/amerta/collections/Users";
@@ -244,6 +246,8 @@ export function withAmerta(config: Config): Config {
     hooks: {
       afterError: [afterError],
     },
+    // Subscriptions renew from Payload's jobs queue (a daily task), see collections/Subscriptions/jobs.ts
+    jobs: subscriptionJobs,
     editor: defaultLexical,
     serverURL: getServerSideURL(),
     globals: [EcommerceSettings, Settings, Header, Footer, Integrations, AppSettings],
@@ -255,6 +259,7 @@ export function withAmerta(config: Config): Config {
       Store,
       SalesChannel,
       Orders,
+      Subscriptions,
       Customers,
       CustomerGroups,
       CustomerTags,

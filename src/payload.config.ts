@@ -459,6 +459,11 @@ export default buildConfig(
           "email-templates": { enabled: { find: true, update: true } },
           // Commerce
           orders: { enabled: { find: true, update: true } },
+          subscriptions: {
+            enabled: { find: true, update: true },
+            description:
+              "Customers' subscriptions (Subscribe and save). Change `nextDate` to move the next renewal, `items` or `frequency` to change what and how often. To pause, resume, skip or cancel (so the customer is told and the saved card is handled), use the buttons in the admin rather than changing `status`.",
+          },
           customers: { enabled: { find: true, update: true } },
           coupons: { enabled: { find: true, create: true, update: true } },
           "cart-rules": { enabled: { find: true, create: true, update: true } },

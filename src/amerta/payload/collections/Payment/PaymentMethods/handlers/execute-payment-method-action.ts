@@ -16,7 +16,7 @@ export const executePaymentMethodAction = async (req) => {
   const { payload } = req;
 
   try {
-    const { action, amount, orderId, currencyCode, paymentMethodId, paymentIntentId, redirectTo } = await req.json!();
+    const { action, amount, orderId, currencyCode, paymentMethodId, paymentIntentId, redirectTo, subscription } = await req.json!();
     if (!paymentMethodId) {
       return sendUncachedResponse(400, {
         success: false,
@@ -87,7 +87,7 @@ export const executePaymentMethodAction = async (req) => {
     }
     const context = { isTest: isTestPayment(order, req.user) };
 
-    const result = await adapter.executeAction(action, { amount: orderAmount, orderId, currencyCode: orderCurrency, paymentIntentId, redirectTo }, paymentMethod, context);
+    const result = await adapter.executeAction(action, { amount: orderAmount, orderId, currencyCode: orderCurrency, paymentIntentId, redirectTo, subscription: !!subscription }, paymentMethod, context);
     return sendUncachedResponse(200, {
       success: true,
       result,

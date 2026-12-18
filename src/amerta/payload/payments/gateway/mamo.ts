@@ -33,7 +33,7 @@ import { getDefaultCurrency } from "@/amerta/core/utilities/get-default-currency
 import { getOrderById } from "@/amerta/core/utilities/get-order-by-id";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
 import { saveOrderPayment } from "@/amerta/core/utilities/save-order-payment";
-import { Customer, PaymentMethod } from "@/payload-types";
+import { Customer, Order, PaymentMethod } from "@/payload-types";
 
 /**
  * Mamo Pay Payment Adapter
@@ -78,6 +78,27 @@ function getMamoEnv(settings: any, order?: { isTest?: boolean | null } | null) {
     baseUrl: isTestMode ? MAMO_SANDBOX_URL : MAMO_LIVE_URL,
   };
 }
+
+/*
+ * Subscriptions with Mamo. TO BE TESTED IN MAMO'S SANDBOX; card saving may need Mamo to enable it per merchant
+ * account (recurring / merchant-initiated payments).
+ * - A link for an order with subscription items is created with `save_card: "required"`, so Mamo keeps the card.
+ * - After the payment, the charge (GET /charges/{id}) carries the saved card's `card_id`; only that id is kept.
+ * - A renewal charges it with POST /payments { card_id, amount, currency }.
+ */
+
+/** True when an order needs its card saved for later: it has subscription items, or it renews a subscription */
+const isSubscriptionOrder = (order?: Order | null) => !!order && (!!order.subscription || (order.items || []).some((item: any) => item.subscription?.every));
+
+/** The saved card's id in a Mamo charge: its own field, or the first part of the payment method */
+const cardIdOf = (charge: any): string | null => {
+  if (!charge || typeof charge !== "object") return null;
+  if (typeof charge.card_id === "string" && charge.card_id) return charge.card_id;
+  const method = charge.payment_method;
+  if (method && typeof method === "object" && typeof method.card_id === "string") return method.card_id;
+  if (typeof method === "string" && method) return method.split(/[:|,\s]/)[0] || null;
+  return null;
+};
 
 export const MamoPayAdapter: PaymentAdapter = {
   slug: "mamo-pay",
@@ -254,6 +275,11 @@ export const MamoPayAdapter: PaymentAdapter = {
     }
 
     if (!customData?.orderId) {
+      // A subscription renewal charged by the shop (POST /payments) carries no order: it is already recorded
+      if (transactionId) {
+        const known = await payload.find({ collection: "payments", where: { transactionId: { equals: transactionId } }, limit: 1, depth: 0 });
+        if (known.totalDocs) return new Response(JSON.stringify({ received: true, message: "Duplicate" }), { status: 200 });
+      }
       console.error("Webhook Error: Missing Order ID in Mamo custom_data", event);
       return new Response("Missing Order ID", { status: 400 });
     }
@@ -492,6 +518,8 @@ export const MamoPayAdapter: PaymentAdapter = {
       first_name: order.billingAddress?.firstName || "",
       last_name: order.billingAddress?.lastName || "",
       email: email,
+      // Subscriptions: Mamo keeps the card for the renewals (to be tested in Mamo's sandbox; may need enabling per merchant)
+      ...(isSubscriptionOrder(order) && { save_card: "required" }),
     };
 
 
@@ -545,6 +573,52 @@ export const MamoPayAdapter: PaymentAdapter = {
    * ```
    */
   isTestModeConfigured: (method) => !!method.mamoPaySettings?.testApiKey,
+
+  // Subscriptions: to be tested in Mamo's sandbox; card saving may need Mamo to enable it per merchant account
+  canChargeSaved: (method) => !!(method.mamoPaySettings?.liveApiKey || method.mamoPaySettings?.testApiKey),
+
+  /**
+   * The card saved while paying a subscription order: the charge, as Mamo reports it, has its `card_id`.
+   * To be tested in Mamo's sandbox; card saving may need Mamo to enable it per merchant account.
+   */
+  async getSavedPayment({ order, raw, method, transactionId }) {
+    const { apiKey, baseUrl, isTestMode } = getMamoEnv(method.mamoPaySettings, order);
+    let charge: any = raw;
+    if (!cardIdOf(charge) && apiKey && transactionId) {
+      const res = await fetch(`${baseUrl}/charges/${encodeURIComponent(transactionId)}`, { headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" } });
+      if (res.ok) charge = await res.json();
+    }
+    const cardId = cardIdOf(charge);
+    if (!cardId) return null;
+    const pm = charge?.payment_method && typeof charge.payment_method === "object" ? charge.payment_method : null;
+    return { provider: "mamo-pay", methodRef: cardId, label: pm ? [pm.type, pm.card_last4 && `•••• ${pm.card_last4}`].filter(Boolean).join(" ") : null, testMode: isTestMode };
+  },
+
+  /**
+   * A renewal on the saved card (merchant-initiated): POST /payments { card_id, amount, currency }.
+   * To be tested in Mamo's sandbox; card saving may need Mamo to enable it per merchant account.
+   */
+  async chargeSaved({ saved, method, amount, currencyCode, isTest }) {
+    const { apiKey, baseUrl } = getMamoEnv(method.mamoPaySettings, { isTest });
+    if (!apiKey) return { status: "failed", message: `Mamo ${isTest ? "sandbox" : "live"} API key is missing` };
+    try {
+      const res = await fetch(`${baseUrl}/payments`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ card_id: saved.methodRef, amount, currency: currencyCode, send_customer_receipt: false }),
+      });
+      const data: any = await res.json().catch(() => ({}));
+      if (res.ok && data?.status === "captured" && data?.id) {
+        return { status: "paid", transactionId: String(data.id), amount: Number(data.amount ?? amount), currencyCode: String(data.amount_currency || data.currency || currencyCode).toUpperCase(), raw: data };
+      }
+      const message = data?.error_message || data?.messages?.join?.(", ") || data?.message || data?.error || (data?.status ? `Payment ${data.status}` : `Mamo answered ${res.status}`);
+      return { status: "failed", message: String(message), raw: data };
+    } catch (error: any) {
+      return { status: "failed", message: error?.message || String(error) };
+    }
+  },
+  // No deleteSaved: Mamo's API has no documented call to remove a saved card. A cancelled subscription simply stops
+  // charging it; check with Mamo whether cards can be removed on request.
 
   /**
    * What happened to this order's payment on Mamo. Every checkout creates a payment link carrying
@@ -647,6 +721,8 @@ export const MamoPayAdapter: PaymentAdapter = {
 
           first_name: billingAddress?.firstName || "",
           last_name: billingAddress?.lastName || "",
+          // Subscriptions: Mamo keeps the card for the renewals (to be tested in Mamo's sandbox; may need enabling per merchant)
+          ...(isSubscriptionOrder(order) && { save_card: "required" }),
         };
 
         const response = await fetch(`${baseUrl}/links`, {

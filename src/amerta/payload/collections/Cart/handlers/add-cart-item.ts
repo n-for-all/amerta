@@ -17,6 +17,7 @@ import z from "zod";
 import { createTranslator } from "@/amerta/core/utilities/translation";
 import { DEFAULT_LOCALE } from "@/amerta/localization/locales";
 import { printf } from "fast-printf";
+import { cleanFrequency, getSubscriptionOffer, offersSubscription, sameFrequency } from "@/amerta/core/utilities/subscriptions";
 
 const variantOptionSchema = z.object({
   option: z.string(),
@@ -30,6 +31,8 @@ const addToCartSchema = z.object({
   // Bundles: the product chosen for each choice ({ group: choice id, product: product id }) or plain product ids
   bundleChoices: z.array(z.union([z.string(), z.object({ group: z.string().optional(), product: z.string() })])).optional(),
   locale: z.string().optional(),
+  // Bought as a subscription: how often it renews (left out for a one-off purchase)
+  subscription: z.object({ every: z.number().int().min(1).max(365), unit: z.enum(["day", "week", "month"]) }).nullable().optional(),
 });
 
 let __ = (text: string) => text; // default no-op translator
@@ -49,6 +52,7 @@ export const addCartItem = async (req: PayloadRequest) => {
     }
 
     const { product, quantity = 1, variantOptions, bundleChoices: wantedChoices } = validation.data;
+    const subscription = validation.data.subscription ? cleanFrequency(validation.data.subscription) : null;
     const productDoc = await req.payload.findByID({
       collection: "products",
       id: product,
@@ -77,7 +81,8 @@ export const addCartItem = async (req: PayloadRequest) => {
     const items: Cart["items"] = cart?.items || [];
     const existingItemIndex = items!.findIndex((item: any) => {
       const itemProductId = typeof item.product === "string" ? item.product : item.product.id;
-      if (itemProductId === product) {
+      // The same product once and on subscription (or on two frequencies) are separate lines
+      if (itemProductId === product && sameFrequency(cleanFrequency(item.subscription), subscription)) {
         if (productDoc.type === "variant") {
           return variantsMatch(item.variantOptions, variantOptions);
         }
@@ -130,7 +135,17 @@ export const addCartItem = async (req: PayloadRequest) => {
         return Response.json({ error: printf(__(`Selected variant is out of stock`)) }, { status: 400 });
       }
       
-      items!.push({ product: productDoc, price: pricing.price, salePrice: pricing.salePrice, quantity, variantOptions: variantOptions || [], bundleChoices });
+      // A subscription must be one the product (or the chosen variant) offers, while the shop offers subscriptions
+      if (subscription) {
+        const settings: any = await req.payload.findGlobal({ slug: "ecommerce-settings", depth: 0 }).catch(() => null);
+        const variant = productDoc.type === "variant" ? (productDoc.variants || []).find((v) => variantsMatch(Object.entries(v.variant || {}).map(([option, value]: [string, any]) => ({ option, value: value?.value })), variantOptions || [])) : null;
+        const offer = getSubscriptionOffer(productDoc, variant);
+        if (!settings?.subscriptions?.enabled || !offersSubscription(offer) || !offer.frequencies.some((f) => sameFrequency(f, subscription))) {
+          return Response.json({ error: printf(__("%s can't be bought as a subscription"), productDoc.title) }, { status: 400 });
+        }
+      }
+
+      items!.push({ product: productDoc, price: pricing.price, salePrice: pricing.salePrice, quantity, variantOptions: variantOptions || [], bundleChoices, subscription: subscription || undefined });
     }
 
     // if this passes it will return correct items wth pricing

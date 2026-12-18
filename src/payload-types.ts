@@ -115,6 +115,7 @@ export interface Config {
     store: Store;
     'sales-channel': SalesChannel;
     orders: Order;
+    subscriptions: Subscription;
     customers: Customer;
     'customer-groups': CustomerGroup;
     'customer-tags': CustomerTag;
@@ -160,6 +161,7 @@ export interface Config {
     store: StoreSelect<false> | StoreSelect<true>;
     'sales-channel': SalesChannelSelect<false> | SalesChannelSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
+    subscriptions: SubscriptionsSelect<false> | SubscriptionsSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     'customer-groups': CustomerGroupsSelect<false> | CustomerGroupsSelect<true>;
     'customer-tags': CustomerTagsSelect<false> | CustomerTagsSelect<true>;
@@ -256,6 +258,7 @@ export interface Config {
     footer: Footer;
     integrations: Integrations;
     apps: App;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     'ecommerce-settings': EcommerceSettingsSelect<false> | EcommerceSettingsSelect<true>;
@@ -264,6 +267,7 @@ export interface Config {
     footer: FooterSelect<false> | FooterSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     apps: AppsSelect<false> | AppsSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale:
     | 'en'
@@ -297,6 +301,7 @@ export interface Config {
   user: Customer | User | PayloadMcpApiKey;
   jobs: {
     tasks: {
+      subscriptionRenewals: TaskSubscriptionRenewals;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -440,6 +445,23 @@ export interface Product {
         trackInventory?: boolean | null;
         quantity?: number | null;
         stockStatus?: ('in_stock' | 'out_of_stock' | 'on_backorder') | null;
+        subscription?: {
+          mode?: ('inherit' | 'off' | 'custom') | null;
+          /**
+           * Left empty, the product's frequencies are offered.
+           */
+          frequencies?:
+            | {
+                every: number;
+                unit: 'day' | 'week' | 'month';
+                id?: string | null;
+              }[]
+            | null;
+          /**
+           * Left empty, the product's discount is used.
+           */
+          discount?: number | null;
+        };
         requires_shipping?: boolean | null;
         width?: number | null;
         length?: number | null;
@@ -463,6 +485,23 @@ export interface Product {
   length?: number | null;
   height?: number | null;
   weight?: number | null;
+  /**
+   * Let customers buy this product as a subscription that renews on its own. Subscriptions must also be turned on in Ecommerce → Settings → Subscriptions.
+   */
+  subscription?: {
+    enabled?: boolean | null;
+    frequencies?:
+      | {
+          every: number;
+          unit: 'day' | 'week' | 'month';
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Taken off the price on every delivery, e.g. 10 for 10% off.
+     */
+    discount?: number | null;
+  };
   layout?:
     | (
         | ThemeShopHeroBlock
@@ -2556,6 +2595,20 @@ export interface Order {
    */
   orderNote?: string | null;
   /**
+   * The subscription this order renews
+   */
+  subscription?: (string | null) | Subscription;
+  /**
+   * What the customer agreed to at checkout
+   */
+  subscriptionConsent?: {
+    text?: string | null;
+    acceptedAt?: string | null;
+    ip?: string | null;
+    userAgent?: string | null;
+    locale?: string | null;
+  };
+  /**
    * Automatically calculated from items
    */
   subtotal: number;
@@ -2652,6 +2705,14 @@ export interface Order {
          * Added for free by an offer
          */
         isGift?: boolean | null;
+        /**
+         * Bought as a subscription that renews on its own
+         */
+        subscription?: {
+          every?: number | null;
+          unit?: ('day' | 'week' | 'month') | null;
+          discount?: number | null;
+        };
         id?: string | null;
       }[]
     | null;
@@ -2838,127 +2899,166 @@ export interface CustomerTag {
   createdAt: string;
 }
 /**
+ * Subscriptions customers started at checkout. They renew on their own; use the buttons on a subscription to pause, resume, skip or cancel it, or change its date and items and save.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cart-rules".
+ * via the `definition` "subscriptions".
  */
-export interface CartRule {
+export interface Subscription {
   id: string;
   /**
-   * Internal name for this rule (e.g., Free Delivery Over $50)
+   * Given automatically
    */
-  name: string;
+  reference?: string | null;
+  counter?: number | null;
+  customer: string | Customer;
   /**
-   * Name of the offer shown to customers in the cart and order (e.g. 'Free delivery over AED 300'). Falls back to the internal name.
+   * Use the buttons at the top to change it, so the customer is told.
    */
-  description?: string | null;
+  status: 'active' | 'paused' | 'cancelled' | 'waiting_payment' | 'waiting_authentication';
+  statusReason?: string | null;
   /**
-   * Type of cart rule
+   * The day the next order is made and charged. Change it and save to move the renewal.
    */
-  ruleType: 'free_delivery' | 'discount' | 'free_gift' | 'buy_x_get_y';
+  nextDate?: string | null;
   /**
-   * What triggers this rule
+   * Started by a test customer; renewals use the gateway's test keys.
    */
-  triggerType: 'min_amount' | 'min_quantity' | 'specific_product' | 'collection';
+  isTest?: boolean | null;
+  locale?: string | null;
+  frequency: {
+    every: number;
+    unit: 'day' | 'week' | 'month';
+    id?: string | null;
+  };
+  frequencyText?: string | null;
   /**
-   * Who this rule applies to
+   * What each renewal sends. Prices are worked out again at every renewal from the product's price and the subscriber discount.
    */
-  applicability: 'all' | 'specific_customers' | 'customer_groups';
+  items?:
+    | {
+        product: string | Product;
+        quantity: number;
+        discount?: number | null;
+        /**
+         * The chosen options, e.g. [{ option: <option id>, value: "250g" }]
+         */
+        variantOptions?:
+          | {
+              [k: string]: unknown;
+            }
+          | unknown[]
+          | string
+          | number
+          | boolean
+          | null;
+        variantText?: string | null;
+        price?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  shippingMethod: string | Shipping;
+  address: {
+    title?: string | null;
+    type?: ('2' | '0' | '1') | null;
+    firstName: string;
+    lastName: string;
+    country: string | Country;
+    city: string;
+    address?: string | null;
+    street: string;
+    apartment?: string | null;
+    building?: string | null;
+    floor?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    /**
+     * Country code (e.g., +1)
+     */
+    phoneCountryCode?: string | null;
+    phone?: number | null;
+    lat?: number | null;
+    lng?: number | null;
+    isDefaultShipping?: boolean | null;
+    isDefaultBilling?: boolean | null;
+  };
+  billingAddress: {
+    title?: string | null;
+    type?: ('2' | '0' | '1') | null;
+    firstName: string;
+    lastName: string;
+    country: string | Country;
+    city: string;
+    address?: string | null;
+    street: string;
+    apartment?: string | null;
+    building?: string | null;
+    floor?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    /**
+     * Country code (e.g., +1)
+     */
+    phoneCountryCode?: string | null;
+    phone?: number | null;
+    lat?: number | null;
+    lng?: number | null;
+    isDefaultShipping?: boolean | null;
+    isDefaultBilling?: boolean | null;
+  };
+  paymentMethod: string | PaymentMethod;
   /**
-   * Minimum amount or quantity required
+   * The currency the customer pays in
    */
-  triggerValue?: number | null;
+  currency?: (string | null) | Currency;
   /**
-   * Select specific products that trigger this rule
+   * The payment provider's references to the card the customer saved with it. The card itself is kept by the provider only.
    */
-  triggerProducts?: (string | Product)[] | null;
+  payment?: {
+    provider?: string | null;
+    label?: string | null;
+    testMode?: boolean | null;
+    customerRef?: string | null;
+    methodRef?: string | null;
+  };
   /**
-   * Select categories that trigger this rule
+   * Set when the customer asked to change their card with a provider that can't do it on the spot: the next renewal is emailed as a link, and the card used there is saved.
    */
-  triggerCollection?: (string | Collection)[] | null;
-  /**
-   * Type of discount
-   */
-  discountType?: ('fixed' | 'percentage') | null;
-  /**
-   * Discount amount or percentage
-   */
-  discountValue?: number | null;
-  /**
-   * When several discount rules match the cart, only the largest one applies, unless they are marked to combine (e.g. 2 bags -10% and 3 bags -15% should not add up).
-   */
-  stackable?: boolean | null;
-  /**
-   * Product to give for free
-   */
-  freeGiftProduct?: (string | null) | Product;
-  /**
-   * Quantity of gift to give
-   */
-  freeGiftQuantity?: number | null;
-  /**
-   * Buy quantity
-   */
-  buyXGetYBuyQuantity?: number | null;
-  /**
-   * Leave empty to count every product of the trigger above, e.g. any coffee size from the selected products or collection
-   */
-  buyXGetYBuyProduct?: (string | null) | Product;
-  /**
-   * Get quantity (discount or free)
-   */
-  buyXGetYGetQuantity?: number | null;
-  /**
-   * Product the customer gets (leave empty for the same product). A free reward that isn't in the cart is added automatically.
-   */
-  buyXGetYGetProduct?: (string | null) | Product;
-  /**
-   * Discount type for the get product
-   */
-  buyXGetYDiscountType?: ('free' | 'fixed' | 'percentage') | null;
-  /**
-   * Discount amount or percentage
-   */
-  buyXGetYDiscountValue?: number | null;
-  /**
-   * Select specific customers
-   */
-  customers?: (string | Customer)[] | null;
-  /**
-   * Select customer groups
-   */
-  customerGroups?: (string | CustomerGroup)[] | null;
-  /**
-   * Higher priority rules are applied first (0 = lowest)
-   */
-  priority: number;
-  /**
-   * Shown in the cart until the rule applies, for amount/quantity triggers. Use {amount} or {quantity} for what is missing, e.g. 'Add {amount} more for free delivery'
-   */
-  upsellMessage?: string | null;
-  /**
-   * Message shown when rule is active (e.g., 'You qualify for free delivery!')
-   */
-  activeMessage?: string | null;
-  /**
-   * Rule status
-   */
-  status: 'active' | 'inactive' | 'expired';
-  /**
-   * Date when rule becomes active
-   */
-  startDate: string;
-  /**
-   * Date when rule expires (leave empty for no expiry)
-   */
-  expiryDate?: string | null;
-  /**
-   * Total usage limit (leave empty for unlimited)
-   */
-  usageLimit?: number | null;
-  /**
-   * Number of times this rule has been used
-   */
-  timesUsed: number;
+  cardUpdateRequested?: boolean | null;
+  failedAttempts?: number | null;
+  nextRetryAt?: string | null;
+  lastError?: string | null;
+  pendingOrder?: (string | null) | Order;
+  startedAt?: string | null;
+  pausedAt?: string | null;
+  cancelledAt?: string | null;
+  lastActivityAt?: string | null;
+  needsConfirmation?: boolean | null;
+  consent?: {
+    text?: string | null;
+    acceptedAt?: string | null;
+    ip?: string | null;
+    locale?: string | null;
+    userAgent?: string | null;
+  };
+  firstOrder?: (string | null) | Order;
+  orders?: (string | Order)[] | null;
+  reminders?:
+    | {
+        sentAt?: string | null;
+        forDate?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  events?:
+    | {
+        at?: string | null;
+        by?: ('customer' | 'shop' | 'system') | null;
+        action?: string | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3151,6 +3251,131 @@ export interface PaymentMethod {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cart-rules".
+ */
+export interface CartRule {
+  id: string;
+  /**
+   * Internal name for this rule (e.g., Free Delivery Over $50)
+   */
+  name: string;
+  /**
+   * Name of the offer shown to customers in the cart and order (e.g. 'Free delivery over AED 300'). Falls back to the internal name.
+   */
+  description?: string | null;
+  /**
+   * Type of cart rule
+   */
+  ruleType: 'free_delivery' | 'discount' | 'free_gift' | 'buy_x_get_y';
+  /**
+   * What triggers this rule
+   */
+  triggerType: 'min_amount' | 'min_quantity' | 'specific_product' | 'collection';
+  /**
+   * Who this rule applies to
+   */
+  applicability: 'all' | 'specific_customers' | 'customer_groups';
+  /**
+   * Minimum amount or quantity required
+   */
+  triggerValue?: number | null;
+  /**
+   * Select specific products that trigger this rule
+   */
+  triggerProducts?: (string | Product)[] | null;
+  /**
+   * Select categories that trigger this rule
+   */
+  triggerCollection?: (string | Collection)[] | null;
+  /**
+   * Type of discount
+   */
+  discountType?: ('fixed' | 'percentage') | null;
+  /**
+   * Discount amount or percentage
+   */
+  discountValue?: number | null;
+  /**
+   * When several discount rules match the cart, only the largest one applies, unless they are marked to combine (e.g. 2 bags -10% and 3 bags -15% should not add up).
+   */
+  stackable?: boolean | null;
+  /**
+   * Product to give for free
+   */
+  freeGiftProduct?: (string | null) | Product;
+  /**
+   * Quantity of gift to give
+   */
+  freeGiftQuantity?: number | null;
+  /**
+   * Buy quantity
+   */
+  buyXGetYBuyQuantity?: number | null;
+  /**
+   * Leave empty to count every product of the trigger above, e.g. any coffee size from the selected products or collection
+   */
+  buyXGetYBuyProduct?: (string | null) | Product;
+  /**
+   * Get quantity (discount or free)
+   */
+  buyXGetYGetQuantity?: number | null;
+  /**
+   * Product the customer gets (leave empty for the same product). A free reward that isn't in the cart is added automatically.
+   */
+  buyXGetYGetProduct?: (string | null) | Product;
+  /**
+   * Discount type for the get product
+   */
+  buyXGetYDiscountType?: ('free' | 'fixed' | 'percentage') | null;
+  /**
+   * Discount amount or percentage
+   */
+  buyXGetYDiscountValue?: number | null;
+  /**
+   * Select specific customers
+   */
+  customers?: (string | Customer)[] | null;
+  /**
+   * Select customer groups
+   */
+  customerGroups?: (string | CustomerGroup)[] | null;
+  /**
+   * Higher priority rules are applied first (0 = lowest)
+   */
+  priority: number;
+  /**
+   * Shown in the cart until the rule applies, for amount/quantity triggers. Use {amount} or {quantity} for what is missing, e.g. 'Add {amount} more for free delivery'
+   */
+  upsellMessage?: string | null;
+  /**
+   * Message shown when rule is active (e.g., 'You qualify for free delivery!')
+   */
+  activeMessage?: string | null;
+  /**
+   * Rule status
+   */
+  status: 'active' | 'inactive' | 'expired';
+  /**
+   * Date when rule becomes active
+   */
+  startDate: string;
+  /**
+   * Date when rule expires (leave empty for no expiry)
+   */
+  expiryDate?: string | null;
+  /**
+   * Total usage limit (leave empty for unlimited)
+   */
+  usageLimit?: number | null;
+  /**
+   * Number of times this rule has been used
+   */
+  timesUsed: number;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "menu".
  */
 export interface Menu {
@@ -3298,6 +3523,13 @@ export interface Cart {
               id?: string | null;
             }[]
           | null;
+        /**
+         * Set when the line is bought as a subscription: how often it renews
+         */
+        subscription?: {
+          every?: number | null;
+          unit?: ('day' | 'week' | 'month') | null;
+        };
         /**
          * Products the customer chose for a bundle
          */
@@ -3469,7 +3701,13 @@ export interface EmailTemplate {
     | 'customer_new_account'
     | 'customer_verify_email'
     | 'customer_reset_password'
-    | 'customer_login_code';
+    | 'customer_login_code'
+    | 'customer_subscription_started'
+    | 'customer_subscription_reminder'
+    | 'customer_subscription_renewed'
+    | 'customer_subscription_payment_failed'
+    | 'customer_subscription_payment_due'
+    | 'customer_subscription_cancelled';
   subject: string;
   /**
    * Who receives this alert?
@@ -3799,6 +4037,16 @@ export interface PayloadMcpApiKey {
      */
     update?: boolean | null;
   };
+  subscriptions?: {
+    /**
+     * Allow clients to find subscriptions.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to update subscriptions.
+     */
+    update?: boolean | null;
+  };
   customers?: {
     /**
      * Allow clients to find customers.
@@ -4068,7 +4316,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'schedulePublish';
+        taskSlug: 'inline' | 'subscriptionRenewals' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -4101,10 +4349,19 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'subscriptionRenewals' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4174,6 +4431,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'orders';
         value: string | Order;
+      } | null)
+    | ({
+        relationTo: 'subscriptions';
+        value: string | Subscription;
       } | null)
     | ({
         relationTo: 'customers';
@@ -4365,6 +4626,19 @@ export interface ProductsSelect<T extends boolean = true> {
         trackInventory?: T;
         quantity?: T;
         stockStatus?: T;
+        subscription?:
+          | T
+          | {
+              mode?: T;
+              frequencies?:
+                | T
+                | {
+                    every?: T;
+                    unit?: T;
+                    id?: T;
+                  };
+              discount?: T;
+            };
         requires_shipping?: T;
         width?: T;
         length?: T;
@@ -4384,6 +4658,19 @@ export interface ProductsSelect<T extends boolean = true> {
   length?: T;
   height?: T;
   weight?: T;
+  subscription?:
+    | T
+    | {
+        enabled?: T;
+        frequencies?:
+          | T
+          | {
+              every?: T;
+              unit?: T;
+              id?: T;
+            };
+        discount?: T;
+      };
   layout?:
     | T
     | {
@@ -5328,6 +5615,16 @@ export interface OrdersSelect<T extends boolean = true> {
   isTest?: T;
   stockReduced?: T;
   orderNote?: T;
+  subscription?: T;
+  subscriptionConsent?:
+    | T
+    | {
+        text?: T;
+        acceptedAt?: T;
+        ip?: T;
+        userAgent?: T;
+        locale?: T;
+      };
   subtotal?: T;
   shippingTotal?: T;
   discountTotal?: T;
@@ -5367,6 +5664,13 @@ export interface OrdersSelect<T extends boolean = true> {
         price?: T;
         quantity?: T;
         isGift?: T;
+        subscription?:
+          | T
+          | {
+              every?: T;
+              unit?: T;
+              discount?: T;
+            };
         id?: T;
       };
   address?:
@@ -5418,6 +5722,136 @@ export interface OrdersSelect<T extends boolean = true> {
         countryName?: T;
       };
   cjOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscriptions_select".
+ */
+export interface SubscriptionsSelect<T extends boolean = true> {
+  reference?: T;
+  counter?: T;
+  customer?: T;
+  status?: T;
+  statusReason?: T;
+  nextDate?: T;
+  isTest?: T;
+  locale?: T;
+  frequency?:
+    | T
+    | {
+        every?: T;
+        unit?: T;
+        id?: T;
+      };
+  frequencyText?: T;
+  items?:
+    | T
+    | {
+        product?: T;
+        quantity?: T;
+        discount?: T;
+        variantOptions?: T;
+        variantText?: T;
+        price?: T;
+        id?: T;
+      };
+  shippingMethod?: T;
+  address?:
+    | T
+    | {
+        title?: T;
+        type?: T;
+        firstName?: T;
+        lastName?: T;
+        country?: T;
+        city?: T;
+        address?: T;
+        street?: T;
+        apartment?: T;
+        building?: T;
+        floor?: T;
+        state?: T;
+        postalCode?: T;
+        phoneCountryCode?: T;
+        phone?: T;
+        lat?: T;
+        lng?: T;
+        isDefaultShipping?: T;
+        isDefaultBilling?: T;
+      };
+  billingAddress?:
+    | T
+    | {
+        title?: T;
+        type?: T;
+        firstName?: T;
+        lastName?: T;
+        country?: T;
+        city?: T;
+        address?: T;
+        street?: T;
+        apartment?: T;
+        building?: T;
+        floor?: T;
+        state?: T;
+        postalCode?: T;
+        phoneCountryCode?: T;
+        phone?: T;
+        lat?: T;
+        lng?: T;
+        isDefaultShipping?: T;
+        isDefaultBilling?: T;
+      };
+  paymentMethod?: T;
+  currency?: T;
+  payment?:
+    | T
+    | {
+        provider?: T;
+        label?: T;
+        testMode?: T;
+        customerRef?: T;
+        methodRef?: T;
+      };
+  cardUpdateRequested?: T;
+  failedAttempts?: T;
+  nextRetryAt?: T;
+  lastError?: T;
+  pendingOrder?: T;
+  startedAt?: T;
+  pausedAt?: T;
+  cancelledAt?: T;
+  lastActivityAt?: T;
+  needsConfirmation?: T;
+  consent?:
+    | T
+    | {
+        text?: T;
+        acceptedAt?: T;
+        ip?: T;
+        locale?: T;
+        userAgent?: T;
+      };
+  firstOrder?: T;
+  orders?: T;
+  reminders?:
+    | T
+    | {
+        sentAt?: T;
+        forDate?: T;
+        id?: T;
+      };
+  events?:
+    | T
+    | {
+        at?: T;
+        by?: T;
+        action?: T;
+        note?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5841,6 +6275,12 @@ export interface CartSelect<T extends boolean = true> {
               value?: T;
               id?: T;
             };
+        subscription?:
+          | T
+          | {
+              every?: T;
+              unit?: T;
+            };
         bundleChoices?:
           | T
           | {
@@ -6261,6 +6701,12 @@ export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
         find?: T;
         update?: T;
       };
+  subscriptions?:
+    | T
+    | {
+        find?: T;
+        update?: T;
+      };
   customers?:
     | T
     | {
@@ -6401,6 +6847,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6458,6 +6905,33 @@ export interface EcommerceSettings {
    * Allow customers to add notes to their orders
    */
   allowOrderNotes?: boolean | null;
+  subscriptions?: {
+    enabled?: boolean | null;
+    /**
+     * New subscriptions can't be started while this is off. Choose what happens to the ones customers already have; paused ones can be resumed later.
+     */
+    whenOff?: ('keep' | 'pause') | null;
+    /**
+     * The customer is emailed this many days before each renewal, with links to skip or cancel. 0 sends no reminder.
+     */
+    reminderDays?: number | null;
+    /**
+     * Used instead for subscriptions that renew every month or less often.
+     */
+    reminderDaysLong?: number | null;
+    /**
+     * Optional. When a customer has not paid, changed or confirmed a subscription for this long, the reminder asks them to confirm it, and it is paused instead of renewed if they don't. Leave empty to never ask.
+     */
+    confirmAfterMonths?: number | null;
+    /**
+     * Lets customers subscribe with a payment method that can't charge a saved card. Each renewal is then emailed as a link to pay (cash on delivery renewals are simply sent and paid on delivery).
+     */
+    allowPayByLink?: boolean | null;
+    /**
+     * When off, customers can only skip or pause; cancelling is done by the shop.
+     */
+    customersCanCancel?: boolean | null;
+  };
   returns?: {
     policy?: ('unset' | 'days' | 'none') | null;
     /**
@@ -7391,6 +7865,24 @@ export interface App {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: string;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ecommerce-settings_select".
  */
 export interface EcommerceSettingsSelect<T extends boolean = true> {
@@ -7398,6 +7890,17 @@ export interface EcommerceSettingsSelect<T extends boolean = true> {
   orderIdTemplate?: T;
   startOrderIdFrom?: T;
   allowOrderNotes?: T;
+  subscriptions?:
+    | T
+    | {
+        enabled?: T;
+        whenOff?: T;
+        reminderDays?: T;
+        reminderDaysLong?: T;
+        confirmAfterMonths?: T;
+        allowPayByLink?: T;
+        customersCanCancel?: T;
+      };
   returns?:
     | T
     | {
@@ -7748,6 +8251,16 @@ export interface AppsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -7755,6 +8268,14 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskSubscriptionRenewals".
+ */
+export interface TaskSubscriptionRenewals {
+  input?: unknown;
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

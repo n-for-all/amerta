@@ -4,6 +4,7 @@ import { GlobalConfig } from "payload";
 import { link } from "@/amerta/fields/link/link";
 import { socialLinksField } from "@/amerta/fields/socialLinks";
 import { admins } from "@/amerta/access/admins";
+import { pauseSubscriptionsWhenOff } from "@/amerta/collections/Subscriptions/hooks/pauseWhenOff";
 
 export const EcommerceSettings: GlobalConfig = {
   slug: "ecommerce-settings",
@@ -23,6 +24,7 @@ export const EcommerceSettings: GlobalConfig = {
   },
   hooks: {
     afterChange: [
+      pauseSubscriptionsWhenOff,
       async ({ req }) => {
         // The pages read these settings from a cache: a save must reach them (the return policy shown to Google, the announcement bar, ...)
         revalidateCacheTags(["global_ecommerce-settings", "layout"], req);
@@ -82,6 +84,96 @@ export const EcommerceSettings: GlobalConfig = {
                 description: "Allow customers to add notes to their orders",
               },
             }
+          ],
+        },
+        {
+          label: "Subscriptions",
+          description: "Customers can subscribe to products that offer \"Subscribe and save\" (set on each product). The shop renews each subscription itself and charges the card the customer saved with the payment provider; no card details are kept here.",
+          fields: [
+            {
+              name: "subscriptions",
+              type: "group",
+              label: false,
+              fields: [
+                {
+                  name: "enabled",
+                  type: "checkbox",
+                  label: "Enable subscriptions",
+                  defaultValue: false,
+                },
+                {
+                  name: "whenOff",
+                  type: "select",
+                  label: "Existing subscriptions while subscriptions are off",
+                  defaultValue: "keep",
+                  options: [
+                    { label: "Keep renewing", value: "keep" },
+                    { label: "Pause them all", value: "pause" },
+                  ],
+                  admin: {
+                    condition: (_, sibling) => !sibling?.enabled,
+                    description: "New subscriptions can't be started while this is off. Choose what happens to the ones customers already have; paused ones can be resumed later.",
+                  },
+                },
+                {
+                  name: "activeNotice",
+                  type: "ui",
+                  admin: {
+                    condition: (_, sibling) => !sibling?.enabled,
+                    components: { Field: "@/amerta/components/Subscription/ActiveNotice#ActiveSubscriptionsNotice" },
+                  },
+                },
+                {
+                  type: "row",
+                  fields: [
+                    {
+                      name: "reminderDays",
+                      type: "number",
+                      label: "Reminder before a renewal (days)",
+                      defaultValue: 3,
+                      min: 0,
+                      max: 30,
+                      admin: { width: "50%", description: "The customer is emailed this many days before each renewal, with links to skip or cancel. 0 sends no reminder." },
+                    },
+                    {
+                      name: "reminderDaysLong",
+                      type: "number",
+                      label: "Reminder for monthly or longer (days)",
+                      defaultValue: 7,
+                      min: 0,
+                      max: 30,
+                      admin: { width: "50%", description: "Used instead for subscriptions that renew every month or less often." },
+                    },
+                  ],
+                },
+                {
+                  name: "confirmAfterMonths",
+                  type: "number",
+                  label: "Ask the customer to confirm after this many months without activity",
+                  min: 1,
+                  max: 36,
+                  admin: {
+                    description: "Optional. When a customer has not paid, changed or confirmed a subscription for this long, the reminder asks them to confirm it, and it is paused instead of renewed if they don't. Leave empty to never ask.",
+                  },
+                },
+                {
+                  name: "allowPayByLink",
+                  type: "checkbox",
+                  label: "Allow paying each time by link",
+                  defaultValue: false,
+                  admin: {
+                    description: "Lets customers subscribe with a payment method that can't charge a saved card. Each renewal is then emailed as a link to pay (cash on delivery renewals are simply sent and paid on delivery).",
+                  },
+                },
+                {
+                  name: "customersCanCancel",
+                  type: "checkbox",
+                  label: "Customers can cancel by themselves",
+                  defaultValue: true,
+                  admin: { description: "When off, customers can only skip or pause; cancelling is done by the shop." },
+                },
+              ],
+            },
           ],
         },
         {

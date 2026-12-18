@@ -41,7 +41,8 @@ import { getCurrencyByCode } from "@/amerta/core/utilities/get-currency-by-code"
 import { getDefaultCurrency } from "@/amerta/core/utilities/get-default-currency";
 import { saveOrderPayment } from "@/amerta/core/utilities/save-order-payment";
 import { sendRefundedOrderEmail } from "@/amerta/utilities/emails/sendOrderEmail";
-import { Customer } from "@/payload-types";
+import { Customer, Order } from "@/payload-types";
+import { getOrderById } from "@/amerta/core/utilities/get-order-by-id";
 const ZERO_DECIMAL_CURRENCIES = ["jpy", "krw", "ugx", "vnd", "clp", "pyg", "xaf", "xof", "bif", "djf", "gnf", "kmf", "mga", "rwf", "vuv", "xpf"];
 
 /**
@@ -76,12 +77,50 @@ const ZERO_DECIMAL_CURRENCIES = ["jpy", "krw", "ugx", "vnd", "clp", "pyg", "xaf"
  * - `payment_intent.succeeded` - Payment successfully completed
  * - `payment_intent.payment_failed` - Payment failed
  * - `charge.refunded` - Payment refunded
+ * - `charge.dispute.created` - A customer disputed a subscription payment: the subscription's record is sent as evidence
  *
+ * ## Subscriptions
+ * The shop renews subscriptions itself; Stripe only keeps the card. A checkout with subscription items gets a Stripe
+ * Customer and `setup_future_usage: "off_session"`, so the card is saved with Stripe for later; the subscription keeps
+ * only the customer (cus_…) and payment method (pm_…) ids. Renewals charge that card with an off-session PaymentIntent.
  */
 /**
  * Live or test credentials. Test is used for test orders (placed by a "Test customer"), so testers can
  * pay with Stripe test cards on a live store. A store whose main key is already sk_test_ stays fully test.
  */
+/** True when an order needs its card saved for later: it has subscription items, or it renews a subscription */
+const isSubscriptionOrder = (order?: Order | null) => !!order && (!!order.subscription || (order.items || []).some((item: any) => item.subscription?.every));
+
+/** The customer's address for Stripe, which needs one to keep a card for later */
+const emailOf = (order: Order) => {
+  const customer = order.orderedBy as Customer | undefined;
+  if (!customer || typeof customer !== "object") return undefined;
+  return (customer.hasAccount === "1" ? customer.email : customer.contact_email) || customer.email || undefined;
+};
+
+/** "visa •••• 4242", for people */
+const cardLabel = (pm: Stripe.PaymentMethod | null | undefined) => (pm?.card ? `${pm.card.brand} •••• ${pm.card.last4}` : pm?.type || null);
+
+/**
+ * The Stripe Customer a subscription order's card is saved to: the one the subscription already has (a renewal paid
+ * by link), or a new one with the customer's name and email.
+ */
+async function stripeCustomerFor(stripe: Stripe, order: Order): Promise<string> {
+  const subscription: any = order.subscription && typeof order.subscription === "object" ? order.subscription : null;
+  if (subscription?.payment?.customerRef) return subscription.payment.customerRef;
+  const customer = order.orderedBy as Customer | undefined;
+  const created = await stripe.customers.create({
+    email: emailOf(order),
+    name: [order.billingAddress?.firstName || customer?.firstName, order.billingAddress?.lastName || customer?.lastName].filter(Boolean).join(" ") || undefined,
+    metadata: { amertaCustomerId: typeof customer === "object" && customer ? String(customer.id) : String(order.orderedBy || "") },
+  });
+  return created.id;
+}
+
+const ZERO = (currency: string) => ZERO_DECIMAL_CURRENCIES.includes(currency.toLowerCase());
+const toMinor = (amount: number, currency: string) => (ZERO(currency) ? Math.round(amount) : Math.round(amount * 100));
+const toMain = (amount: number, currency: string) => (ZERO(currency) ? amount : amount / 100);
+
 function getStripeEnv(settings: any, isTest: boolean) {
   const s = settings || {};
   return isTest
@@ -223,7 +262,7 @@ export const StripeAdapter: PaymentAdapter = {
     if (!settings) return data;
     // No trailing slash: Next redirects it (308) and Stripe counts a redirect as a failed delivery
     const webhookUrl = getServerSideURL() + "/api/payments/stripe/webhook";
-    const events: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = ["payment_intent.succeeded", "payment_intent.payment_failed", "charge.refunded"];
+    const events: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = ["payment_intent.succeeded", "payment_intent.payment_failed", "charge.refunded", "charge.dispute.created"];
 
     // Live endpoint (skipped when the main key is itself a test key)
     if (settings.secretKey && !settings.secretKey.startsWith("sk_test_") && !(settings.webhookSecret && settings.webhookId)) {
@@ -231,6 +270,9 @@ export const StripeAdapter: PaymentAdapter = {
       const endpoint = await stripe.webhookEndpoints.create({ url: webhookUrl, enabled_events: events, description: "Production Order Sync" });
       settings.webhookSecret = endpoint.secret;
       settings.webhookId = endpoint.id;
+    } else if (settings.secretKey && !settings.secretKey.startsWith("sk_test_") && settings.webhookId) {
+      // An endpoint made before disputes were listened to gets the new event (subscription dispute evidence)
+      await new Stripe(settings.secretKey).webhookEndpoints.update(settings.webhookId, { enabled_events: events }).catch((err) => console.error("Failed to update the Stripe webhook's events:", err?.message || err));
     }
 
     // Test endpoint for test orders (Stripe test and live mode have separate webhooks)
@@ -244,6 +286,8 @@ export const StripeAdapter: PaymentAdapter = {
         // Don't block saving (e.g. a localhost URL can't be registered)
         console.error("Failed to create Stripe test webhook:", err);
       }
+    } else if (settings.testSecretKey && settings.testWebhookId) {
+      await new Stripe(settings.testSecretKey).webhookEndpoints.update(settings.testWebhookId, { enabled_events: events }).catch((err) => console.error("Failed to update the Stripe test webhook's events:", err?.message || err));
     }
 
     return data;
@@ -303,6 +347,7 @@ export const StripeAdapter: PaymentAdapter = {
     // endpoint secrets, so try live first, then test.
     let event: Stripe.Event | null = null;
     let verifiedWithTestSecret = false;
+    let verifiedKey = "";
     const candidates = [
       { key: method.stripeSettings?.secretKey, secret: method.stripeSettings?.webhookSecret, isTest: false },
       { key: method.stripeSettings?.testSecretKey, secret: method.stripeSettings?.testWebhookSecret, isTest: true },
@@ -313,6 +358,7 @@ export const StripeAdapter: PaymentAdapter = {
       try {
         event = new Stripe(c.key).webhooks.constructEvent(bodyText, signature!, c.secret);
         verifiedWithTestSecret = c.isTest;
+        verifiedKey = c.key;
         break;
       } catch (err: any) {
         lastError = err.message;
@@ -382,6 +428,8 @@ export const StripeAdapter: PaymentAdapter = {
           orderId: metadata.orderId,
           rawResponse: paymentIntent,
           paymentMethodId: method.id,
+          // A subscription renewal the shop charged by itself (normally already recorded when the charge returned)
+          automatic: metadata.renewal === "1",
         });
       } catch (dbError: any) {
         console.error(dbError);
@@ -440,6 +488,43 @@ export const StripeAdapter: PaymentAdapter = {
       }
     }
 
+    if (event.type === "charge.dispute.created") {
+      // A customer disputed a payment. When it belongs to a subscription, what the shop kept (the consent given at
+      // checkout, the reminders sent, the earlier paid renewals) is sent to Stripe as evidence.
+      const dispute = event.data.object as Stripe.Dispute;
+      const intentId = typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id;
+      try {
+        const found = intentId ? await payload.find({ collection: "payments", where: { transactionId: { equals: intentId } }, limit: 1, depth: 0 }) : null;
+        const orderId = found?.docs[0] ? (typeof found.docs[0].order === "string" ? found.docs[0].order : found.docs[0].order?.id) : null;
+        const order = orderId ? await payload.findByID({ collection: "orders", id: orderId, depth: 1 }).catch(() => null) : null;
+        const { subscriptionOfOrder, disputeRecord } = await import("@/amerta/collections/Subscriptions/renewal");
+        const subscription = order ? await subscriptionOfOrder(payload, order) : null;
+        if (!order || !subscription || (verifiedWithTestSecret && !order.isTest)) {
+          return new Response(JSON.stringify({ received: true, status: "ignored" }), { status: 200 });
+        }
+        const record = await disputeRecord(payload, subscription);
+        const customer = order.orderedBy as Customer;
+        const settings: any = await payload.findGlobal({ slug: "ecommerce-settings", depth: 0 });
+        const limit = (text: string) => text.slice(0, 19000);
+        await new Stripe(verifiedKey).disputes.update(dispute.id, {
+          evidence: {
+            customer_email_address: emailOf(order),
+            customer_name: [order.billingAddress?.firstName, order.billingAddress?.lastName].filter(Boolean).join(" ") || customer?.displayName || undefined,
+            customer_purchase_ip: record.ip || undefined,
+            product_description: limit(`Subscription ${subscription.reference}: ${(subscription.items || []).map((item: any) => `${item.quantity} x ${typeof item.product === "object" ? item.product?.title : ""}${item.variantText ? ` (${item.variantText})` : ""}`).join(", ")}, renewing ${subscription.frequency?.every} ${subscription.frequency?.unit}(s). Order #${order.orderId}.`),
+            service_date: String(order.paidAt || order.createdAt).slice(0, 10),
+            cancellation_policy_disclosure: limit(`Before paying, the customer had to tick a box with this text: "${record.consentText}". ${settings?.subscriptions?.customersCanCancel === false ? "Customers can skip or pause any time in their account." : "Customers can skip, pause or cancel any time in their account, and with one-click links in every reminder email."}`),
+            cancellation_rebuttal: limit(subscription.status === "cancelled" ? `The subscription was cancelled on ${String(subscription.cancelledAt || "").slice(0, 10)}; this payment was made before that.` : "The customer had not cancelled the subscription when this payment was made, and did not use the skip or cancel links in the reminder sent before it."),
+            access_activity_log: limit(record.changes.join("\n")),
+            uncategorized_text: limit(record.summary),
+          },
+          submit: true,
+        });
+      } catch (err: any) {
+        console.error("Stripe Webhook: dispute evidence could not be sent", err?.message || err);
+      }
+    }
+
     return new Response(JSON.stringify({ received: true }), { status: 200 });
   },
 
@@ -471,6 +556,93 @@ export const StripeAdapter: PaymentAdapter = {
       success: true,
       redirectUrl,
     };
+  },
+
+  canChargeSaved: (method) => !!(method.stripeSettings?.secretKey || method.stripeSettings?.testSecretKey),
+
+  /**
+   * The card saved while paying a subscription order: the PaymentIntent (kept on the payment) names the Stripe
+   * Customer and the payment method. A card saved without a customer is attached to a new one, so it can be charged later.
+   */
+  async getSavedPayment({ order, raw, method }) {
+    const env = getStripeEnv(method.stripeSettings, !!order.isTest);
+    if (!env.secretKey || !raw || typeof raw !== "object") return null;
+    const stripe = new Stripe(env.secretKey);
+    const intent = raw.object === "payment_intent" ? (raw as Stripe.PaymentIntent) : null;
+    const pmId = intent ? (typeof intent.payment_method === "string" ? intent.payment_method : intent.payment_method?.id) : null;
+    if (!intent || !pmId) return null;
+    let customerId = typeof intent.customer === "string" ? intent.customer : intent.customer?.id || null;
+    const pm = await stripe.paymentMethods.retrieve(pmId).catch(() => null);
+    if (!customerId) {
+      customerId = await stripeCustomerFor(stripe, order);
+      await stripe.paymentMethods.attach(pmId, { customer: customerId });
+    }
+    return { provider: "stripe", customerRef: customerId, methodRef: pmId, label: cardLabel(pm), testMode: env.isTest };
+  },
+
+  /**
+   * A renewal: an off-session PaymentIntent on the saved card. When the bank wants the customer to approve it
+   * (authentication_required), the customer is emailed a link to pay; any other decline is tried again later.
+   */
+  async chargeSaved({ saved, method, amount, currencyCode, order, subscriptionId, isTest }) {
+    const env = getStripeEnv(method.stripeSettings, isTest);
+    if (!env.secretKey) return { status: "failed", message: `Stripe ${isTest ? "test" : "live"} secret key is missing` };
+    const stripe = new Stripe(env.secretKey);
+    const currency = currencyCode.toLowerCase();
+    try {
+      const intent = await stripe.paymentIntents.create(
+        {
+          customer: saved.customerRef || undefined,
+          payment_method: saved.methodRef,
+          amount: toMinor(amount, currency),
+          currency,
+          off_session: true,
+          confirm: true,
+          description: `Order #${order.orderId} (subscription renewal)`,
+          metadata: { orderId: String(order.id), subscriptionId, renewal: "1" },
+        },
+        // The same renewal order is charged once a day at most, even when a run is repeated (a retry comes on a later day)
+        { idempotencyKey: `renewal-${order.id}-${saved.methodRef}-${new Date().toISOString().slice(0, 10)}` },
+      );
+      if (intent.status === "succeeded") return { status: "paid", transactionId: intent.id, amount: toMain(intent.amount_received || intent.amount, currency), currencyCode: currency.toUpperCase(), raw: intent };
+      if (intent.status === "requires_action") return { status: "requires_action", transactionId: intent.id, message: "The bank asks the customer to approve the payment", raw: intent };
+      if (intent.status === "processing") return { status: "failed", message: "The payment is still being processed by the bank; it will be checked again", raw: intent };
+      return { status: "failed", message: intent.last_payment_error?.message || `Payment ${intent.status}`, raw: intent };
+    } catch (err: any) {
+      const error = err?.raw || err;
+      if (error?.code === "authentication_required") {
+        return { status: "requires_action", transactionId: error?.payment_intent?.id || null, message: "The bank asks the customer to approve the payment", raw: error?.payment_intent };
+      }
+      return { status: "failed", message: [error?.message, error?.decline_code && `(${error.decline_code})`].filter(Boolean).join(" ") || "Payment declined", raw: error?.payment_intent };
+    }
+  },
+
+  /** A cancelled subscription's card is taken off the Stripe Customer */
+  async deleteSaved({ saved, method, isTest }) {
+    const env = getStripeEnv(method.stripeSettings, isTest);
+    if (!env.secretKey) return;
+    await new Stripe(env.secretKey).paymentMethods.detach(saved.methodRef);
+  },
+
+  /** Changing the card: a SetupIntent the storefront's card form confirms */
+  async startCardUpdate({ saved, method, isTest }) {
+    const env = getStripeEnv(method.stripeSettings, isTest);
+    if (!env.secretKey || !saved.customerRef) throw new Error("This subscription has no Stripe customer");
+    const intent = await new Stripe(env.secretKey).setupIntents.create({ customer: saved.customerRef, usage: "off_session", automatic_payment_methods: { enabled: true } });
+    return { clientSecret: intent.client_secret!, publishableKey: env.publishableKey || null };
+  },
+
+  /** The SetupIntent the card form confirmed: it must have succeeded, for this subscription's Stripe Customer */
+  async finishCardUpdate({ saved, method, isTest, reference }) {
+    const env = getStripeEnv(method.stripeSettings, isTest);
+    if (!env.secretKey) throw new Error("Stripe secret key is missing");
+    const stripe = new Stripe(env.secretKey);
+    const intent = await stripe.setupIntents.retrieve(reference);
+    const customerId = typeof intent.customer === "string" ? intent.customer : intent.customer?.id;
+    const pmId = typeof intent.payment_method === "string" ? intent.payment_method : intent.payment_method?.id;
+    if (intent.status !== "succeeded" || !pmId || customerId !== saved.customerRef) throw new Error("The new card was not confirmed");
+    const pm = await stripe.paymentMethods.retrieve(pmId).catch(() => null);
+    return { provider: "stripe", customerRef: customerId, methodRef: pmId, label: cardLabel(pm), testMode: env.isTest };
   },
 
   /**
@@ -528,6 +700,9 @@ export const StripeAdapter: PaymentAdapter = {
     switch (actionName) {
       case "createPaymentIntent": {
         const { amount, currencyCode, orderId } = actionData;
+        // A cart with subscriptions: the card is kept with Stripe for the renewals (the customer is added once the order exists)
+        const order = orderId ? await getOrderById({ id: String(orderId) }).catch(() => null) : null;
+        const forSubscription = !!actionData.subscription || isSubscriptionOrder(order);
 
         const intent = await stripe.paymentIntents.create({
           amount: Math.round(amount * 100),
@@ -535,6 +710,8 @@ export const StripeAdapter: PaymentAdapter = {
           automatic_payment_methods: {
             enabled: true,
           },
+          ...(forSubscription && { setup_future_usage: "off_session" as const }),
+          ...(order && isSubscriptionOrder(order) && { customer: await stripeCustomerFor(stripe, order) }),
           metadata: {
             orderId: orderId || "",
           },
@@ -545,9 +722,17 @@ export const StripeAdapter: PaymentAdapter = {
       case "updatePaymentIntent": {
         const { amount, currencyCode, orderId, paymentIntentId } = actionData;
         try {
+          // Once the order exists: a subscription order's card is saved to a Stripe Customer for the renewals
+          const order = orderId ? await getOrderById({ id: String(orderId) }).catch(() => null) : null;
+          let subscriptionFields: Partial<Stripe.PaymentIntentUpdateParams> = {};
+          if (isSubscriptionOrder(order)) {
+            const current = await stripe.paymentIntents.retrieve(paymentIntentId);
+            subscriptionFields = { setup_future_usage: "off_session", ...(!current.customer && { customer: await stripeCustomerFor(stripe, order!) }) };
+          }
           const updatedIntent = await stripe.paymentIntents.update(paymentIntentId, {
             amount: Math.round(amount * 100),
             currency: currencyCode!,
+            ...subscriptionFields,
             metadata: {
               orderId: orderId || "",
             },

@@ -11,6 +11,7 @@ import { addCartItem } from "./handlers/add-cart-item";
 import { removeCartItem } from "./handlers/remove-cart-item";
 import { updateItemQuantity } from "./handlers/update-item-quantity";
 import { clearCart } from "./handlers/clear-cart";
+import { setItemSubscription } from "./handlers/set-item-subscription";
 import { applyCoupon } from "./handlers/apply-coupon";
 import { removeCoupon } from "./handlers/remove-coupon";
 import { checkAbandoned } from "./hooks/check-abandoned";
@@ -85,6 +86,15 @@ export const Cart: CollectionConfig = {
           admin: {
             description: "Selected variant options",
           },
+        },
+        {
+          name: "subscription",
+          type: "group",
+          admin: { description: "Set when the line is bought as a subscription: how often it renews" },
+          fields: [
+            { name: "every", type: "number", min: 1 },
+            { name: "unit", type: "select", options: ["day", "week", "month"] },
+          ],
         },
         {
           name: "bundleChoices",
@@ -229,6 +239,11 @@ export const Cart: CollectionConfig = {
       path: "/update-quantity",
       method: "post",
       handler: updateItemQuantity,
+    },
+    {
+      path: "/set-subscription",
+      method: "post",
+      handler: setItemSubscription,
     },
     {
       path: "/clear",

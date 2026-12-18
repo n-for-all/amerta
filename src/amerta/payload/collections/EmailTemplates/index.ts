@@ -25,7 +25,16 @@ export const EMAIL_OPTIONS = [
   { label: "Verify Email", value: "customer_verify_email", for: "customer" },
   { label: "Reset Password", value: "customer_reset_password", for: "customer" },
   { label: "Sign-in Code", value: "customer_login_code", for: "customer" },
+  { label: "Subscription Started", value: "customer_subscription_started", for: "customer" },
+  { label: "Subscription Renewal Reminder", value: "customer_subscription_reminder", for: "customer" },
+  { label: "Subscription Renewed (Receipt)", value: "customer_subscription_renewed", for: "customer" },
+  { label: "Subscription Payment Failed", value: "customer_subscription_payment_failed", for: "customer" },
+  { label: "Subscription Payment Due (Pay by Link)", value: "customer_subscription_payment_due", for: "customer" },
+  { label: "Subscription Cancelled", value: "customer_subscription_cancelled", for: "customer" },
 ] as const;
+
+/** Subscription emails: a store made before they existed gets them added the first time one is sent */
+export const SUBSCRIPTION_EMAILS = ["customer_subscription_started", "customer_subscription_reminder", "customer_subscription_renewed", "customer_subscription_payment_failed", "customer_subscription_payment_due", "customer_subscription_cancelled"] as const;
 
 export const CUSTOMER_EMAILS = EMAIL_OPTIONS.filter((option) => !option.for || option.for !== "admin").map((option) => option.value);
 

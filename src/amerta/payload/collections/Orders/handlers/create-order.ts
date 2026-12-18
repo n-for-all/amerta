@@ -224,6 +224,32 @@ export const createOrder = async (req: PayloadRequest) => {
       return NextResponse.json({ error: `Test order: "${paymentMethod.name}" has no test/sandbox credentials configured. Add them to the payment method or choose another one.` }, { status: 400 });
     }
 
+    // Subscriptions: a signed-in customer, a payment method that can renew them, and the customer's agreement
+    const hasSubscriptions = cart.items.some((item: any) => !!item.subscription);
+    let subscriptionConsent: Order["subscriptionConsent"] | null = null;
+    if (hasSubscriptions) {
+      const settings: any = await payload.findGlobal({ slug: "ecommerce-settings", depth: 0 });
+      if (!settings?.subscriptions?.enabled) {
+        return NextResponse.json({ error: "Subscriptions are not available at the moment. Please buy these items once instead." }, { status: 400 });
+      }
+      if (validationData.guest || !customerId) {
+        return NextResponse.json({ error: "Please sign in or create an account to subscribe, so you can manage your subscription later." }, { status: 400 });
+      }
+      if (!paymentAdapter.canChargeSaved?.(paymentMethod) && !settings.subscriptions.allowPayByLink) {
+        return NextResponse.json({ error: `"${paymentMethod.label || paymentMethod.name}" can't be used for subscriptions. Please choose another payment method.` }, { status: 400 });
+      }
+      if (validationData.subscriptionConsent !== true || !validationData.subscriptionConsentText?.trim()) {
+        return NextResponse.json({ error: "Please agree to the subscription terms to continue.", errors: { subscriptionConsent: "Please agree to the subscription terms to continue." } }, { status: 400 });
+      }
+      subscriptionConsent = {
+        text: validationData.subscriptionConsentText.trim(),
+        acceptedAt: new Date().toISOString(),
+        ip: (req.headers.get("x-forwarded-for") || "").split(",")[0]!.trim() || req.headers.get("x-real-ip") || "",
+        userAgent: (req.headers.get("user-agent") || "").slice(0, 500),
+        locale: validationData.locale,
+      };
+    }
+
     let productIds = cart.items.map((item) => (typeof item.product === "string" ? item.product : item.product.id));
     productIds = Array.from(new Set(productIds)); //get unique ids
 
@@ -261,6 +287,7 @@ export const createOrder = async (req: PayloadRequest) => {
           quantity: item.quantity || 1,
           price: salePrice || 0,
           metaData: item.variantOptions || null,
+          ...((item as any).subscription && { subscription: { every: (item as any).subscription.every, unit: (item as any).subscription.unit, discount: (item as any).subscriptionDiscount || 0 } }),
           ...(item.bundleChoices?.length && { bundleChoices: item.bundleChoices.map((c) => ({ group: c.group, product: typeof c.product === "string" ? c.product : c.product.id })) }),
         };
       })
@@ -371,6 +398,7 @@ export const createOrder = async (req: PayloadRequest) => {
           phone: address.phone,
         },
         billingAddress,
+        ...(subscriptionConsent && { subscriptionConsent }),
       },
     });
 

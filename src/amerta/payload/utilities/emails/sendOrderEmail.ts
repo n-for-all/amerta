@@ -25,7 +25,7 @@ import { generateEmailTemplate } from "./generateEmailTemplate";
  * await sendNewOrderEmail(customer, order);
  * ```
  */
-export const sendNewOrderEmail = async (customer: Customer, order: Order, withAdmin = true) => {
+export const sendNewOrderEmail = async (customer: Customer, order: Order, withAdmin = true, withCustomer = true) => {
   try {
     if (withAdmin) {
       const { sendTemplate: sendAdminTemplate } = await generateAdminEmailTemplate("new_order");
@@ -37,6 +37,7 @@ export const sendNewOrderEmail = async (customer: Customer, order: Order, withAd
       });
     }
 
+    if (!withCustomer) return;
     const { sendTemplate } = await generateEmailTemplate("customer_processing_order");
     await sendTemplate({
       customer,

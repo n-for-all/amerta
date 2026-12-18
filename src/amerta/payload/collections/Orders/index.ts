@@ -171,6 +171,35 @@ export const Orders: CollectionConfig = {
       },
     },
     {
+      name: "subscription",
+      type: "relationship",
+      relationTo: "subscriptions",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        condition: (data) => !!data?.subscription,
+        description: "The subscription this order renews",
+      },
+    },
+    {
+      name: "subscriptionConsent",
+      type: "group",
+      label: "Subscription consent",
+      admin: {
+        position: "sidebar",
+        readOnly: true,
+        condition: (data) => !!data?.subscriptionConsent?.text,
+        description: "What the customer agreed to at checkout",
+      },
+      fields: [
+        { name: "text", type: "textarea", label: "Text shown" },
+        { name: "acceptedAt", type: "date", label: "Accepted", admin: { date: { pickerAppearance: "dayAndTime" } } },
+        { name: "ip", type: "text", label: "IP address" },
+        { name: "userAgent", type: "text", label: "Browser" },
+        { name: "locale", type: "text", label: "Language" },
+      ],
+    },
+    {
       type: "tabs",
       tabs: [
         {
@@ -496,6 +525,26 @@ export const Orders: CollectionConfig = {
                     readOnly: true,
                     description: "Added for free by an offer",
                   },
+                },
+                {
+                  name: "subscription",
+                  type: "group",
+                  label: "Subscription",
+                  admin: {
+                    readOnly: true,
+                    condition: (_, sibling) => !!sibling?.subscription?.every,
+                    description: "Bought as a subscription that renews on its own",
+                  },
+                  fields: [
+                    {
+                      type: "row",
+                      fields: [
+                        { name: "every", type: "number", admin: { width: "33%" } },
+                        { name: "unit", type: "select", options: ["day", "week", "month"], admin: { width: "33%" } },
+                        { name: "discount", type: "number", label: "Discount (%)", admin: { width: "33%" } },
+                      ],
+                    },
+                  ],
                 },
               ],
             },

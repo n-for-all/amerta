@@ -186,7 +186,68 @@ export interface PaymentAdapter {
    * Read-only on the gateway side; if it reports `paid`, the endpoint records the payment on the order.
    */
   lookupPayment?: (order: Order, method: PaymentMethod) => Promise<PaymentLookup>;
+
+  /*
+   * Subscriptions. The shop renews subscriptions itself; a gateway only has to charge the card the customer saved
+   * with it. Only the provider's references to that card are kept by the shop, never card details.
+   * A gateway without these can still take subscriptions when the shop lets customers pay each renewal by link.
+   */
+
+  /** True when this method can charge a saved card without the customer (needed for automatic renewals) */
+  canChargeSaved?: (method: PaymentMethod) => boolean;
+
+  /**
+   * After a subscription order was paid: the provider's references to the card the customer saved while paying.
+   * `raw` is what the gateway answered for that payment (what was kept on the payment record).
+   */
+  getSavedPayment?: (args: { order: Order; raw: any; method: PaymentMethod; transactionId: string }) => Promise<SavedPaymentRef | null>;
+
+  /** Charges a saved card for a renewal order, without the customer being there */
+  chargeSaved?: (args: SavedChargeArgs) => Promise<SavedChargeResult>;
+
+  /** Removes a saved card at the provider (when a subscription is cancelled), where its API allows */
+  deleteSaved?: (args: { saved: SavedPaymentRef; method: PaymentMethod; isTest: boolean }) => Promise<void>;
+
+  /**
+   * Changing the card of a subscription on the spot: `startCardUpdate` gives the storefront what its card form
+   * needs, `finishCardUpdate` checks the result with the provider and gives the new card's references.
+   * Without them, a new card is taken at the next renewal, paid by link.
+   */
+  startCardUpdate?: (args: { saved: SavedPaymentRef; method: PaymentMethod; isTest: boolean; email?: string | null }) => Promise<{ clientSecret: string; publishableKey?: string | null }>;
+  finishCardUpdate?: (args: { saved: SavedPaymentRef; method: PaymentMethod; isTest: boolean; reference: string }) => Promise<SavedPaymentRef>;
 }
+
+/** The provider's references to a card a customer saved with it */
+export interface SavedPaymentRef {
+  provider: string;
+  /** The provider's customer, where it has one (Stripe cus_…) */
+  customerRef?: string | null;
+  /** The saved card itself (Stripe pm_…, Mamo card_id) */
+  methodRef: string;
+  /** For people, e.g. "visa •••• 4242" */
+  label?: string | null;
+  testMode?: boolean;
+}
+
+export interface SavedChargeArgs {
+  saved: SavedPaymentRef;
+  method: PaymentMethod;
+  /** Main units, e.g. 120.00, in `currencyCode` */
+  amount: number;
+  currencyCode: string;
+  order: Order;
+  subscriptionId: string;
+  isTest: boolean;
+}
+
+/**
+ * paid: the money is taken · requires_action: the bank wants the customer to approve it (3-D Secure), so they get a link
+ * failed: declined; tried again later
+ */
+export type SavedChargeResult =
+  | { status: "paid"; transactionId: string; amount: number; currencyCode: string; raw: any }
+  | { status: "requires_action"; transactionId?: string | null; message: string; raw?: any }
+  | { status: "failed"; message: string; raw?: any };
 
 /** One payment attempt as reported by the gateway */
 export interface PaymentAttempt {
