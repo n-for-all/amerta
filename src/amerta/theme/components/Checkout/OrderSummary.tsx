@@ -10,6 +10,7 @@ import { Currency } from "@/payload-types";
 import { useEcommerce } from "@/amerta/core/providers/EcommerceProvider";
 
 import { AppSlot } from "@/amerta/apps/components/AppSlot";
+import { CartSubscriptionLabel } from "@/amerta/theme/components/CartPage/CartSubscriptionSelect";
 
 export const OrderSummary = ({
   cart,
@@ -24,6 +25,7 @@ export const OrderSummary = ({
   total,
   isSubmitting,
   isValid,
+  beforeSubmit,
 }: {
   cart: CartWithCalculations;
   exchangeRate: number;
@@ -38,6 +40,8 @@ export const OrderSummary = ({
   total: number;
   isSubmitting: boolean;
   isValid: boolean;
+  /** Shown just above the Confirm button, e.g. the subscription agreement */
+  beforeSubmit?: React.ReactNode;
 }) => {
   const { __ } = useEcommerce();
 
@@ -55,7 +59,7 @@ export const OrderSummary = ({
             const productImage = product.images && product.images.length > 0 ? product.images[0] : product.images && product.images.length > 0 ? product.images[0] : null;
 
             return (
-              <li key={product.id} className="flex px-4 py-6 sm:px-6">
+              <li key={item.id || product.id} className="flex px-4 py-6 sm:px-6">
                 <div className="relative w-24 h-32 overflow-hidden rounded-md shrink-0">
                   <ImageOrPlaceholder image={productImage} alt={product.title} className="object-contain size-full" />
                 </div>
@@ -75,6 +79,7 @@ export const OrderSummary = ({
                       </div>
                     )}
                     <CartBundleContents item={item} />
+                    <CartSubscriptionLabel item={item} />
                     <p className="mt-1 text-xs uppercase text-zinc-500 dark:text-zinc-400">
                       {__("Qty:")} {item.quantity}
                     </p>
@@ -127,6 +132,7 @@ export const OrderSummary = ({
           </div>
         </dl>
         <div className="px-4 py-6 border-t border-zinc-200 sm:px-6 dark:border-zinc-800">
+          {beforeSubmit}
           <Button size="lg" type="submit" disabled={isSubmitting} variant={!isValid ? "destructive" : "default"} className={"w-full"}>
             {isSubmitting ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : !isValid ? <CircleAlert className="w-5 h-5 mr-2" /> : null}
             {isSubmitting ? __("Processing...") : __("Confirm Order")}

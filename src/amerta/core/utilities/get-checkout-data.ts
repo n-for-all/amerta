@@ -97,6 +97,7 @@ export async function getCheckoutData(locale: string): Promise<CheckoutData> {
         name: pm.name,
         label: pm.label,
         type: pm.type,
+        canChargeSaved: !!getPaymentAdapter(pm.type)?.canChargeSaved?.(pm),
         publicDescription: pm.publicDescription || "",
         icons: pm.icons || [],
         createdAt: pm.createdAt,

@@ -127,7 +127,7 @@ export const useProductDetail = () => useContext(ProductDetailContext);
 /**
  * `afterRating`: optional content a theme shows right under the price and rating line (e.g. a review ticker).
  */
-export const ProductContext = ({ product, locale, collections, brand, inStock, options, choices, bundles, offers, afterRating }: { product: Product; locale: string; collections: any[]; brand?: any; inStock: boolean; options: any; choices?: string[]; bundles?: Product[]; offers?: ProductOffer[]; afterRating?: ReactNode }) => {
+export const ProductContext = ({ product, locale, collections, brand, inStock, options, choices, bundles, offers, afterRating, subscriptions }: { product: Product; locale: string; collections: any[]; brand?: any; inStock: boolean; options: any; choices?: string[]; bundles?: Product[]; offers?: ProductOffer[]; afterRating?: ReactNode; subscriptions?: boolean }) => {
   const bundleChoices = product.type === "bundle" ? resolveBundleChoices(product, choices, true).filter((c) => c.chosen).map((c) => ({ group: c.group, product: c.chosen!.id })) : undefined;
   const { __, currency, exchangeRate } = useEcommerce();
   const [selectedVariant, setSelectedVariant] = useState<NonNullable<Product["variants"]>[number] | null>(null);
@@ -233,7 +233,7 @@ export const ProductContext = ({ product, locale, collections, brand, inStock, o
         <>
           <ProductOffers offers={offers} locale={locale} />
           {product.type === "bundle" && <BundleChoicePicker product={product} choices={choices} />}
-          <AddToCartForm product={product} options={options} onVariantChange={onVariantChange} bundleChoices={bundleChoices} />
+          <AddToCartForm product={product} options={options} onVariantChange={onVariantChange} bundleChoices={bundleChoices} subscriptions={subscriptions} />
         </>
       )}
     </div>

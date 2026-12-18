@@ -109,7 +109,7 @@ export default async function ProductDetail({ product, locale, options, choices 
           <div className="w-full pt-10 lg:w-1/2 ltr:lg:pt-16 ltr:lg:pl-10 ltr:xl:pl-14 ltr:2xl:pl-16 rtl:lg:pt-16 rtl:lg:pr-10 rtl:xl:pr-14 rtl:2xl:pr-16">
             <div className="sticky top-16">
               <div>
-                <ProductContext product={product} locale={locale} collections={collections} brand={brand} inStock={inStock} options={allOptions} choices={choices} bundles={bundles} offers={offers} />
+                <ProductContext product={product} locale={locale} collections={collections} brand={brand} inStock={inStock} options={allOptions} choices={choices} bundles={bundles} offers={offers} subscriptions={!!ecommerceSettings?.subscriptions?.enabled} />
 
                 {product.showPairWith && product.pairWithProducts && Array.isArray(product.pairWithProducts) && product.pairWithProducts.length > 0 ? (
                   <div className="p-5 mt-10 rounded-lg bg-zinc-100">

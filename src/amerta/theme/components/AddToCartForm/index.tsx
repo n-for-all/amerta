@@ -18,6 +18,8 @@ import { unitPrice } from "@/amerta/core/utilities/cart";
 import { variantsMatch } from "@/amerta/core/utilities/variants-match";
 import { useRouter } from "next/navigation";
 import { getURL } from "@/amerta/utilities/getURL";
+import { getSubscriptionOffer, sameFrequency, type Frequency } from "@/amerta/core/utilities/subscriptions";
+import { SubscribeOption } from "./SubscribeOption";
 
 interface AddToCartFormProps {
   product: Product;
@@ -32,6 +34,8 @@ interface AddToCartFormProps {
   onVariantChange?: (variant: NonNullable<Product["variants"]>[number] | null) => void;
   /** Bundles: the product chosen for each choice */
   bundleChoices?: { group: string; product: string }[];
+  /** The shop offers subscriptions: products set up for it show "Subscribe and save" */
+  subscriptions?: boolean;
 }
 
 const CartQty = ({ label, loading, quantity, onChange }: { label: string; loading: boolean; quantity: number; onChange: (value: number) => void }) => {
@@ -67,8 +71,10 @@ const CartQty = ({ label, loading, quantity, onChange }: { label: string; loadin
   );
 };
 
-export default function AddToCartForm({ product, options, noDefaults, compact, icon, buttonVariant = "default", buttonClassName, className, onVariantChange, bundleChoices }: AddToCartFormProps) {
+export default function AddToCartForm({ product, options, noDefaults, compact, icon, buttonVariant = "default", buttonClassName, className, onVariantChange, bundleChoices, subscriptions }: AddToCartFormProps) {
   const [quantity, setQuantity] = useState(1);
+  const [selectedVariant, setSelectedVariant] = useState<NonNullable<Product["variants"]>[number] | null>(null);
+  const [subscription, setSubscription] = useState<Frequency | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [variantOptions, setVariantOptions] = useState<Array<{ option: string; value: string }>>([]);
   const { toast } = useToast();
@@ -79,6 +85,10 @@ export default function AddToCartForm({ product, options, noDefaults, compact, i
   const available = availableQuantity(product, variantOptions, bundleChoices);
   const soldOut = !hasStock(product) || available <= 0;
   const maxQuantity = Math.max(1, Math.min(10, available));
+
+  // "Subscribe and save": what the product (or the chosen variant) offers; a frequency it no longer offers goes back to buying once
+  const offer = subscriptions && !compact && product.type !== "bundle" ? getSubscriptionOffer(product, selectedVariant) : null;
+  const chosenSubscription = offer?.enabled && subscription && offer.frequencies.some((f) => sameFrequency(f, subscription)) ? subscription : null;
 
   const handleQuantityChange = (value: number) => {
     const newQuantity = Math.max(1, Math.min(maxQuantity, quantity + value));
@@ -96,7 +106,7 @@ export default function AddToCartForm({ product, options, noDefaults, compact, i
       );
 
       const added = Math.min(quantity, maxQuantity);
-      const { cart, error } = await addToCart(product, added, filteredOptions, locale!, bundleChoices);
+      const { cart, error } = await addToCart(product, added, filteredOptions, locale!, bundleChoices, chosenSubscription);
       if(error) {
         throw new Error(error.message);
       }
@@ -159,6 +169,7 @@ export default function AddToCartForm({ product, options, noDefaults, compact, i
           product={product}
           noDefaults={noDefaults}
           onVariantChange={(productVariant: NonNullable<Product["variants"]>[number] | null) => {
+            setSelectedVariant(productVariant);
             if (!productVariant) {
               setVariantOptions([]);
               return;
@@ -192,6 +203,9 @@ export default function AddToCartForm({ product, options, noDefaults, compact, i
               <span aria-hidden className="h-2 w-2 rounded-full bg-amber-500" />
               {available === 1 ? __("Only 1 left") : printf(__("Only %s left"), available)}
             </p>
+          )}
+          {offer?.enabled && offer.frequencies.length > 0 && !soldOut && (product.type !== "variant" || selectedVariant) && (
+            <SubscribeOption offer={offer} value={chosenSubscription} onChange={setSubscription} unitPrice={unitPrice(selectedVariant || product)} />
           )}
           {!soldOut && available > 1 && <CartQty label={__("Qty")} loading={isLoading} quantity={Math.min(quantity, maxQuantity)} onChange={handleQuantityChange} />}
           <div className="flex flex-col gap-8 mt-4">

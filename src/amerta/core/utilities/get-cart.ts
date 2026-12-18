@@ -120,6 +120,7 @@ export async function getCart(cartId?: string | null, locale?: string): Promise<
     }
   }
   const discount = Math.round(Math.min(subtotal, rulesDiscount + couponDiscount) * 100) / 100;
+  const settings: any = await payload.findGlobal({ slug: "ecommerce-settings", depth: 0 }).catch(() => null);
   const convertedTotal = calculateTotal(subtotal, discount);
 
   return {
@@ -133,5 +134,6 @@ export async function getCart(cartId?: string | null, locale?: string): Promise<
     gifts: rules.gifts,
     offers,
     offerMessages: rules.messages,
+    subscriptionsAvailable: !!settings?.subscriptions?.enabled,
   };
 }

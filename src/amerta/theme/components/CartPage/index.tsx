@@ -11,6 +11,7 @@ import { Button } from "@/amerta/theme/ui/button";
 import { getURL } from "@/amerta/utilities/getURL";
 import { fetchCart, removeFromCart, updateQuantity } from "@/amerta/core/utilities/cart.client";
 import { availableQuantity } from "@/amerta/core/utilities/is-in-stock";
+import { CartSubscriptionSelect } from "./CartSubscriptionSelect";
 
 export default function CartPage() {
   const [cart, setCart] = useState<CartWithCalculations | null>(null);
@@ -151,6 +152,7 @@ export default function CartPage() {
                         )}
                         <CartBundleContents item={item} />
                         <p className="mt-1.5 text-sm/6 uppercase font-medium">{formatPrice(product.salePrice || product.price || 0, currency, exchangeRate)}</p>
+                        <CartSubscriptionSelect item={item} cart={cart} onCartUpdate={setCart} onError={setError} />
                       </div>
                       <div className="mt-4 sm:mt-0 sm:pr-9">
                         <div className="grid w-full grid-cols-1">

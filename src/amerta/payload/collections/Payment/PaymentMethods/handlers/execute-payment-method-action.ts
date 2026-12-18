@@ -11,6 +11,8 @@ import { getDefaultCurrency } from "@/amerta/core/utilities/get-default-currency
 import { getExchangeRate } from "@/amerta/core/utilities/get-exchange-rate";
 import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
 import { sendUncachedResponse } from "@/amerta/utilities/sendUncachedResponse";
+import { getCart } from "@/amerta/core/utilities/get-cart";
+import { cookies } from "next/headers";
 
 export const executePaymentMethodAction = async (req) => {
   const { payload } = req;
@@ -87,7 +89,19 @@ export const executePaymentMethodAction = async (req) => {
     }
     const context = { isTest: isTestPayment(order, req.user) };
 
-    const result = await adapter.executeAction(action, { amount: orderAmount, orderId, currencyCode: orderCurrency, paymentIntentId, redirectTo, subscription: !!subscription }, paymentMethod, context);
+    // Before the order exists, a cart with subscriptions asks the gateway to keep the card for the renewals
+    let forSubscription = !!subscription;
+    if (!forSubscription && !orderId) {
+      try {
+        const cartId = (await cookies()).get("cartId")?.value;
+        const cart = cartId ? await getCart(cartId) : null;
+        forSubscription = !!cart?.items?.some((item: any) => !!item.subscription);
+      } catch {
+        forSubscription = false;
+      }
+    }
+
+    const result = await adapter.executeAction(action, { amount: orderAmount, orderId, currencyCode: orderCurrency, paymentIntentId, redirectTo, subscription: forSubscription }, paymentMethod, context);
     return sendUncachedResponse(200, {
       success: true,
       result,

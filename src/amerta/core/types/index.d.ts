@@ -28,6 +28,8 @@ export interface CartWithCalculations {
   offers?: import("../utilities/cart").AppliedCartRule[];
   /** Offer messages: "Add AED 50 more for free delivery" (upsell) and "You get free delivery" (active) */
   offerMessages?: import("../utilities/cart").CartRulesResult["messages"];
+  /** The shop offers subscriptions: lines of products set up for it can be switched to "Subscribe and save" */
+  subscriptionsAvailable?: boolean;
 }
 
 export interface ApiError {
@@ -76,6 +78,8 @@ export interface PaymentMethod {
   name: string;
   label: string;
   type: any;
+  /** Can renew subscriptions by charging a saved card */
+  canChargeSaved?: boolean;
   publicDescription?: string;
   icons?: {
     id?: string | null;

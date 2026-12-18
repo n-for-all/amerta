@@ -13,6 +13,7 @@ import { getURL } from "@/amerta/utilities/getURL";
 import { ImageMedia } from "@/amerta/components/Media/ImageMedia";
 import { Product, ProductMedia } from "@/payload-types";
 import { availableQuantity, isInStock } from "@/amerta/core/utilities/is-in-stock";
+import { CartSubscriptionLabel } from "@/amerta/theme/components/CartPage/CartSubscriptionSelect";
 
 interface CartProps {
   onClose?: () => void;
@@ -236,6 +237,7 @@ export default function Cart({ onClose }: CartProps) {
                                         )}
 
                                         <CartBundleContents item={item} />
+                                        <CartSubscriptionLabel item={item} />
                                         <p className="mt-1 text-xs uppercase text-zinc-500 text-sm/6">
                                           {salePrice < price ? <span className="mr-1 text-red-400 line-through rtl:ml-1 rtl:mr-0">{formatPrice(price, currency, exchangeRate)}</span> : null}
                                           {formatPrice(salePrice, currency, exchangeRate)}

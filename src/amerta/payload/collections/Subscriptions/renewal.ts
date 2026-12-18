@@ -121,7 +121,8 @@ export async function onOrderPaid(args: { orderId: string; transactionId: string
           product: idOf(line.product)!,
           quantity: line.quantity || 1,
           discount: line.subscription?.discount || 0,
-          variantOptions: line.metaData || null,
+          // Kept as plain { option: id, value } pairs (the order keeps them as they were in the cart)
+          variantOptions: Array.isArray(line.metaData) && line.metaData.length ? line.metaData.map((o: any) => ({ option: idOf(o.option), value: o.value })) : null,
           variantText: line.variantText || null,
           price: line.price,
         })),

@@ -19,6 +19,7 @@ import { GuestCheckoutForm } from "@/amerta/theme/components/Checkout/GuestCheck
 import { OrderNote } from "@/amerta/theme/components/Checkout/OrderNote";
 import { getURL } from "@/amerta/utilities/getURL";
 import { useAuth } from "@/amerta/providers/Auth";
+import { SubscriptionConsent } from "@/amerta/theme/components/Checkout/SubscriptionConsent";
 
 interface SupportedCountry {
   id: string;
@@ -46,7 +47,11 @@ export type CheckoutFormValues = CheckoutSchemaType | CheckoutSchemaLoggedInType
 export type CheckoutFormGuestValues = CheckoutSchemaType;
 export type CheckoutFormLoggedInValues = CheckoutSchemaLoggedInType;
 
-export default function CheckoutNew({ ecommerceSettings, data, cart: cartData, logo }: CheckoutProps) {
+export default function CheckoutNew({ ecommerceSettings, data: allData, cart: cartData, logo }: CheckoutProps) {
+  // A cart with subscriptions only offers payment methods that can renew them by charging a saved card, unless the
+  // shop lets customers pay each renewal themselves (by link, or on delivery)
+  const hasSubscriptions = (cartData?.items || []).some((item: any) => !!item.subscription);
+  const data = hasSubscriptions && !ecommerceSettings?.subscriptions?.allowPayByLink ? { ...allData, paymentMethods: allData.paymentMethods.filter((method) => method.canChargeSaved) } : allData;
   const { currency, locale, exchangeRate, __ } = useEcommerce();
   const [showLoginDialog, setShowLoginDialog] = useState(false);
   const paymentMethodRef = useRef<PaymentHandle>(null);
@@ -73,6 +78,7 @@ export default function CheckoutNew({ ecommerceSettings, data, cart: cartData, l
     data,
     paymentMethodRef,
     locale,
+    ecommerceSettings,
   });
 
   const { form, deliveryMethods, loadingDeliveryMethods, setCart, onSubmit, onInvalid, total, tax, shippingCost, orderTaxPercentage, loadingTaxes, qualifiesForFree } = checkoutState;
@@ -164,7 +170,13 @@ export default function CheckoutNew({ ecommerceSettings, data, cart: cartData, l
                 {ecommerceSettings?.allowOrderNotes ? <OrderNote form={form} /> : null}
               </div>
               <div className="mt-10 lg:mt-0">
-                <OrderSummary exchangeRate={exchangeRate} cart={cartData!} currency={currency} locale={locale} shippingCost={shippingCost} onCartUpdate={setCart} orderTaxPercentage={orderTaxPercentage} tax={tax} loadingTaxes={loadingTaxes} qualifiesForFree={!!qualifiesForFree} total={total} isSubmitting={form.formState.isSubmitting} isValid={form.formState.isValid || !form.formState.isSubmitted} />
+                <OrderSummary
+                  beforeSubmit={
+                    checkoutState.hasSubscriptions ? (
+                      <SubscriptionConsent text={checkoutState.subscriptionConsentText} checked={checkoutState.subscriptionConsent} onChange={checkoutState.setSubscriptionConsent} signedIn={!!customer} error={checkoutState.subscriptionConsentError} />
+                    ) : null
+                  }
+                  exchangeRate={exchangeRate} cart={cartData!} currency={currency} locale={locale} shippingCost={shippingCost} onCartUpdate={setCart} orderTaxPercentage={orderTaxPercentage} tax={tax} loadingTaxes={loadingTaxes} qualifiesForFree={!!qualifiesForFree} total={total} isSubmitting={form.formState.isSubmitting} isValid={form.formState.isValid || !form.formState.isSubmitted} />
               </div>
             </div>
           </form>

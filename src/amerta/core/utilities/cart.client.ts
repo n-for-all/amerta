@@ -12,7 +12,7 @@ import { ApiError, CartWithCalculations } from "../types";
  * @example
  * const res = await addToCart({ id: "123", title: "Shirt", price: 20 }, 2, [], "en-US");
  */
-export async function addToCart(product: { id: string; title: string; price: number }, quantity: number, variantOptions: Array<{ option: string; value: string }>, locale: string, bundleChoices?: Array<{ group: string; product: string }>): Promise<{ cart: CartWithCalculations; error?: null } | { cart?: null; error: ApiError }> {
+export async function addToCart(product: { id: string; title: string; price: number }, quantity: number, variantOptions: Array<{ option: string; value: string }>, locale: string, bundleChoices?: Array<{ group: string; product: string }>, subscription?: { every: number; unit: string } | null): Promise<{ cart: CartWithCalculations; error?: null } | { cart?: null; error: ApiError }> {
   try {
     const response = await fetch("/api/cart/add", {
       method: "POST",
@@ -25,6 +25,8 @@ export async function addToCart(product: { id: string; title: string; price: num
         quantity,
         variantOptions: variantOptions || [],
         ...(bundleChoices?.length && { bundleChoices }),
+        // Bought as a subscription: how often it renews
+        ...(subscription && { subscription }),
       }),
       credentials: "include",
     });
@@ -126,6 +128,26 @@ export async function updateQuantity(itemId: string, quantity: number, locale: s
         message: err instanceof Error ? err.message : "Failed to update quantity",
       },
     };
+  }
+}
+
+/**
+ * Switches a cart line between buying once (`subscription` null) and a subscription with the given frequency.
+ * @returns The updated cart or an error object.
+ */
+export async function setItemSubscription(itemId: string, subscription: { every: number; unit: string } | null, locale: string): Promise<{ cart: CartWithCalculations; error?: null } | { cart?: null; error: ApiError }> {
+  try {
+    const response = await fetch("/api/cart/set-subscription", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemId, subscription, locale }),
+      credentials: "include",
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
+    return { cart: data.cart };
+  } catch (err) {
+    return { error: { message: err instanceof Error ? err.message : "Failed to update your cart" } };
   }
 }
 

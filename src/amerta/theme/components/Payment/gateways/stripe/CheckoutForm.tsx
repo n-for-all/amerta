@@ -58,6 +58,8 @@ export function CheckoutForm({ paymentRef, currencyCode, amount, countryCode, on
         console.error("Failed to update payment intent:", actionError);
         throw new Error("Failed to create stripe payment");
       }
+      // The update may have asked Stripe to keep the card for a subscription: the card form follows
+      await elements.fetchUpdates().catch(() => null);
 
       //!call the confirm payment just to get the redirect url and billing address, stripe will handle the rest in the frontend and webhook will update the order status and payment transaction.
       const { error, redirectTo, billingAddress } = await confirmPayment(orderId, locale);

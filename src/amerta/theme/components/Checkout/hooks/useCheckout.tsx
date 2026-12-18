@@ -13,6 +13,7 @@ import { OrderSubmissionPayload } from "@/amerta/core/types/order-submission";
 import { addressRefinement } from "@/amerta/core/utilities/address-rules";
 import { useEcommerce } from "@/amerta/core/providers/EcommerceProvider";
 import { COUNTRIES } from "@/amerta/constants";
+import { useSubscriptionConsentText } from "@/amerta/theme/components/Checkout/SubscriptionConsent";
 
 export const requiredString = (message: string) => z.string({ error: message }).min(1, message);
 
@@ -67,9 +68,10 @@ interface UseCheckoutProps {
   data: { countries: any[]; paymentMethods: PaymentMethod[] };
   paymentMethodRef: React.MutableRefObject<PaymentHandle | null>;
   locale: string;
+  ecommerceSettings?: EcommerceSettings | null;
 }
 
-export function useCheckout({ cart: initialCart, customer, data, paymentMethodRef, locale }: UseCheckoutProps) {
+export function useCheckout({ cart: initialCart, customer, data, paymentMethodRef, locale, ecommerceSettings }: UseCheckoutProps) {
   const [cart, setCart] = useState<CartWithCalculations | null>(initialCart);
   const [deliveryMethods, setDeliveryMethods] = useState<any[]>([]);
   const [loadingDeliveryMethods, setLoadingDeliveryMethods] = useState(false);
@@ -220,6 +222,12 @@ export function useCheckout({ cart: initialCart, customer, data, paymentMethodRe
   const tax = (subtotal - discount) * orderTaxRate;
   const totalTax = tax + shippingTax;
   const safeTotal = subtotal - discount + shippingCost + totalTax;
+  // Subscriptions in the cart: the customer must tick the box with what will be charged and how often
+  const hasSubscriptions = (cart?.items || []).some((item: any) => !!item.subscription);
+  const [subscriptionConsent, setSubscriptionConsent] = useState(false);
+  const [subscriptionConsentError, setSubscriptionConsentError] = useState<string | null>(null);
+  const subscriptionConsentText = useSubscriptionConsentText(hasSubscriptions ? cart : null, shippingCost, orderTaxRate, ecommerceSettings?.subscriptions?.customersCanCancel !== false);
+  const { __ } = useEcommerce();
   const [, setInvalidSubmissionCount] = useState(0);
   const [useShippingAsBilling, setUseShippingAsBilling] = useState(true);
 
@@ -240,6 +248,20 @@ export function useCheckout({ cart: initialCart, customer, data, paymentMethodRe
     try {
       form.clearErrors();
 
+      if (hasSubscriptions) {
+        if (!customer) {
+          form.setError("root", { message: __("Please sign in or create an account to subscribe.") });
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        if (!subscriptionConsent) {
+          const message = __("Please agree to the subscription terms to continue.");
+          setSubscriptionConsentError(message);
+          form.setError("root", { message });
+          return;
+        }
+      }
+
       const isPaymentValid = await paymentMethodRef?.current?.validate();
       if (!isPaymentValid || !paymentMethodRef?.current) {
         form.setError("paymentMethodId", { message: "Please check your payment details" });
@@ -256,6 +278,7 @@ export function useCheckout({ cart: initialCart, customer, data, paymentMethodRe
         orderNote: values.orderNote || "",
         locale,
         useShippingAsBilling,
+        ...(hasSubscriptions && { subscriptionConsent, subscriptionConsentText }),
       };
 
       if (customer) {
@@ -372,5 +395,13 @@ export function useCheckout({ cart: initialCart, customer, data, paymentMethodRe
     setCart,
     useShippingAsBilling,
     setUseShippingAsBilling,
+    hasSubscriptions,
+    subscriptionConsent,
+    setSubscriptionConsent: (checked: boolean) => {
+      setSubscriptionConsent(checked);
+      if (checked) setSubscriptionConsentError(null);
+    },
+    subscriptionConsentText,
+    subscriptionConsentError,
   };
 }
