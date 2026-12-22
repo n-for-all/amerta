@@ -109,3 +109,25 @@ export const addressRefinement =
       ctx.addIssue({ code: "custom", path: [path], message: message! });
     }
   };
+
+/**
+ * Emails: an order's countries print as their names. Stored copies of older email templates write
+ * {{ order.address.country }}, which printed the whole country record as "[object Object]"; with this it prints
+ * "United Arab Emirates", and {{ order.address.country.name }} keeps working. The order itself is not changed.
+ */
+export function withPrintableCountries<T>(order: T): T {
+  if (!order || typeof order !== "object") return order;
+  const copy: any = { ...order };
+  for (const key of ["address", "billingAddress"]) {
+    const address = copy[key];
+    if (!address || typeof address !== "object") continue;
+    const country = address.country;
+    const record = country && typeof country === "object";
+    const name = (record ? country.name || country.display_name : "") || address.countryName;
+    if (!name) continue;
+    const printable = record ? { ...country } : { id: country, name };
+    Object.defineProperty(printable, "toString", { value: () => String(name) });
+    copy[key] = { ...address, country: printable };
+  }
+  return copy;
+}

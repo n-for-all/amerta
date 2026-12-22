@@ -4,6 +4,7 @@ import { getPayload } from "payload";
 import configPromise from "@payload-config";
 import { getDefaultEmailTemplateSettings } from "./getDefaultEmailTemplateSettings";
 import nunjucks from "nunjucks";
+import { withPrintableCountries } from "@/amerta/core/utilities/address-rules";
 import { User } from "@/payload-types";
 import { format } from "date-fns";
 import { ADMIN_EMAILS } from "@/amerta/collections/EmailTemplates";
@@ -67,6 +68,7 @@ export async function generateAdminEmailTemplate(name: AdminEmail) {
     const mergedContext = {
       ...defaultTemplateSettings,
       ...props,
+      ...(props?.order ? { order: withPrintableCountries(props.order) } : {}),
     };
 
     const subject = decodeSubject(nunjucks.renderString(templateDoc.subject, mergedContext));
@@ -79,6 +81,7 @@ export async function generateAdminEmailTemplate(name: AdminEmail) {
     const mergedContext = {
       ...defaultTemplateSettings,
       ...props,
+      ...(props?.order ? { order: withPrintableCountries(props.order) } : {}),
     };
 
     const to = staff;
