@@ -2,6 +2,7 @@ import { PayloadRequest } from "payload";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import jwt from "jsonwebtoken";
 import { CUSTOMER_AUTH_TOKEN } from "@/amerta/constants";
+import { afterCustomerSignIn } from "../login-code";
 import { clearChallengeCookie, expectedOrigin, getPasskeySettings, json, readChallenge, rpIdFor } from "./shared";
 
 // Finish a passkey sign-in: find the customer who owns the passkey, verify the signature, start a session.
@@ -54,6 +55,7 @@ export default async function authVerifyHandler(req: PayloadRequest) {
       depth: 0,
     });
 
+    await afterCustomerSignIn(payload, user);
     const token = jwt.sign({ email: user.email, id: user.id, collection: "customers" }, payload.secret, { expiresIn: "7d" });
     const session = [`${CUSTOMER_AUTH_TOKEN}=${token}`, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=604800"];
     if (process.env.NODE_ENV === "production") session.push("Secure");

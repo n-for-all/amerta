@@ -22,7 +22,7 @@ import registerVerify from "./handlers/webauthn/register-verify";
 import authOptions from "./handlers/webauthn/auth-options";
 import authVerify from "./handlers/webauthn/auth-verify";
 import { deletePasskeyHandler, listPasskeysHandler } from "./handlers/webauthn/passkeys";
-import { sendLoginCode, verifyLoginCode } from "./handlers/login-code";
+import { afterCustomerSignIn, sendLoginCode, verifyLoginCode } from "./handlers/login-code";
 import { completePhoneAccount, sendPhoneCode, verifyPhoneCode } from "./handlers/phone-code";
 import jwt from "jsonwebtoken";
 import { parse } from "cookie";
@@ -202,9 +202,10 @@ const Customers: CollectionConfig = {
   },
   hooks: {
     afterLogin: [
-      async ({ user, token }) => {
+      async ({ user, token, req }) => {
         const cookieStore = await cookies();
         cookieStore.set(CUSTOMER_AUTH_TOKEN, token, cookieOptions);
+        await afterCustomerSignIn(req.payload, user);
         return {
           ...user,
           verified: user._verified || false,
@@ -326,6 +327,20 @@ const Customers: CollectionConfig = {
       },
     },
     {
+      // Orders placed by this customer. Guest orders with the same email join once the email is verified and they sign in.
+      name: "orders",
+      label: "Orders",
+      type: "join",
+      collection: "orders",
+      on: "orderedBy",
+      defaultSort: "-createdAt",
+      defaultLimit: 10,
+      admin: {
+        defaultColumns: ["orderId", "createdAt", "status", "isTest"],
+        allowCreate: false,
+      },
+    },
+    {
       name: "metafields",
       label: "Metafields",
       type: "array",
@@ -410,6 +425,17 @@ const Customers: CollectionConfig = {
           value: "0",
         },
       ],
+    },
+    {
+      name: "lastLoginAt",
+      label: "Last Login",
+      type: "date",
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        date: { pickerAppearance: "dayAndTime" },
+        description: "Empty if the customer has never signed in.",
+      },
     },
     {
       name: "updatedAt",

@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { parse } from "cookie";
 import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
-import { clientIp, json, normalEmail, startSession, tidy, tooOften, validEmail } from "./login-code";
+import { afterCustomerSignIn, clientIp, json, normalEmail, startSession, tidy, tooOften, validEmail } from "./login-code";
 
 // Sign in with a code sent to the customer's phone. WhatsApp goes through PubSub (an authentication template that
 // carries a code Amerta makes and checks, like email codes); SMS goes through Twilio Verify, which makes and checks
@@ -192,7 +192,10 @@ export async function verifyPhoneCode(req: PayloadRequest) {
   tries.set(claim.nonce, MAX_TRIES + 1);
 
   const customer = await customerWithPhone(req, claim);
-  if (customer) return startSession(req.payload.secret, customer, {}, [clearCookie()]);
+  if (customer) {
+    await afterCustomerSignIn(req.payload, customer);
+    return startSession(req.payload.secret, customer, {}, [clearCookie()]);
+  }
   if (settings.createAccounts === false) return json({ message: "There is no account with this number. Sign in with your email, then add the number to your account." }, 400, { "Set-Cookie": clearCookie() });
 
   // A new number: it is proven now; the customer adds an email to make the account
@@ -230,5 +233,6 @@ export async function completePhoneAccount(req: PayloadRequest) {
     } as any,
     depth: 0,
   });
+  await afterCustomerSignIn(payload, customer);
   return startSession(payload.secret, customer, { created: true }, [clearCookie()]);
 }

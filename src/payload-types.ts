@@ -143,7 +143,11 @@ export interface Config {
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    customers: {
+      orders: 'orders';
+    };
+  };
   collectionsSelect: {
     products: ProductsSelect<false> | ProductsSelect<true>;
     collections: CollectionsSelect<false> | CollectionsSelect<true>;
@@ -2738,6 +2742,11 @@ export interface Customer {
   };
   groups?: (string | CustomerGroup)[] | null;
   tags?: (string | CustomerTag)[] | null;
+  orders?: {
+    docs?: (string | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * Plugin metadata and custom attributes
    */
@@ -2772,6 +2781,10 @@ export interface Customer {
    */
   isTestCustomer?: boolean | null;
   hasAccount?: ('1' | '0') | null;
+  /**
+   * Empty if the customer has never signed in.
+   */
+  lastLoginAt?: string | null;
   updatedAt: string;
   passkeys?:
     | {
@@ -5440,6 +5453,7 @@ export interface CustomersSelect<T extends boolean = true> {
       };
   groups?: T;
   tags?: T;
+  orders?: T;
   metafields?:
     | T
     | {
@@ -5451,6 +5465,7 @@ export interface CustomersSelect<T extends boolean = true> {
   createdAt?: T;
   isTestCustomer?: T;
   hasAccount?: T;
+  lastLoginAt?: T;
   updatedAt?: T;
   passkeys?:
     | T

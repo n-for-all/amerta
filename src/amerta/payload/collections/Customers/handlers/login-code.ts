@@ -159,7 +159,50 @@ export async function verifyLoginCode(req: PayloadRequest) {
     customer = await payload.update({ collection: "customers", id: customer.id, data: { _verified: true, hasAccount: "1" } as any, depth: 0 });
   }
 
+  await afterCustomerSignIn(payload, customer);
   return startSession(payload.secret, customer, { created: !found.docs[0] }, [clearCodeCookie()]);
+}
+
+/**
+ * After any sign-in (password, email code, phone code, passkey): records when, and once the email is verified,
+ * moves the orders placed as a guest with the same email onto the account. A guest order lives on its own guest
+ * customer (hasAccount "0") whose contact_email is the address typed at checkout. Unverified accounts get nothing,
+ * so registering with someone else's email never shows their orders.
+ * Writes go straight to the database: moving an order must not re-run its hooks (n8n, loyalty, stock).
+ */
+export async function afterCustomerSignIn(payload: any, customer: any) {
+  try {
+    if (!customer?.id) return;
+    await payload.db.updateOne({ collection: "customers", id: customer.id, data: { lastLoginAt: new Date().toISOString() } });
+    const email = String(customer.email || "").trim().toLowerCase();
+    if (!customer._verified || customer.hasAccount === "0" || !email) return;
+
+    // `like` is case-insensitive but matches parts too, so keep only exact matches
+    const guests = await payload.find({
+      collection: "customers",
+      where: { and: [{ hasAccount: { equals: "0" } }, { contact_email: { like: email } }] },
+      limit: 100,
+      depth: 0,
+      pagination: false,
+      select: { contact_email: true },
+    });
+    const guestIds = guests.docs.filter((g: any) => String(g.contact_email || "").trim().toLowerCase() === email).map((g: any) => g.id);
+    if (!guestIds.length) return;
+
+    const orders = await payload.find({
+      collection: "orders",
+      where: { orderedBy: { in: guestIds } },
+      limit: 1000,
+      depth: 0,
+      pagination: false,
+      select: { id: true },
+    });
+    for (const order of orders.docs) {
+      await payload.db.updateOne({ collection: "orders", id: order.id, data: { orderedBy: customer.id } });
+    }
+  } catch (e) {
+    console.error("After sign-in (last login, guest orders) failed", e);
+  }
 }
 
 /** Signs the customer in: the session cookie, and any cookies to clear, with the answer. */
