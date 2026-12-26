@@ -16,7 +16,8 @@ import { getExchangeRate } from "@/amerta/core/utilities/get-exchange-rate";
 import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
 import { isInStock } from "@/amerta/core/utilities/is-in-stock";
 import { NextResponse } from "next/server";
-import { PayloadRequest } from "payload";
+import { Config, PayloadRequest } from "payload";
+import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
 import { cookies } from "next/headers";
 import { SOURCE_COOKIE, cleanSource } from "@/amerta/apps/catalog/settings";
 
@@ -49,20 +50,26 @@ export const createOrder = async (req: PayloadRequest) => {
     let address: Order["address"] | null = null;
     let billingAddress: Order["billingAddress"] | null = null;
     if (validationData.guest) {
-      const email = validationData!.email;
-      //check if customer with email exists
-      const customers = await payload.find({
+      // An account with this email (capitals ignored): a verified one must sign in. An unverified one can't sign in
+      // until the email is verified, so the guest checkout goes through; the order joins the account once the
+      // customer verifies the email and signs in.
+      const email = String(validationData!.email || "").trim().toLowerCase();
+      const matches = await payload.find({
         collection: "customers",
-        where: {
-          email: {
-            equals: email,
-          },
-        },
-        limit: 1,
+        where: { and: [{ email: { like: email } }, { hasAccount: { not_equals: "0" } }] },
+        limit: 20,
+        depth: 0,
+        pagination: false,
+        select: { email: true, _verified: true },
       });
+      const account: any = matches.docs.find((c: any) => String(c.email || "").toLowerCase() === email);
 
-      if (customers.totalDocs > 0) {
-        return NextResponse.json({ error: "You already have an account with us. Please log in to continue.", errors: { email: "You already have an account with us. Please log in to continue." } }, { status: 400 });
+      if (account?._verified) {
+        const settings: any = await getCachedGlobal("settings" as keyof Config["globals"], 1)().catch(() => null);
+        const message = settings?.emailCodeSettings?.enabled
+          ? "You already have an account with us. Please log in to continue. You can sign in with a code sent to this email, no password needed."
+          : "You already have an account with us. Please log in to continue.";
+        return NextResponse.json({ error: message, errors: { email: message } }, { status: 400 });
       }
 
       address = {

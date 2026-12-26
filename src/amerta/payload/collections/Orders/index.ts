@@ -81,6 +81,18 @@ export const Orders: CollectionConfig = {
       },
     },
     {
+      name: "claimedBy",
+      label: "Claimed By",
+      type: "relationship",
+      relationTo: "customers",
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        condition: (data) => !!data?.claimedBy,
+        description: "Placed as a guest; the verified account with the same email.",
+      },
+    },
+    {
       name: "salesChannel",
       type: "relationship",
       relationTo: "sales-channel",

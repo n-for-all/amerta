@@ -4,7 +4,7 @@
  * @description This access control allows admins to access all orders and customers to access their own orders.
  */
 
-import type { Access } from 'payload'
+import type { Access, Where } from 'payload'
 
 import { checkRole } from '@/amerta/access/checkRole'
 import { User } from '@/payload-types'
@@ -14,9 +14,11 @@ export const adminsOrOrderedBy: Access = ({ req: { user } }) => {
     return true
   }
 
+  // Nobody signed in: nothing (an empty id would match every unclaimed order)
+  if (!user?.id) return false
+
+  // Their own orders, and guest orders they claimed by verifying the same email
   return {
-    orderedBy: {
-      equals: user?.id,
-    },
-  }
+    or: [{ orderedBy: { equals: user.id } }, { claimedBy: { equals: user.id } }],
+  } as Where
 }

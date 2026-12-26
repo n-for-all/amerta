@@ -327,7 +327,6 @@ const Customers: CollectionConfig = {
       },
     },
     {
-      // Orders placed by this customer. Guest orders with the same email join once the email is verified and they sign in.
       name: "orders",
       label: "Orders",
       type: "join",
@@ -338,6 +337,36 @@ const Customers: CollectionConfig = {
       admin: {
         defaultColumns: ["orderId", "createdAt", "status", "isTest"],
         allowCreate: false,
+      },
+    },
+    {
+      // Guest checkouts made with this account's email, claimed once the email is verified and they sign in
+      name: "claimedOrders",
+      label: "Guest Orders",
+      type: "join",
+      collection: "orders",
+      on: "claimedBy",
+      defaultSort: "-createdAt",
+      defaultLimit: 10,
+      admin: {
+        defaultColumns: ["orderId", "createdAt", "orderedBy", "status", "isTest"],
+        allowCreate: false,
+        condition: (data) => data?.hasAccount !== "0",
+        description: "Orders placed as a guest with this email. They stay on their guest record and show here once the customer has verified the email and signed in.",
+      },
+    },
+    {
+      name: "guestAccounts",
+      label: "Guest Checkouts",
+      type: "join",
+      collection: "customers",
+      on: "parentAccount",
+      defaultSort: "-createdAt",
+      defaultLimit: 10,
+      admin: {
+        defaultColumns: ["displayName", "contact_email", "createdAt"],
+        allowCreate: false,
+        condition: (data) => data?.hasAccount !== "0",
       },
     },
     {
@@ -425,6 +454,18 @@ const Customers: CollectionConfig = {
           value: "0",
         },
       ],
+    },
+    {
+      name: "parentAccount",
+      label: "Linked Account",
+      type: "relationship",
+      relationTo: "customers",
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        condition: (data) => data?.hasAccount === "0",
+        description: "The verified account with this guest's email. Set when that customer signs in.",
+      },
     },
     {
       name: "lastLoginAt",

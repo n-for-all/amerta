@@ -165,10 +165,12 @@ export async function verifyLoginCode(req: PayloadRequest) {
 
 /**
  * After any sign-in (password, email code, phone code, passkey): records when, and once the email is verified,
- * moves the orders placed as a guest with the same email onto the account. A guest order lives on its own guest
- * customer (hasAccount "0") whose contact_email is the address typed at checkout. Unverified accounts get nothing,
+ * claims the guest checkouts made with the same email. Nothing moves: each guest checkout keeps its own guest
+ * customer (hasAccount "0", contact_email = the address typed at checkout) and its orders, with their dates.
+ * The guest record gets parentAccount = this account and its orders get claimedBy = this account, so they show
+ * under the account in the admin and in the customer's own order history. Unverified accounts claim nothing,
  * so registering with someone else's email never shows their orders.
- * Writes go straight to the database: moving an order must not re-run its hooks (n8n, loyalty, stock).
+ * Writes go straight to the database: linking must not re-run order hooks (n8n, loyalty, stock).
  */
 export async function afterCustomerSignIn(payload: any, customer: any) {
   try {
@@ -184,24 +186,29 @@ export async function afterCustomerSignIn(payload: any, customer: any) {
       limit: 100,
       depth: 0,
       pagination: false,
-      select: { contact_email: true },
+      select: { contact_email: true, parentAccount: true },
     });
-    const guestIds = guests.docs.filter((g: any) => String(g.contact_email || "").trim().toLowerCase() === email).map((g: any) => g.id);
-    if (!guestIds.length) return;
+    const mine = guests.docs.filter((g: any) => String(g.contact_email || "").trim().toLowerCase() === email);
+    if (!mine.length) return;
+
+    for (const guest of mine) {
+      const parent = typeof guest.parentAccount === "object" ? guest.parentAccount?.id : guest.parentAccount;
+      if (parent !== customer.id) await payload.db.updateOne({ collection: "customers", id: guest.id, data: { parentAccount: customer.id } });
+    }
 
     const orders = await payload.find({
       collection: "orders",
-      where: { orderedBy: { in: guestIds } },
+      where: { and: [{ orderedBy: { in: mine.map((g: any) => g.id) } }, { claimedBy: { not_equals: customer.id } }] },
       limit: 1000,
       depth: 0,
       pagination: false,
       select: { id: true },
     });
     for (const order of orders.docs) {
-      await payload.db.updateOne({ collection: "orders", id: order.id, data: { orderedBy: customer.id } });
+      await payload.db.updateOne({ collection: "orders", id: order.id, data: { claimedBy: customer.id } });
     }
   } catch (e) {
-    console.error("After sign-in (last login, guest orders) failed", e);
+    console.error("After sign-in (last login, guest checkouts) failed", e);
   }
 }
 

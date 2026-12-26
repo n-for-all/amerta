@@ -6,10 +6,9 @@ export const getCustomerOrders = async (customerId: string, options?: { page?: n
 
   const orders = await payload.find({
     collection: "orders",
+    // Their own orders, and guest orders they claimed by verifying the same email
     where: {
-      orderedBy: {
-        equals: customerId,
-      },
+      or: [{ orderedBy: { equals: customerId } }, { claimedBy: { equals: customerId } }],
     },
     page: options?.page || 1,
     limit: options?.limit || 10,

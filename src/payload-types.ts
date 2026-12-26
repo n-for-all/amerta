@@ -146,6 +146,8 @@ export interface Config {
   collectionsJoins: {
     customers: {
       orders: 'orders';
+      claimedOrders: 'orders';
+      guestAccounts: 'customers';
     };
   };
   collectionsSelect: {
@@ -2544,6 +2546,10 @@ export interface Order {
   orderId?: string | null;
   orderCounter?: number | null;
   orderedBy: string | Customer;
+  /**
+   * Placed as a guest; the verified account with the same email.
+   */
+  claimedBy?: (string | null) | Customer;
   salesChannel: string | SalesChannel;
   /**
    * Where the order came from, e.g. catalog. Empty means the regular website.
@@ -2748,6 +2754,19 @@ export interface Customer {
     totalDocs?: number;
   };
   /**
+   * Orders placed as a guest with this email. They stay on their guest record and show here once the customer has verified the email and signed in.
+   */
+  claimedOrders?: {
+    docs?: (string | Order)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  guestAccounts?: {
+    docs?: (string | Customer)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
    * Plugin metadata and custom attributes
    */
   metafields?:
@@ -2781,6 +2800,10 @@ export interface Customer {
    */
   isTestCustomer?: boolean | null;
   hasAccount?: ('1' | '0') | null;
+  /**
+   * The verified account with this guest's email. Set when that customer signs in.
+   */
+  parentAccount?: (string | null) | Customer;
   /**
    * Empty if the customer has never signed in.
    */
@@ -5335,6 +5358,7 @@ export interface OrdersSelect<T extends boolean = true> {
   orderId?: T;
   orderCounter?: T;
   orderedBy?: T;
+  claimedBy?: T;
   salesChannel?: T;
   source?: T;
   status?: T;
@@ -5454,6 +5478,8 @@ export interface CustomersSelect<T extends boolean = true> {
   groups?: T;
   tags?: T;
   orders?: T;
+  claimedOrders?: T;
+  guestAccounts?: T;
   metafields?:
     | T
     | {
@@ -5465,6 +5491,7 @@ export interface CustomersSelect<T extends boolean = true> {
   createdAt?: T;
   isTestCustomer?: T;
   hasAccount?: T;
+  parentAccount?: T;
   lastLoginAt?: T;
   updatedAt?: T;
   passkeys?:
