@@ -8,7 +8,7 @@ import { type CollectionConfig } from "payload";
 
 /** Signed in to the admin. Fields below that decide what a customer may see or get are set by staff only through
  *  /api (a customer editing their own account cannot); the shop's own code uses the local API, which does not ask. */
-const staffOnly = ({ req }: { req: { user?: { collection?: string } | null } }) => req.user?.collection === "users";
+const staffOnly = ({ req }: { req: { user?: { collection?: string } | null } }) => isStaff(req.user);
 import { admins } from "../../access/admins";
 import { anyone } from "../../access/anyone";
 import adminsAndCustomer from "./access/adminsAndCustomer";
@@ -36,6 +36,7 @@ import { CUSTOMER_AUTH_TOKEN } from "@/amerta/constants";
 import { processAppCustomerHooks } from "@/amerta/apps/appHooks";
 
 import { L } from "@/amerta/i18n/admin";
+import { isStaff } from "@/amerta/access/checkRole";
 const cookieOptions = {
   path: "/",
   httpOnly: true,
@@ -218,7 +219,7 @@ const Customers: CollectionConfig = {
       // A customer who changes their email address has to verify the new one: being verified for one address
       // must not carry over to another (guest orders follow a verified address)
       ({ data, originalDoc, operation, req }) => {
-        if (operation !== "update" || req.user?.collection === "users" || !data?.email || !originalDoc?.email) return data;
+        if (operation !== "update" || isStaff(req.user) || !data?.email || !originalDoc?.email) return data;
         if (String(data.email).trim().toLowerCase() !== String(originalDoc.email).trim().toLowerCase()) data._verified = false;
         return data;
       },

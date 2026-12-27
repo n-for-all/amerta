@@ -24,6 +24,7 @@ import { cookies } from "next/headers";
 import crypto from "node:crypto";
 import { parse } from "cookie";
 import { SOURCE_COOKIE, cleanSource } from "@/amerta/apps/catalog/settings";
+import { isStaff } from "@/amerta/access/checkRole";
 
 // The browser that placed an order gets a signed cookie naming it. Paying for the order afterwards (the payment
 // step, and the gateway sending the shopper back) answers only that browser, the signed-in customer who owns the
@@ -33,7 +34,7 @@ const checkoutMac = (secret: string, orderId: string) => crypto.createHmac("sha2
 
 export function mayPayOrder(req: PayloadRequest, order: any): boolean {
   if (!order?.id) return false;
-  if (req.user?.collection === "users") return true;
+  if (isStaff(req.user)) return true;
   const idOf = (value: any) => (value && typeof value === "object" ? value.id : value);
   if (req.user?.collection === "customers" && [idOf(order.orderedBy), idOf(order.claimedBy)].includes(req.user.id)) return true;
   const [id, mac] = String(parse(req.headers.get("cookie") || "")[CHECKOUT_COOKIE] || "").split(".");

@@ -1,5 +1,6 @@
 import { Access, AccessArgs } from "payload";
 import type { User } from "@/payload-types";
+import { isStaff } from "@/amerta/access/checkRole";
 
 /**
  * Staff: every one. A signed-in customer: only their own. Anyone else: none. (The name is older than the rule: a
@@ -7,7 +8,7 @@ import type { User } from "@/payload-types";
  * the local API, which does not ask; through /api a stranger once could read, change or delete anyone's wishlist.)
  */
 export const customerOrAnonymous: Access = ({ req }: AccessArgs<User>) => {
-  if (req.user?.collection === "users") return true;
+  if (isStaff(req.user)) return true;
 
   if (req.user?.collection === "customers") {
     return {

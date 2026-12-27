@@ -9,6 +9,7 @@ import { submitReview } from "./handlers/submit-review";
 import { admins } from "@/amerta/access/admins";
 
 import { L, S } from "@/amerta/i18n/admin";
+import { isStaff } from "@/amerta/access/checkRole";
 const productIds = (value: unknown): string[] =>
   (Array.isArray(value) ? value : value ? [value] : []).map((p: any) => String(typeof p === "object" ? p?.id : p)).filter((id) => id && id !== "undefined");
 
@@ -60,9 +61,9 @@ const ProductReviews: CollectionConfig = {
   access: {
     // Staff see every review; everyone else only approved ones (the shop reads reviews with the local API, and
     // the review form posts to /submit below, which saves it as pending and unverified)
-    read: ({ req }) => (req.user?.collection === "users" ? true : { status: { equals: "approved" } }),
+    read: ({ req }) => (isStaff(req.user) ? true : { status: { equals: "approved" } }),
     // Through /api only staff: a stranger could otherwise post an approved, "verified purchase" review
-    create: ({ req }) => req.user?.collection === "users",
+    create: ({ req }) => isStaff(req.user),
     update: admins,
     delete: admins,
   },
@@ -106,7 +107,7 @@ const ProductReviews: CollectionConfig = {
                   label: L("label_email"),
                   type: "email",
                   // The reviewer's address is for staff, never shown with the review
-                  access: { read: ({ req }) => req.user?.collection === "users" },
+                  access: { read: ({ req }) => isStaff(req.user) },
                   admin: {
                     placeholder: "reviewer@example.com",
                   },

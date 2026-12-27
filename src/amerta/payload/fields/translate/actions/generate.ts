@@ -13,6 +13,7 @@ import {
 } from "@payloadcms/richtext-lexical";
 import { getAiSettings } from "@/amerta/core/utilities/ai-translate";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
+import { isStaff } from "@/amerta/access/checkRole";
 
 
 export const generateContentAction = async (
@@ -25,7 +26,7 @@ export const generateContentAction = async (
   const requestHeaders = await headers();
   const { user } = await payload.auth({ headers: requestHeaders });
   // Staff only: a signed-in shop customer is a user too, and this calls the shop's paid AI model
-  if (!user || (user as { collection?: string }).collection !== "users") throw new Error(at("common_unauthorized"));
+  if (!isStaff(user)) throw new Error(at("common_unauthorized"));
 
   const { apiKey, model: modelName } = await getAiSettings();
   const genAI = new GoogleGenerativeAI(apiKey);

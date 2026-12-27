@@ -3,26 +3,25 @@ import crypto from "crypto";
 export const ALGORITHM = "aes-256-cbc";
 export const SECRET_KEY = process.env.ENCRYPTION_SECRET;
 
+/** Order links are sealed with AES-256-GCM: a link that was changed in any way no longer opens */
+export const SEALED_ALGORITHM = "aes-256-gcm";
+export const SEALED_PREFIX = "v2";
+
+/** The key for sealed links, kept apart from the one older links were encrypted with */
+export const sealedKey = () => crypto.createHash("sha256").update(`order-link:${String(process.env.ENCRYPTION_SECRET)}`).digest();
+
 /**
- * Generates a signature for an order
+ * Generates a signed key for an order: "v2.<iv>.<data>.<tag>", hex, holding "<id>__<orderId>:<expiresAt>"
  */
 export function signOrder(orderIdString: string): string {
   const thirtyDays = 30 * 24 * 60 * 60 * 1000;
   const expiresAt = Date.now() + thirtyDays;
-
-  // 3. Sign the data (ID + Expiration)
   const dataToSign = `${orderIdString}:${expiresAt}`;
 
-  const iv = crypto.randomBytes(16);
-  const KEY = crypto.createHash("sha256").update(String(process.env.ENCRYPTION_SECRET)).digest();
-  // 2. Create Cipher
-  const cipher = crypto.createCipheriv(ALGORITHM, KEY, iv);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv(SEALED_ALGORITHM, sealedKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(dataToSign, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
 
-  // 3. Encrypt
-  let encrypted = cipher.update(dataToSign, "utf8");
-  encrypted = Buffer.concat([encrypted, cipher.final()]);
-
-  // 4. Return IV:EncryptedData (Hex encoded for URL safety)
-  // We need the IV later to decrypt, so we join it with a colon
-  return iv.toString("hex") + ":" + encrypted.toString("hex");
+  return [SEALED_PREFIX, iv.toString("hex"), encrypted.toString("hex"), tag.toString("hex")].join(".");
 }

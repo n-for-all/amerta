@@ -2,6 +2,7 @@ import type { PayloadHandler, PayloadRequest } from "payload";
 import { getAccessResults } from "payload";
 import { availableApps } from "../../apps";
 import { at } from "@/amerta/i18n/admin";
+import { isStaff } from "@/amerta/access/checkRole";
 
 /**
  * The admin's quick search (⌘K): GET /api/admin-search?q=…
@@ -239,7 +240,7 @@ const GROUPS = { Settings: "search_groupSettings", Sections: "search_groupSectio
 
 export const adminSearchHandler: PayloadHandler = async (req) => {
   const withHeading = (hit: Hit): Hit => (hit.group in GROUPS && !hit.collection && !hit.external ? { ...hit, kind: hit.group.toLowerCase(), group: at(GROUPS[hit.group as keyof typeof GROUPS], null, req) } : hit);
-  if (!req.user || req.user.collection !== "users") return Response.json({ error: at("search_signInFirst", null, req) }, { status: 401 });
+  if (!isStaff(req.user)) return Response.json({ error: at("search_signInFirst", null, req) }, { status: 401 });
   const query = String(req.searchParams?.get("q") || "").trim().slice(0, 100);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const entries = await adminEntries(req);

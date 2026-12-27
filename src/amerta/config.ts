@@ -74,6 +74,7 @@ import { EcommerceSettings } from "@/amerta/globals/EcommerceSettings";
 import { AppSettings } from "./apps/globals";
 import { availableApps } from "./apps";
 import themeExtension from "@/amerta/theme/extend";
+import { isStaff } from "@/amerta/access/checkRole";
 
 const generateDescription: GenerateDescription<Post | Page> = async ({ doc, req }) => {
   const settings = await req.payload.findGlobal({
@@ -183,7 +184,7 @@ const translatedGroup = (group: unknown) => {
   return hasKey(key) ? S(key) : group;
 };
 /** Staff: someone signed in to the admin (the users collection). Shop customers and visitors are not. */
-const staffOnly = ({ req }: { req: { user?: { collection?: string } | null } }) => req.user?.collection === "users";
+const staffOnly = ({ req }: { req: { user?: { collection?: string } | null } }) => isStaff(req.user);
 
 /**
  * Staff only, unless a collection or global says otherwise. Payload's own default lets anyone signed in read and
@@ -373,10 +374,10 @@ export function withAmerta(config: Config): Config {
             description: L("redirects_description"),
           },
           access: {
-            read: ({ req: { user } }) => user?.collection === "users",
-            create: ({ req: { user } }) => user?.collection === "users",
-            update: ({ req: { user } }) => user?.collection === "users",
-            delete: ({ req: { user } }) => user?.collection === "users",
+            read: ({ req: { user } }) => isStaff(user),
+            create: ({ req: { user } }) => isStaff(user),
+            update: ({ req: { user } }) => isStaff(user),
+            delete: ({ req: { user } }) => isStaff(user),
           },
           hooks: {
             beforeValidate: [

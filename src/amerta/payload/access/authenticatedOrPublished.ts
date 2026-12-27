@@ -1,8 +1,9 @@
 import type { Access } from 'payload'
+import { isStaff } from "@/amerta/access/checkRole";
 
 /** Staff see drafts too; everyone else (a signed-in shop customer included) only what is published. */
 export const authenticatedOrPublished: Access = ({ req: { user } }) => {
-  if ((user as { collection?: string } | null)?.collection === 'users') {
+  if (isStaff(user)) {
     return true
   }
 

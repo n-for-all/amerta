@@ -4,6 +4,7 @@ import {
   getCustomerLoyaltyAccount,
   calculateTier,
 } from "../services/loyaltyEngine";
+import { isStaff } from "@/amerta/access/checkRole";
 
 export const getCustomerLoyaltyStatusEndpoint: Endpoint = {
   path: "/loyalty/customer-status",
@@ -17,7 +18,7 @@ export const getCustomerLoyaltyStatusEndpoint: Endpoint = {
       const collection = (req.user as { collection?: string } | null)?.collection;
       const asked = url.searchParams.get("customerId");
       let customerId: string | null = null;
-      if (collection === "users") customerId = asked;
+      if (isStaff(req.user)) customerId = asked;
       else if (collection === "customers" && (!asked || asked === String(req.user!.id))) customerId = String(req.user!.id);
 
       const settings = await getLoyaltySettings(req.payload);

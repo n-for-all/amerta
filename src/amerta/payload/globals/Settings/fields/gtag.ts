@@ -2,6 +2,7 @@ import { Field } from "payload";
 import { validateKey } from "../handlers/google-reports";
 
 import { L } from "@/amerta/i18n/admin";
+import { isStaff } from "@/amerta/access/checkRole";
 export const GTagFields: Field[] = [
   {
     name: "gtagEnabled",
@@ -64,7 +65,7 @@ export const GTagFields: Field[] = [
         name: "googleCredentialsEmail",
         type: "text",
         label: L("settings_savedKeyBelongsTo"),
-        access: { read: ({ req }) => req.user?.collection === "users" },
+        access: { read: ({ req }) => isStaff(req.user) },
         admin: {
           readOnly: true,
           condition: (data) => !!data?.googleCredentialsEmail,

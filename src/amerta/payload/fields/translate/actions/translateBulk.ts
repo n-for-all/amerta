@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { LocaleCode } from "@/amerta/localization/locales";
 import { batchTranslate, translateString } from "@/amerta/core/utilities/ai-translate";
 import { headers } from "next/headers";
+import { isStaff } from "@/amerta/access/checkRole";
 
 const MAX_BATCH_SIZE = 30;
 const MAX_CHAR_COUNT = 3000;
@@ -22,7 +23,7 @@ const FIELDS_TO_TRANSLATE = ["title", "description", "content", "value"];
 async function signedInStaff() {
   const payload = await getPayload({ config });
   const { user } = await payload.auth({ headers: await headers() });
-  if (!user || (user as { collection?: string }).collection !== "users") throw new Error(at("ai_mustBeLoggedIn"));
+  if (!isStaff(user)) throw new Error(at("ai_mustBeLoggedIn"));
   return { payload, user };
 }
 

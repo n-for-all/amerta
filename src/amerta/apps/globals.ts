@@ -1,6 +1,7 @@
 import type { Field, GlobalBeforeChangeHook, GlobalConfig, PayloadRequest, Tab } from "payload";
 import { availableApps } from "./index";
 import { L, S } from "@/amerta/i18n/admin";
+import { isStaff } from "@/amerta/access/checkRole";
 
 /** Administrators only: a staff account that is not an admin cannot open the admin, and must not change or read the apps' keys through /api */
 const isAdmin = ({ req: { user } }: { req: PayloadRequest }) => user?.collection === "users" && ((user as { roles?: string[] }).roles || []).includes("admin");
@@ -51,7 +52,7 @@ export const AppSettings: GlobalConfig = {
 
 /** The apps global, read once per request, and only for staff (the storefront reads the ecommerce settings too) */
 const readAppsGlobal = async (req: PayloadRequest): Promise<any> => {
-  if (req.user?.collection !== "users") return null;
+  if (!isStaff(req.user)) return null;
   const context = req.context as Record<string, any>;
   if (!context.__appsGlobal) context.__appsGlobal = req.payload.findGlobal({ slug: "apps", depth: 0, req, overrideAccess: true }).catch(() => null);
   return context.__appsGlobal;
@@ -83,7 +84,7 @@ export const saveAppsSettingsTab: GlobalBeforeChangeHook = async ({ data, req })
   const names = ["activeApps", "appSettings"] as const;
   const sent = names.filter((name) => data && name in data);
   if (!sent.length) return data;
-  if (req.user?.collection === "users") {
+  if (isStaff(req.user)) {
     const current = (await req.payload.findGlobal({ slug: "apps", depth: 0, req, overrideAccess: true }).catch(() => null)) as any;
     const changes: Record<string, unknown> = {};
     for (const name of sent) {

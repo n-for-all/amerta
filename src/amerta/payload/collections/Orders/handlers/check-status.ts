@@ -27,6 +27,8 @@ export const checkPaymentStatus = async (req: PayloadRequest) => {
     // 1. Verify Security (Same logic as your page)
     const decryptedOrderKey = decryptSignature(decodeURIComponent(orderKey));
     if (!decryptedOrderKey) return NextResponse.json({ error: "Invalid Key" }, { status: 403 });
+    // An expired link gets the same answer as a wrong one
+    if (Date.now() > parseInt(decryptedOrderKey.split(":")[1] || "0", 10)) return NextResponse.json({ error: "Invalid Key" }, { status: 403 });
 
     const orderData = decryptedOrderKey.split(":")[0]!;
     const splitIndex = orderData.lastIndexOf("__");

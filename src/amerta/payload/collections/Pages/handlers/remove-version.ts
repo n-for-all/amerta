@@ -6,10 +6,11 @@
 
 import { PayloadRequest } from "payload";
 import { at } from "@/amerta/i18n/admin";
+import { isStaff } from "@/amerta/access/checkRole";
 
 export const removeVersion = async (req: PayloadRequest) => {
   // Endpoints skip the collection's access rules: only staff may delete a page's history (it answered anyone)
-  if (req.user?.collection !== "users") {
+  if (!isStaff(req.user)) {
     return Response.json({ message: at("common_forbidden", null, req) }, { status: 403 });
   }
   const versionId: string = req.routeParams?.versionId as string;
