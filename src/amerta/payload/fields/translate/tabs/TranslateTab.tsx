@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useAllFormFields, useForm, Button, useModal, toast, useLocale } from "@payloadcms/ui";
+import { useAllFormFields, useForm, Button, useModal, toast, useLocale, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { translateFieldsAction } from "../actions/translate";
 import { DEFAULT_LOCALE, LOCALES } from "@/amerta/localization/locales";
 import { FieldDef, getLocalizedValue, hasContent } from "../AIAgentButton";
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export const TranslateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
+  const { t } = useTranslation();
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [isPending, setIsPending] = useState(false);
 
@@ -52,7 +54,7 @@ export const TranslateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
     });
 
     if (Object.keys(dataToTranslate).length === 0) {
-      toast.error("No content selected.");
+      toast.error(t(adminKey("ai_noContentSelected")));
       setIsPending(false);
       return;
     }
@@ -67,10 +69,10 @@ export const TranslateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
       setIsPending(false);
       setModified(true);
       closeModal(drawerSlug);
-      toast.success("Translation Complete!");
+      toast.success(t(adminKey("ai_translationComplete")));
     } catch (err: any) {
       console.error(err);
-      toast.error("Translation failed.");
+      toast.error(t(adminKey("ai_translationFailed")));
       setIsPending(false);
     }
   };
@@ -78,7 +80,7 @@ export const TranslateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
   if (DEFAULT_LOCALE.toUpperCase() === locale.code.toUpperCase()) {
     return (
       <div style={{ padding: "20px 0" }}>
-        <div style={{ color: "#b91c1c", padding: "15px", background: "#fef2f2", borderRadius: "6px", fontSize: "14px" }}>You are viewing the default locale. Please switch the locale using the language switcher at the top to translate content.</div>
+        <div style={{ color: "#b91c1c", padding: "15px", background: "#fef2f2", borderRadius: "6px", fontSize: "14px" }}>{t(adminKey("ai_viewingDefaultLocale"))}</div>
       </div>
     );
   }
@@ -87,9 +89,9 @@ export const TranslateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
     <>
       <div style={{ flex: 1, padding: "20px 0", paddingBottom: "100px" }}>
         <div style={{ marginBottom: "20px", background: "#f0f9ff", padding: "15px", borderRadius: "8px" }}>
-          <h4 style={{ margin: "0 0 5px 0", fontSize: "14px" }}>Translation Mode</h4>
+          <h4 style={{ margin: "0 0 5px 0", fontSize: "14px" }}>{t(adminKey("ai_translationMode"))}</h4>
           <p style={{ margin: 0, fontSize: "13px", color: "#666" }}>
-            Translating from <strong>{DEFAULT_LOCALE.toUpperCase()}</strong> to <strong>{locale.code.toUpperCase()}</strong>.
+            {t(adminKey("ai_translatingFromTo"), { from: DEFAULT_LOCALE.toUpperCase(), to: locale.code.toUpperCase() })}
           </p>
         </div>
 
@@ -115,7 +117,7 @@ export const TranslateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
                 onToggle={() => {
                   setSelectedFields((prev) => (prev.includes(f.path) ? prev.filter((p) => p !== f.path) : [...prev, f.path]));
                 }}
-                badge={hasTarget ? { text: "Done", color: "green" } : { text: "Missing", color: "red" }}
+                badge={hasTarget ? { text: t(adminKey("ai_done")), color: "green" } : { text: t(adminKey("ai_missing")), color: "red" }}
               />
             );
           })}
@@ -124,7 +126,7 @@ export const TranslateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
 
       <div style={{ position: "sticky", bottom: 0, background: "white", padding: "20px 0", borderTop: "1px solid #eee", zIndex: 10 }}>
         <Button onClick={handleTranslate} disabled={isPending || selectedFields.length === 0} size="large" className="w-full">
-          {isPending ? "Translating..." : `Translate ${selectedFields.length} Fields`}
+          {isPending ? t(adminKey("ai_translating")) : t(adminKey("ai_translateFields"), { count: selectedFields.length })}
         </Button>
       </div>
     </>

@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { CJClient } from "../services/cjClient";
 
 export const calculateShippingEndpoint: Endpoint = {
@@ -12,7 +13,7 @@ export const calculateShippingEndpoint: Endpoint = {
       const { pid, vid, countryCode = "US", startCountryCode, quantity = 1 } = body || {};
 
       if (!pid && !vid) {
-        return Response.json({ error: "Please provide either 'pid' or 'vid'." }, { status: 400 });
+        return Response.json({ error: at("cj_ep_pidOrVid", null, req) }, { status: 400 });
       }
 
       // Ship from the warehouses that actually hold stock (a US-only product can't ship from CN).
@@ -77,7 +78,7 @@ export const calculateShippingEndpoint: Endpoint = {
       console.error("[CJ Shipping Calculate Error]:", err);
       return Response.json(
         {
-          error: err.message || "Failed to calculate shipping rates.",
+          error: err.message || at("cj_ep_shippingFailed", null, req),
         },
         { status: 400 },
       );

@@ -3,6 +3,7 @@ import type { Block } from "payload";
 import { FixedToolbarFeature, HeadingFeature, InlineToolbarFeature, lexicalEditor } from "@payloadcms/richtext-lexical";
 import { linkGroup } from "@/amerta/fields/link/linkGroup";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopCallToActionTextBlock: Block = {
   slug: "themeShopCallToActionText",
   interfaceName: "ThemeShopCallToActionTextBlock",
@@ -26,7 +27,7 @@ export const ThemeShopCallToActionTextBlock: Block = {
     }),
   ],
   labels: {
-    plural: "Theme Shop Call to Action",
-    singular: "Theme Shop Call to Action",
+    plural: L("blocks_themeShopCallToAction"),
+    singular: L("blocks_themeShopCallToAction"),
   },
 };

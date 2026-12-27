@@ -1,5 +1,6 @@
 "use server";
 
+import { at } from "@/amerta/i18n/admin";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getPayload } from "payload";
 import configPromise from "@payload-config";
@@ -23,7 +24,7 @@ export const generateContentAction = async (
   const payload = await getPayload({ config: configPromise });
   const requestHeaders = await headers();
   const { user } = await payload.auth({ headers: requestHeaders });
-  if (!user) throw new Error("Unauthorized");
+  if (!user) throw new Error(at("common_unauthorized"));
 
   const { apiKey, model: modelName } = await getAiSettings();
   const genAI = new GoogleGenerativeAI(apiKey);
@@ -110,6 +111,6 @@ export const generateContentAction = async (
     return finalData;
   } catch (error: any) {
     console.error("AI Generation Error:", error);
-    throw new Error(error.message || "Failed to generate content");
+    throw new Error(error.message || at("ai_generateFailed"));
   }
 };

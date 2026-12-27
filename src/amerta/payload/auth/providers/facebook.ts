@@ -1,12 +1,13 @@
 import { Facebook, generateState } from "arctic";
 import { AuthProvider } from "../types";
 
+import { L } from "@/amerta/i18n/admin";
 export const FacebookProvider: AuthProvider = {
   slug: "facebook",
   label: "Facebook",
   settingsFields: [
-    { name: "clientId", type: "text", required: true, label: "App ID" },
-    { name: "clientSecret", type: "text", required: true, label: "App Secret" },
+    { name: "clientId", type: "text", required: true, label: L("label_appId") },
+    { name: "clientSecret", type: "text", required: true, label: L("label_appSecret") },
   ],
 
   generateAuthUrl: async ({ settings, redirectUri }) => {

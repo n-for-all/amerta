@@ -3,15 +3,18 @@ import React, { useState } from "react";
 import { ImportSampleDataClient } from "./ImportSampleDataClient";
 import { ImportPagesClient } from "./ImportPagesClient";
 import { ImportBlogsClient } from "./ImportBlogsClient";
+import { useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
-const tabs = [
-  { label: "Products", value: "products" },
-  { label: "Pages", value: "pages" },
-  { label: "Blogs", value: "blogs" },
-];
 
 export const ImportSampleDataTabs = () => {
   const [activeTab, setActiveTab] = useState("products");
+  const { t } = useTranslation();
+  const tabs = [
+    { label: t(adminKey("imports_tabProducts")), value: "products" },
+    { label: t(adminKey("imports_tabPages")), value: "pages" },
+    { label: t(adminKey("imports_tabBlogs")), value: "blogs" },
+  ];
 
   return (
     <div>

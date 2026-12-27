@@ -1,9 +1,11 @@
 import { revalidatePath } from "next/cache";
 import { revalidateCacheTags } from "@/amerta/utilities/revalidate";
 import { GlobalConfig } from "payload";
+import { L, S } from "@/amerta/i18n/admin";
 import { link } from "@/amerta/fields/link/link";
 import { socialLinksField } from "@/amerta/fields/socialLinks";
 import { admins } from "@/amerta/access/admins";
+import { appsSettingsTab, saveAppsSettingsTab } from "@/amerta/apps/globals";
 
 export const EcommerceSettings: GlobalConfig = {
   slug: "ecommerce-settings",
@@ -13,6 +15,12 @@ export const EcommerceSettings: GlobalConfig = {
   },
   admin: {
     group: "Ecommerce",
+    components: {
+      elements: {
+        // Turning an app on or off changes the Apps group in the sidebar
+        beforeDocumentControls: ["@/amerta/apps/components/ReloadOnSave#ReloadOnSave"],
+      },
+    },
   },
   typescript: {
     interface: "EcommerceSettings",
@@ -22,7 +30,17 @@ export const EcommerceSettings: GlobalConfig = {
     read: () => true,
   },
   hooks: {
+    beforeChange: [saveAppsSettingsTab],
     afterChange: [
+      // Cron jobs follow the on/off switches here at once (Manage → Cron Jobs shows "Off in settings")
+      async ({ req }) => {
+        try {
+          const { syncSettingSwitches } = await import("@/amerta/collections/CronJobs/runner");
+          await syncSettingSwitches(req.payload);
+        } catch (e) {
+          console.error("Cron job sync failed", e);
+        }
+      },
       async ({ req }) => {
         // The pages read these settings from a cache: a save must reach them (the return policy shown to Google, the announcement bar, ...)
         revalidateCacheTags(["global_ecommerce-settings", "layout"], req);
@@ -39,54 +57,109 @@ export const EcommerceSettings: GlobalConfig = {
       type: "tabs",
       tabs: [
         {
-          label: "Orders",
+          label: L("label_orders"),
           fields: [
             {
               name: "enableGuestCheckout",
               type: "checkbox",
-              label: "Enable Guest Checkout",
+              label: L("label_enableGuestCheckout"),
               defaultValue: true,
               admin: {
-                description: "Allow customers to place orders without creating an account",
+                description: L("ecommerceSettings_allowCustomersToPlaceOrdersWithout"),
               },
             },
             {
               name: "orderIdTemplate",
               type: "text",
-              label: "Order ID Template",
+              label: L("label_orderIdTemplate"),
               defaultValue: "ORD-{YYYY}{MM}{DD}-{COUNTER}",
               required: true,
               admin: {
-                description: "Template for generating order IDs. Available variables: {YYYY} - year, {MM} - month, {DD} - day, {COUNTER} - sequential number",
-                placeholder: "ORD-{YYYY}{MM}{DD}-{COUNTER}",
+                description: L("ecommerceSettings_templateForGeneratingOrderIdsAvailable"),
+                placeholder: S("ecommerceSettings_ordYyyyMmDdCounter"),
               },
             },
             {
               name: "startOrderIdFrom",
               type: "number",
-              label: "Start Order ID From",
+              label: L("ecommerceSettings_startOrderIdFrom"),
               defaultValue: 1000,
               required: true,
               min: 1,
               admin: {
-                description: "The starting number for order IDs (e.g., 1000 will start from ORD-20260107-1000)",
+                description: L("ecommerceSettings_theStartingNumberForOrderIds"),
                 step: 1,
               },
             },
             {
               name: "allowOrderNotes",
               type: "checkbox",
-              label: "Allow Order Notes",
+              label: L("label_allowOrderNotes"),
               defaultValue: true,
               admin: {
-                description: "Allow customers to add notes to their orders",
+                description: L("ecommerceSettings_allowCustomersToAddNotesTo"),
               },
             }
           ],
         },
         {
-          label: "Returns",
-          description: "Your return policy, shown to Google with your products so search results can say so (for example \"30-day returns\"). Optional: left as \"Not set\", nothing about returns is shown.",
+          label: L("abandoned_tab"),
+          description: L("ecommerceSettings_reminderEmailsForCustomersWhoLeft"),
+          fields: [
+            {
+              name: "abandonedOrders",
+              type: "group",
+              label: L("abandoned_ordersGroup"),
+              admin: { description: L("abandoned_ordersGroupDescription") },
+              fields: [
+                { name: "enabled", type: "checkbox", label: L("abandoned_ordersEnabled"), defaultValue: false, admin: { description: L("abandoned_ordersEnabledDescription") } },
+                {
+                  type: "row",
+                  fields: [
+                    { name: "firstAfterMinutes", type: "number", label: L("abandoned_firstAfterMinutes"), defaultValue: 60, min: 15, max: 10080, admin: { width: "33%", condition: (_, siblingData) => !!siblingData?.enabled } },
+                    { name: "secondAfterHours", type: "number", label: L("abandoned_secondAfterHours"), defaultValue: 24, min: 0, max: 720, admin: { width: "33%", description: L("abandoned_secondAfterHoursDescription"), condition: (_, siblingData) => !!siblingData?.enabled } },
+                    { name: "maxAgeDays", type: "number", label: L("abandoned_maxAgeDaysOrders"), defaultValue: 3, min: 1, max: 30, admin: { width: "33%", description: L("abandoned_maxAgeDaysOrdersDescription"), condition: (_, siblingData) => !!siblingData?.enabled } },
+                  ],
+                },
+              ],
+            },
+            {
+              name: "abandonedCarts",
+              type: "group",
+              label: L("abandoned_cartsGroup"),
+              admin: { description: L("abandoned_cartsGroupDescription") },
+              fields: [
+                { name: "enabled", type: "checkbox", label: L("abandoned_cartsEnabled"), defaultValue: false },
+                {
+                  type: "row",
+                  fields: [
+                    { name: "afterHours", type: "number", label: L("abandoned_afterHours"), defaultValue: 3, min: 1, max: 720, admin: { width: "50%", condition: (_, siblingData) => !!siblingData?.enabled } },
+                    { name: "maxAgeDays", type: "number", label: L("abandoned_maxAgeDaysCarts"), defaultValue: 7, min: 1, max: 60, admin: { width: "50%", condition: (_, siblingData) => !!siblingData?.enabled } },
+                  ],
+                },
+              ],
+            },
+            {
+              name: "cartCleanup",
+              type: "group",
+              label: L("cleanup_group"),
+              admin: { description: L("cleanup_groupDescription") },
+              fields: [
+                { name: "enabled", type: "checkbox", label: L("cleanup_enabled"), defaultValue: true },
+                {
+                  type: "row",
+                  fields: [
+                    { name: "emptyAfterHours", type: "number", label: L("cleanup_emptyAfterHours"), defaultValue: 24, min: 1, max: 720, admin: { width: "50%", condition: (_, siblingData) => siblingData?.enabled !== false } },
+                    { name: "deleteAfterDays", type: "number", label: L("cleanup_deleteAfterDays"), defaultValue: 30, min: 1, max: 365, admin: { width: "50%", description: L("cleanup_deleteAfterDaysDescription"), condition: (_, siblingData) => siblingData?.enabled !== false } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: L("label_returns"),
+          description: L("ecommerceSettings_yourReturnPolicyShownToGoogle"),
           fields: [
             {
               name: "returns",
@@ -96,12 +169,12 @@ export const EcommerceSettings: GlobalConfig = {
                 {
                   name: "policy",
                   type: "select",
-                  label: "Returns",
+                  label: L("label_returns"),
                   defaultValue: "unset",
                   options: [
-                    { label: "Not set", value: "unset" },
-                    { label: "Accepted within a number of days", value: "days" },
-                    { label: "Not accepted", value: "none" },
+                    { label: L("label_notSet"), value: "unset" },
+                    { label: L("ecommerceSettings_acceptedWithinANumberOfDays"), value: "days" },
+                    { label: L("label_notAccepted"), value: "none" },
                   ],
                 },
                 {
@@ -111,33 +184,33 @@ export const EcommerceSettings: GlobalConfig = {
                     {
                       name: "days",
                       type: "number",
-                      label: "Days to return",
+                      label: L("label_daysToReturn"),
                       min: 1,
                       max: 365,
-                      admin: { width: "33%", description: "Counted from delivery." },
+                      admin: { width: "33%", description: L("label_countedFromDelivery") },
                       validate: (value: unknown, { siblingData }: any) => (siblingData?.policy !== "days" || (typeof value === "number" && value >= 1) ? true : "Enter how many days customers have to return an item."),
                     },
                     {
                       name: "fees",
                       type: "select",
-                      label: "Return shipping",
+                      label: L("label_returnShipping"),
                       defaultValue: "free",
                       admin: { width: "33%" },
                       options: [
-                        { label: "Free for the customer", value: "free" },
-                        { label: "Paid by the customer", value: "customer" },
+                        { label: L("ecommerceSettings_freeForTheCustomer"), value: "free" },
+                        { label: L("ecommerceSettings_paidByTheCustomer"), value: "customer" },
                       ],
                     },
                     {
                       name: "method",
                       type: "select",
-                      label: "How items come back",
+                      label: L("ecommerceSettings_howItemsComeBack"),
                       defaultValue: "mail",
                       admin: { width: "33%" },
                       options: [
-                        { label: "Sent back by post or courier", value: "mail" },
-                        { label: "Brought to the shop", value: "store" },
-                        { label: "Picked up from the customer", value: "pickup" },
+                        { label: L("ecommerceSettings_sentBackByPostOrCourier"), value: "mail" },
+                        { label: L("ecommerceSettings_broughtToTheShop"), value: "store" },
+                        { label: L("ecommerceSettings_pickedUpFromTheCustomer"), value: "pickup" },
                       ],
                     },
                   ],
@@ -147,14 +220,14 @@ export const EcommerceSettings: GlobalConfig = {
             {
               name: "handlingDays",
               type: "group",
-              label: "Time to prepare an order",
-              admin: { description: "Days between an order and its dispatch, added to each shipping method's delivery days for Google. Left empty, 0 to 1 day is assumed." },
+              label: L("ecommerceSettings_timeToPrepareAnOrder"),
+              admin: { description: L("ecommerceSettings_daysBetweenAnOrderAndIts") },
               fields: [
                 {
                   type: "row",
                   fields: [
-                    { name: "min", type: "number", label: "From (days)", min: 0, max: 30, admin: { width: "50%" } },
-                    { name: "max", type: "number", label: "To (days)", min: 0, max: 30, admin: { width: "50%" } },
+                    { name: "min", type: "number", label: L("label_fromDays"), min: 0, max: 30, admin: { width: "50%" } },
+                    { name: "max", type: "number", label: L("label_toDays"), min: 0, max: 30, admin: { width: "50%" } },
                   ],
                 },
               ],
@@ -162,34 +235,34 @@ export const EcommerceSettings: GlobalConfig = {
           ],
         },
         {
-          label: "Product Page",
+          label: L("label_productPage"),
           fields: [
             {
               name: "showProductHighlights",
               type: "checkbox",
-              label: "Show highlights",
+              label: L("label_showHighlights"),
               defaultValue: true,
-              admin: { description: "Icons with short promises shown under the buy box on every product page." },
+              admin: { description: L("ecommerceSettings_iconsWithShortPromisesShownUnder") },
             },
             {
               name: "productHighlights",
               type: "array",
-              label: "Highlights",
-              labels: { singular: "Highlight", plural: "Highlights" },
+              label: L("label_highlights"),
+              labels: { singular: L("label_highlight"), plural: L("label_highlights") },
               maxRows: 4,
               admin: {
                 condition: (data) => data?.showProductHighlights !== false,
-                description: "Leave empty to show the built-in four (Best Price, Free Shipping, 100% Quality Guarantee, Rich & Earthy Tones).",
+                description: L("ecommerceSettings_leaveEmptyToShowTheBuiltIn"),
               },
               fields: [
-                { name: "title", type: "text", label: "Title", required: true, localized: true },
-                { name: "icon", type: "text", label: "Icon", admin: { components: { Field: "@/amerta/fields/icon/IconField" } } },
+                { name: "title", type: "text", label: L("label_title"), required: true, localized: true },
+                { name: "icon", type: "text", label: L("label_icon"), admin: { components: { Field: "@/amerta/fields/icon/IconField" } } },
               ],
             },
           ],
         },
         {
-          label: "Announcement Bar",
+          label: L("label_announcementBar"),
           name: "announcementBar",
           fields: [
             {
@@ -197,7 +270,7 @@ export const EcommerceSettings: GlobalConfig = {
               fields: [
                 {
                   name: "enabled",
-                  label: "Enable Announcement Bar",
+                  label: L("label_enableAnnouncementBar"),
                   type: "checkbox",
                   defaultValue: true,
                 },
@@ -208,19 +281,19 @@ export const EcommerceSettings: GlobalConfig = {
               fields: [
                 {
                   name: "showButtons",
-                  label: "Show Carousel Buttons",
+                  label: L("label_showCarouselButtons"),
                   type: "checkbox",
                   defaultValue: true,
                 },
                 {
                   name: "showSocial",
-                  label: "Show Social Icons",
+                  label: L("label_showSocialIcons"),
                   type: "checkbox",
                   defaultValue: false,
                 },
                 {
                   name: "autoRotate",
-                  label: "Auto Rotate Messages",
+                  label: L("label_autoRotateMessages"),
                   type: "checkbox",
                   defaultValue: true,
                 },
@@ -231,17 +304,17 @@ export const EcommerceSettings: GlobalConfig = {
               fields: [
                 {
                   name: "direction",
-                  label: "Animation Direction",
+                  label: L("label_animationDirection"),
                   type: "select",
                   defaultValue: "scrollTop",
                   options: [
-                    { label: "Scroll Up (Vertical)", value: "scrollTop" },
-                    { label: "Scroll Left (Horizontal)", value: "scrollLeft" },
+                    { label: L("label_scrollUpVertical"), value: "scrollTop" },
+                    { label: L("label_scrollLeftHorizontal"), value: "scrollLeft" },
                   ],
                 },
                 {
                   name: "speed",
-                  label: "Rotation Speed (Seconds)",
+                  label: L("label_rotationSpeedSeconds"),
                   type: "number",
                   defaultValue: 5,
                   min: 1,
@@ -255,17 +328,17 @@ export const EcommerceSettings: GlobalConfig = {
             },
             {
               name: "announcements",
-              label: "Messages",
+              label: L("label_messages"),
               type: "array",
               minRows: 1,
               labels: {
-                singular: "Message",
-                plural: "Messages",
+                singular: L("label_message"),
+                plural: L("label_messages"),
               },
               fields: [
                 {
                   name: "text",
-                  label: "Text",
+                  label: L("label_text"),
                   type: "text",
                   required: true,
                   localized: true,
@@ -275,7 +348,7 @@ export const EcommerceSettings: GlobalConfig = {
                   required: false,
                   overrides: {
                     name: "link",
-                    label: "Link",
+                    label: L("label_link"),
                   },
                 }),
               ],
@@ -286,8 +359,8 @@ export const EcommerceSettings: GlobalConfig = {
           ],
         },
         {
-          label: "Import Data",
-          description: "Bring in sample data, or your products and posts from WooCommerce or Shopify. An import starts from its own button; nothing here is saved with the settings.",
+          label: L("label_importData"),
+          description: L("ecommerceSettings_bringInSampleDataOrYour"),
           fields: [
             {
               name: "importData",
@@ -296,6 +369,7 @@ export const EcommerceSettings: GlobalConfig = {
             },
           ],
         },
+        appsSettingsTab,
       ],
     },
   ],

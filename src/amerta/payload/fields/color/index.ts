@@ -1,4 +1,5 @@
 import type { Field, TextField } from "payload";
+import { L } from "@/amerta/i18n/admin";
 
 export const colorPickerField = (
   options?: {
@@ -24,6 +25,6 @@ export const colorPickerField = (
         },
       },
     },
-    label: rest?.label || "Color Picker",
+    label: rest?.label || L("label_colorPicker"),
   } as TextField;
 };

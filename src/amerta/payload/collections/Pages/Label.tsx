@@ -5,10 +5,12 @@
  */
 
 "use client";
-import { RowLabelProps, useRowLabel } from "@payloadcms/ui";
+import { RowLabelProps, useRowLabel, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
 export const Label: React.FC<RowLabelProps> = () => {
   const { data, rowNumber } = useRowLabel<any>();
+  const { t } = useTranslation();
 
   const isHidden = data?.hideOnFrontend;
   const originalLabel =
@@ -17,7 +19,7 @@ export const Label: React.FC<RowLabelProps> = () => {
       ? data.blockType
           .replace(/([A-Z])/g, " $1")
           .replace(/^./, (str: string) => str.toUpperCase())
-      : `Block ${rowNumber !== undefined ? rowNumber + 1 : ""}`);
+      : t(adminKey("pages_blockNumber"), { number: rowNumber !== undefined ? rowNumber + 1 : "" }));
 
   return (
     <div
@@ -31,7 +33,7 @@ export const Label: React.FC<RowLabelProps> = () => {
     >
       {isHidden && <span>🚫</span>}
       <span style={{ fontWeight: 600 }}>{originalLabel}</span>
-      {isHidden && <span style={{ fontSize: "0.8em", fontStyle: "italic" }}>(Hidden)</span>}
+      {isHidden && <span style={{ fontSize: "0.8em", fontStyle: "italic" }}>{t(adminKey("pages_hiddenTag"))}</span>}
     </div>
   );
 };

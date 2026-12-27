@@ -2,7 +2,8 @@
 
 import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 import React, { useState, useEffect } from "react";
-import { Gutter, toast } from "@payloadcms/ui";
+import { Gutter, toast, useTranslation } from "@payloadcms/ui";
+import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
 import {
   Award,
   Users,
@@ -18,7 +19,12 @@ import { LoyaltySettings, LoyaltyTier } from "../types";
 import { DEFAULT_LOYALTY_SETTINGS } from "../services/loyaltyEngine";
 import "./loyalty-admin.scss";
 
+const ORDER_STATUS_KEYS: Record<string, AdminKey> = { pending: "orderStatus_pending", processing: "orderStatus_processing", shipped: "orderStatus_shipped", completed: "orderStatus_completed", cancelled: "orderStatus_cancelled", refunded: "orderStatus_refunded", "on-hold": "orderStatus_onHold" };
+
 export const LoyaltySettingsClient: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-u-nu-latn" : i18n.language;
+  const pts = (n: number) => t(adminKey("loyalty_pts"), { n: Number(n || 0).toLocaleString(locale) });
   const [activeTab, setActiveTab] = useState<"customers" | "orders" | "rules" | "tiers" | "rewards">("customers");
   const [settings, setSettings] = useState<LoyaltySettings>(DEFAULT_LOYALTY_SETTINGS);
   const [loadingSettings, setLoadingSettings] = useState(true);
@@ -147,12 +153,12 @@ export const LoyaltySettingsClient: React.FC = () => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        toast.success("Loyalty settings updated successfully!");
+        toast.success(t(adminKey("loyalty_updated")));
       } else {
-        toast.error(data.error || "Failed to update settings");
+        toast.error(data.error || t(adminKey("loyalty_updateFailed")));
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to update settings");
+      toast.error(err.message || t(adminKey("loyalty_updateFailed")));
     } finally {
       setSavingSettings(false);
     }
@@ -186,7 +192,7 @@ export const LoyaltySettingsClient: React.FC = () => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        toast.success("Customer profile updated successfully!");
+        toast.success(t(adminKey("loyalty_profileUpdated")));
         fetchCustomers(searchQuery);
         setSelectedCustomer((prev: any) =>
           prev
@@ -200,10 +206,10 @@ export const LoyaltySettingsClient: React.FC = () => {
             : null
         );
       } else {
-        toast.error(data.error || "Failed to update customer profile");
+        toast.error(data.error || t(adminKey("loyalty_profileFailed")));
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to update customer profile");
+      toast.error(err.message || t(adminKey("loyalty_profileFailed")));
     } finally {
       setSavingCustomerName(false);
     }
@@ -221,20 +227,20 @@ export const LoyaltySettingsClient: React.FC = () => {
         body: JSON.stringify({
           customerId: selectedCustomer.id,
           pointsDelta: Number(adjustPointsDelta),
-          reason: adjustReason || "Manual adjustment by Admin",
+          reason: adjustReason || t(adminKey("loyalty_manualReason")),
         }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        toast.success(`Successfully adjusted points for ${selectedCustomer.displayName || selectedCustomer.email}`);
+        toast.success(t(adminKey("loyalty_adjusted"), { name: selectedCustomer.displayName || selectedCustomer.email }));
         setSelectedCustomer(null);
         setAdjustReason("");
         fetchCustomers(searchQuery);
       } else {
-        toast.error(data.error || "Failed to adjust points");
+        toast.error(data.error || t(adminKey("loyalty_adjustFailed")));
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to adjust points");
+      toast.error(err.message || t(adminKey("loyalty_adjustFailed")));
     } finally {
       setAdjusting(false);
     }
@@ -258,9 +264,9 @@ export const LoyaltySettingsClient: React.FC = () => {
         <div className="loyalty-title">
           <h1>
             <Award size={28} color="#d97706" />
-            Loyalty & VIP Circle
+            {t(adminKey("loyalty_title"))}
           </h1>
-          <p>Configure points earning, redemption rates, VIP tiers, and customer reward accounts.</p>
+          <p>{t(adminKey("loyalty_subtitle"))}</p>
         </div>
 
         <div className="loyalty-header-actions">
@@ -270,7 +276,7 @@ export const LoyaltySettingsClient: React.FC = () => {
               checked={settings.enabled}
               onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })}
             />
-            <span>{settings.enabled ? "PROGRAM ACTIVE" : "PROGRAM PAUSED"}</span>
+            <span>{settings.enabled ? t(adminKey("loyalty_active")) : t(adminKey("loyalty_paused"))}</span>
           </label>
 
           <button
@@ -279,7 +285,7 @@ export const LoyaltySettingsClient: React.FC = () => {
             disabled={savingSettings || loadingSettings}
             className="loyalty-btn-primary"
           >
-            {savingSettings ? "SAVING..." : "SAVE SETTINGS"}
+            {savingSettings ? t(adminKey("loyalty_savingCaps")) : t(adminKey("loyalty_saveCaps"))}
           </button>
         </div>
       </div>
@@ -292,7 +298,7 @@ export const LoyaltySettingsClient: React.FC = () => {
           className={`loyalty-tab-btn ${activeTab === "customers" ? "active" : ""}`}
         >
           <Users size={16} />
-          Customer Manager
+          {t(adminKey("loyalty_tabCustomers"))}
         </button>
 
         <button
@@ -301,7 +307,7 @@ export const LoyaltySettingsClient: React.FC = () => {
           className={`loyalty-tab-btn ${activeTab === "orders" ? "active" : ""}`}
         >
           <ShoppingBag size={16} />
-          Orders & Points
+          {t(adminKey("loyalty_tabOrders"))}
         </button>
 
         <button
@@ -310,7 +316,7 @@ export const LoyaltySettingsClient: React.FC = () => {
           className={`loyalty-tab-btn ${activeTab === "rules" ? "active" : ""}`}
         >
           <Sliders size={16} />
-          Rules & Earning
+          {t(adminKey("loyalty_tabRules"))}
         </button>
 
         <button
@@ -319,7 +325,7 @@ export const LoyaltySettingsClient: React.FC = () => {
           className={`loyalty-tab-btn ${activeTab === "tiers" ? "active" : ""}`}
         >
           <Award size={16} />
-          VIP Tier Ladder
+          {t(adminKey("loyalty_tabTiers"))}
         </button>
 
         <button
@@ -328,7 +334,7 @@ export const LoyaltySettingsClient: React.FC = () => {
           className={`loyalty-tab-btn ${activeTab === "rewards" ? "active" : ""}`}
         >
           <Gift size={16} />
-          Rewards & Bonuses
+          {t(adminKey("loyalty_tabRewards"))}
         </button>
       </div>
 
@@ -341,7 +347,7 @@ export const LoyaltySettingsClient: React.FC = () => {
               <Search size={16} />
               <input
                 type="text"
-                placeholder="Search customers by Name, Email, or Order ID..."
+                placeholder={t(adminKey("loyalty_searchCustomers"))}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -351,7 +357,7 @@ export const LoyaltySettingsClient: React.FC = () => {
               disabled={searchingCustomers}
               className="loyalty-btn-search"
             >
-              {searchingCustomers ? "Searching..." : "Search"}
+              {searchingCustomers ? t(adminKey("loyalty_searching")) : t(adminKey("loyalty_search"))}
             </button>
             <button
               type="button"
@@ -360,7 +366,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                 fetchCustomers("");
               }}
               className="loyalty-btn-refresh"
-              title="Reset Search"
+              title={t(adminKey("loyalty_resetSearch"))}
             >
               <RefreshCw size={16} />
             </button>
@@ -371,18 +377,18 @@ export const LoyaltySettingsClient: React.FC = () => {
             <table>
               <thead>
                 <tr>
-                  <th>Customer</th>
-                  <th>VIP Tier</th>
-                  <th className="text-right">Available Points</th>
-                  <th className="text-right">Lifetime Points</th>
-                  <th className="text-right">Actions</th>
+                  <th>{t(adminKey("loyalty_colCustomer"))}</th>
+                  <th>{t(adminKey("loyalty_colTier"))}</th>
+                  <th className="text-right">{t(adminKey("loyalty_colAvailable"))}</th>
+                  <th className="text-right">{t(adminKey("loyalty_colLifetime"))}</th>
+                  <th className="text-right">{t(adminKey("loyalty_colActions"))}</th>
                 </tr>
               </thead>
               <tbody>
                 {customers.length === 0 ? (
                   <tr>
                     <td colSpan={5} style={{ textAlign: "center", padding: "2rem", color: "var(--theme-elevation-500)" }}>
-                      {searchingCustomers ? "Searching customers..." : "No customers found."}
+                      {searchingCustomers ? t(adminKey("loyalty_searchingCustomers")) : t(adminKey("loyalty_noCustomers"))}
                     </td>
                   </tr>
                 ) : (
@@ -395,7 +401,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                             target="_blank"
                             rel="noreferrer"
                             className="cust-link"
-                            title="Click to view & edit customer in Admin"
+                            title={t(adminKey("loyalty_viewCustomer"))}
                           >
                             {cust.displayName}
                             <ExternalLink size={11} />
@@ -407,9 +413,9 @@ export const LoyaltySettingsClient: React.FC = () => {
                             rel="noreferrer"
                             className="cust-link"
                             style={{ color: "var(--theme-elevation-500)", fontStyle: "italic" }}
-                            title="No name set - Click to edit in Admin"
+                            title={t(adminKey("loyalty_noNameTitle"))}
                           >
-                            (No name set)
+                            {t(adminKey("loyalty_noName"))}
                             <ExternalLink size={11} />
                           </a>
                         )}
@@ -427,10 +433,10 @@ export const LoyaltySettingsClient: React.FC = () => {
                         </span>
                       </td>
                       <td className="text-right" style={{ fontFamily: "monospace", fontWeight: 700 }}>
-                        {cust.account?.points?.toLocaleString() || 0} pts
+                        {pts(cust.account?.points)}
                       </td>
                       <td className="text-right" style={{ fontFamily: "monospace", color: "var(--theme-elevation-500)" }}>
-                        {cust.account?.lifetimePoints?.toLocaleString() || 0} pts
+                        {pts(cust.account?.lifetimePoints)}
                       </td>
                       <td className="text-right">
                         <div className="actions-wrap">
@@ -439,16 +445,16 @@ export const LoyaltySettingsClient: React.FC = () => {
                             target="_blank"
                             rel="noreferrer"
                             className="btn-edit-link"
-                            title="Open Customer Profile in Admin"
+                            title={t(adminKey("loyalty_openProfile"))}
                           >
-                            Edit <ExternalLink size={10} />
+                            {t(adminKey("loyalty_edit"))} <ExternalLink size={10} />
                           </a>
                           <button
                             type="button"
                             onClick={() => handleOpenCustomerModal(cust)}
                             className="btn-adjust"
                           >
-                            Points
+                            {t(adminKey("loyalty_points"))}
                           </button>
                         </div>
                       </td>
@@ -465,7 +471,7 @@ export const LoyaltySettingsClient: React.FC = () => {
               <div className="loyalty-modal" style={{ maxWidth: "520px" }}>
                 <div className="modal-header">
                   <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-                    <h3>Customer Profile & Points</h3>
+                    <h3>{t(adminKey("loyalty_modalTitle"))}</h3>
                     <a
                       href={getAdminRelativeURL(`collections/customers/${selectedCustomer.id}`)}
                       target="_blank"
@@ -473,40 +479,40 @@ export const LoyaltySettingsClient: React.FC = () => {
                       className="btn-edit-link"
                       style={{ fontSize: "0.7rem", padding: "0.2rem 0.5rem" }}
                     >
-                      Admin Page <ExternalLink size={10} />
+                      {t(adminKey("loyalty_adminPage"))} <ExternalLink size={10} />
                     </a>
                   </div>
                   <button type="button" onClick={() => setSelectedCustomer(null)}>✕</button>
                 </div>
 
                 <div className="modal-info">
-                  <div><strong>Email:</strong> {selectedCustomer.email}</div>
+                  <div><strong>{t(adminKey("loyalty_email"))}</strong> {selectedCustomer.email}</div>
                   <div>
-                    <strong>VIP Tier:</strong>{" "}
+                    <strong>{t(adminKey("loyalty_tierLabel"))}</strong>{" "}
                     <span style={{ color: selectedCustomer.currentTier?.color || "#b45309", fontWeight: 700 }}>
                       {selectedCustomer.currentTier?.name}
                     </span>{" "}
-                    ({selectedCustomer.currentTier?.multiplier}x Multiplier)
+                    {t(adminKey("loyalty_multiplier"), { n: selectedCustomer.currentTier?.multiplier })}
                   </div>
-                  <div><strong>Current Balance:</strong> {selectedCustomer.account?.points || 0} pts</div>
+                  <div><strong>{t(adminKey("loyalty_balance"))}</strong> {pts(selectedCustomer.account?.points)}</div>
                 </div>
 
                 {/* Section 1: Edit Customer Name */}
                 <form onSubmit={handleSaveCustomerName} style={{ marginBottom: "1.25rem", paddingBottom: "1.25rem", borderBottom: "1px solid var(--theme-elevation-150)" }}>
                   <div style={{ fontSize: "0.8rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.75rem", color: "var(--theme-elevation-800)" }}>
-                    Update Customer Name
+                    {t(adminKey("loyalty_updateName"))}
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.75rem" }}>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: "0.3rem" }}>
-                        First Name
+                        {t(adminKey("loyalty_firstName"))}
                       </label>
                       <input
                         type="text"
                         value={editFirstName}
                         onChange={(e) => setEditFirstName(e.target.value)}
-                        placeholder="First Name"
+                        placeholder={t(adminKey("loyalty_firstName"))}
                         style={{
                           width: "100%",
                           padding: "0.5rem 0.75rem",
@@ -520,13 +526,13 @@ export const LoyaltySettingsClient: React.FC = () => {
                     </div>
                     <div>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: "0.3rem" }}>
-                        Last Name
+                        {t(adminKey("loyalty_lastName"))}
                       </label>
                       <input
                         type="text"
                         value={editLastName}
                         onChange={(e) => setEditLastName(e.target.value)}
-                        placeholder="Last Name"
+                        placeholder={t(adminKey("loyalty_lastName"))}
                         style={{
                           width: "100%",
                           padding: "0.5rem 0.75rem",
@@ -543,13 +549,13 @@ export const LoyaltySettingsClient: React.FC = () => {
                   <div style={{ display: "flex", gap: "0.75rem", alignItems: "flex-end" }}>
                     <div style={{ flex: 1 }}>
                       <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: "0.3rem" }}>
-                        Display Name
+                        {t(adminKey("loyalty_displayName"))}
                       </label>
                       <input
                         type="text"
                         value={editDisplayName}
                         onChange={(e) => setEditDisplayName(e.target.value)}
-                        placeholder="e.g. John Doe"
+                        placeholder={t(adminKey("loyalty_displayNamePlaceholder"))}
                         style={{
                           width: "100%",
                           padding: "0.5rem 0.75rem",
@@ -567,7 +573,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                       className="btn-cancel"
                       style={{ padding: "0.5rem 0.85rem", whiteSpace: "nowrap" }}
                     >
-                      {savingCustomerName ? "Saving..." : "Save Name"}
+                      {savingCustomerName ? t(adminKey("loyalty_saving")) : t(adminKey("loyalty_saveName"))}
                     </button>
                   </div>
                 </form>
@@ -575,18 +581,18 @@ export const LoyaltySettingsClient: React.FC = () => {
                 {/* Section 2: Adjust Points */}
                 <form onSubmit={handleAdjustPoints}>
                   <div style={{ fontSize: "0.8rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: "0.75rem", color: "var(--theme-elevation-800)" }}>
-                    Adjust Points Balance
+                    {t(adminKey("loyalty_adjustTitle"))}
                   </div>
 
                   <div className="form-group" style={{ marginBottom: "0.85rem" }}>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: "0.3rem" }}>
-                      Points Delta (Use negative to deduct)
+                      {t(adminKey("loyalty_delta"))}
                     </label>
                     <input
                       type="number"
                       value={adjustPointsDelta}
                       onChange={(e) => setAdjustPointsDelta(Number(e.target.value))}
-                      placeholder="e.g. 100 or -50"
+                      placeholder={t(adminKey("loyalty_deltaPlaceholder"))}
                       required
                       style={{
                         width: "100%",
@@ -602,13 +608,13 @@ export const LoyaltySettingsClient: React.FC = () => {
 
                   <div className="form-group" style={{ marginBottom: "1rem" }}>
                     <label style={{ display: "block", fontSize: "0.75rem", fontWeight: 600, marginBottom: "0.3rem" }}>
-                      Reason / Note
+                      {t(adminKey("loyalty_reasonLabel"))}
                     </label>
                     <input
                       type="text"
                       value={adjustReason}
                       onChange={(e) => setAdjustReason(e.target.value)}
-                      placeholder="e.g. Delayed delivery compensation"
+                      placeholder={t(adminKey("loyalty_reasonPlaceholder"))}
                       required
                       style={{
                         width: "100%",
@@ -627,14 +633,14 @@ export const LoyaltySettingsClient: React.FC = () => {
                       onClick={() => setSelectedCustomer(null)}
                       className="btn-cancel"
                     >
-                      Close
+                      {t(adminKey("loyalty_close"))}
                     </button>
                     <button
                       type="submit"
                       disabled={adjusting}
                       className="btn-confirm"
                     >
-                      {adjusting ? "Updating..." : "Confirm Points Adjustment"}
+                      {adjusting ? t(adminKey("loyalty_updating")) : t(adminKey("loyalty_confirmAdjust"))}
                     </button>
                   </div>
                 </form>
@@ -653,7 +659,7 @@ export const LoyaltySettingsClient: React.FC = () => {
               <Search size={16} />
               <input
                 type="text"
-                placeholder="Search orders by Order ID, Customer Name, or Email..."
+                placeholder={t(adminKey("loyalty_searchOrders"))}
                 value={orderSearchQuery}
                 onChange={(e) => setOrderSearchQuery(e.target.value)}
               />
@@ -663,7 +669,7 @@ export const LoyaltySettingsClient: React.FC = () => {
               disabled={loadingOrders}
               className="loyalty-btn-search"
             >
-              {loadingOrders ? "Searching..." : "Search"}
+              {loadingOrders ? t(adminKey("loyalty_searching")) : t(adminKey("loyalty_search"))}
             </button>
             <button
               type="button"
@@ -672,7 +678,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                 fetchOrders("");
               }}
               className="loyalty-btn-refresh"
-              title="Reset Search"
+              title={t(adminKey("loyalty_resetSearch"))}
             >
               <RefreshCw size={16} />
             </button>
@@ -683,20 +689,20 @@ export const LoyaltySettingsClient: React.FC = () => {
             <table>
               <thead>
                 <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th className="text-right">Total ({storeCurrency.code})</th>
-                  <th className="text-right">Points Earned</th>
-                  <th className="text-right">Points Redeemed</th>
-                  <th>Status</th>
-                  <th className="text-right">Date</th>
+                  <th>{t(adminKey("loyalty_colOrder"))}</th>
+                  <th>{t(adminKey("loyalty_colCustomer"))}</th>
+                  <th className="text-right">{t(adminKey("loyalty_colTotal"), { code: storeCurrency.code })}</th>
+                  <th className="text-right">{t(adminKey("loyalty_colEarned"))}</th>
+                  <th className="text-right">{t(adminKey("loyalty_colRedeemed"))}</th>
+                  <th>{t(adminKey("loyalty_colStatus"))}</th>
+                  <th className="text-right">{t(adminKey("loyalty_colDate"))}</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.length === 0 ? (
                   <tr>
                     <td colSpan={7} style={{ textAlign: "center", padding: "2rem", color: "var(--theme-elevation-500)" }}>
-                      {loadingOrders ? "Loading orders..." : "No orders found."}
+                      {loadingOrders ? t(adminKey("loyalty_loadingOrders")) : t(adminKey("loyalty_noOrders"))}
                     </td>
                   </tr>
                 ) : (
@@ -712,7 +718,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                           {ord.customerName}
                           {ord.isGuest && (
                             <span style={{ marginLeft: "0.5rem", fontSize: "0.65rem", padding: "0.1rem 0.35rem", background: "var(--theme-elevation-150)", color: "var(--theme-elevation-600)", fontWeight: 700 }}>
-                              GUEST
+                              {t(adminKey("loyalty_guest"))}
                             </span>
                           )}
                         </div>
@@ -722,18 +728,18 @@ export const LoyaltySettingsClient: React.FC = () => {
                         {Number(ord.total || 0).toFixed(2)} {storeCurrency.code}
                       </td>
                       <td className="text-right" style={{ fontFamily: "monospace", fontWeight: 700, color: ord.pointsEarned > 0 ? "#10b981" : "var(--theme-elevation-500)" }}>
-                        {ord.pointsEarned > 0 ? `+${ord.pointsEarned} pts` : "0 pts"}
+                        {ord.pointsEarned > 0 ? `+${pts(ord.pointsEarned)}` : pts(0)}
                       </td>
                       <td className="text-right" style={{ fontFamily: "monospace", fontWeight: 700, color: ord.pointsRedeemed > 0 ? "#d97706" : "var(--theme-elevation-500)" }}>
-                        {ord.pointsRedeemed > 0 ? `-${ord.pointsRedeemed} pts` : "0 pts"}
+                        {ord.pointsRedeemed > 0 ? `-${pts(ord.pointsRedeemed)}` : pts(0)}
                       </td>
                       <td>
                         <span className={`status-pill ${ord.status}`}>
-                          {ord.status}
+                          {ORDER_STATUS_KEYS[ord.status] ? t(adminKey(ORDER_STATUS_KEYS[ord.status]!)) : ord.status}
                         </span>
                       </td>
                       <td className="text-right" style={{ fontSize: "0.75rem", color: "var(--theme-elevation-500)", whiteSpace: "nowrap" }}>
-                        {new Date(ord.createdAt).toLocaleDateString()}
+                        {new Date(ord.createdAt).toLocaleDateString(locale)}
                       </td>
                     </tr>
                   ))
@@ -750,14 +756,14 @@ export const LoyaltySettingsClient: React.FC = () => {
           <div className="loyalty-card">
             <h3 className="loyalty-card-title">
               <Sliders size={18} color="#d97706" />
-              Earning Configuration
+              {t(adminKey("loyalty_earningTitle"))}
             </h3>
             <p className="loyalty-card-desc">
-              Define the base rate at which customers earn points on checkout subtotals.
+              {t(adminKey("loyalty_earningDesc"))}
             </p>
 
             <div className="form-group">
-              <label>Base Earning Rate (Points per 1 {storeCurrency.code})</label>
+              <label>{t(adminKey("loyalty_earningRate"), { code: storeCurrency.code })}</label>
               <input
                 type="number"
                 min="0.1"
@@ -765,32 +771,32 @@ export const LoyaltySettingsClient: React.FC = () => {
                 value={settings.earningRate}
                 onChange={(e) => setSettings({ ...settings, earningRate: Number(e.target.value) })}
               />
-              <p className="help-text">Example: 1 means spending 1.00 {storeCurrency.code} grants 1 point (before VIP multiplier).</p>
+              <p className="help-text">{t(adminKey("loyalty_earningRateHelp"), { code: storeCurrency.code })}</p>
             </div>
 
             <div className="form-group">
-              <label>Single Order Collect Limit (Max points per order)</label>
+              <label>{t(adminKey("loyalty_collectLimit"))}</label>
               <input
                 type="number"
                 min="100"
                 value={settings.collectLimit || 5000}
                 onChange={(e) => setSettings({ ...settings, collectLimit: Number(e.target.value) })}
               />
-              <p className="help-text">Cap maximum points a buyer can accumulate from an individual purchase.</p>
+              <p className="help-text">{t(adminKey("loyalty_collectLimitHelp"))}</p>
             </div>
           </div>
 
           <div className="loyalty-card">
             <h3 className="loyalty-card-title">
               <Award size={18} color="#d97706" />
-              Redemption & Discounts
+              {t(adminKey("loyalty_redemptionTitle"))}
             </h3>
             <p className="loyalty-card-desc">
-              Define how much store credit / discount points are worth when redeemed in checkout.
+              {t(adminKey("loyalty_redemptionDesc"))}
             </p>
 
             <div className="form-group">
-              <label>Redemption Value ({storeCurrency.code} Discount per 100 Points)</label>
+              <label>{t(adminKey("loyalty_redemptionValue"), { code: storeCurrency.code })}</label>
               <input
                 type="number"
                 min="0.5"
@@ -798,13 +804,13 @@ export const LoyaltySettingsClient: React.FC = () => {
                 value={settings.redemptionRate}
                 onChange={(e) => setSettings({ ...settings, redemptionRate: Number(e.target.value) })}
               />
-              <p className="help-text">Example: 5 means 100 points = 5.00 {storeCurrency.code} discount off current order total.</p>
+              <p className="help-text">{t(adminKey("loyalty_redemptionHelp"), { code: storeCurrency.code })}</p>
             </div>
 
             <div className="form-group">
               <div className="input-row">
                 <div>
-                  <label>Min Redeem Points</label>
+                  <label>{t(adminKey("loyalty_minRedeem"))}</label>
                   <input
                     type="number"
                     min="0"
@@ -814,7 +820,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label>Max Redeem Points</label>
+                  <label>{t(adminKey("loyalty_maxRedeem"))}</label>
                   <input
                     type="number"
                     min="100"
@@ -831,54 +837,54 @@ export const LoyaltySettingsClient: React.FC = () => {
           <div className="loyalty-card" style={{ gridColumn: "1 / -1" }}>
             <h3 className="loyalty-card-title">
               <Sparkles size={18} color="#d97706" />
-              Storefront Display Messages
+              {t(adminKey("loyalty_messagesTitle"))}
             </h3>
             <p className="loyalty-card-desc">
-              Customize the promotional messages displayed on the Product Detail Page and Checkout. Use <strong>%s</strong> as the placeholder where the calculated points will appear. All messages are automatically wrapped with translate (<code>__</code>) for multilingual stores.
+              {t(adminKey("loyalty_messagesDesc"))}
             </p>
 
             <div className="form-group">
-              <label>Product Detail Page Message</label>
+              <label>{t(adminKey("loyalty_productMessage"))}</label>
               <input
                 type="text"
                 value={settings.productPointsMessage || ""}
-                placeholder="Loyalty Circle: Earn %s reward points on this item and level up your VIP tier."
+                placeholder={t(adminKey("loyalty_productMessagePlaceholder"))}
                 onChange={(e) =>
                   setSettings({ ...settings, productPointsMessage: e.target.value })
                 }
               />
               <p className="help-text">
-                Displayed under the product price. Use <code>%s</code> for the points amount. Example: <em>Loyalty Circle: Earn %s reward points on this item and level up your VIP tier.</em>
+                {t(adminKey("loyalty_productMessageHelp"))}
               </p>
             </div>
 
             <div className="form-group">
-              <label>Checkout Message (Guest Customer)</label>
+              <label>{t(adminKey("loyalty_guestMessage"))}</label>
               <input
                 type="text"
                 value={settings.checkoutPointsMessage || ""}
-                placeholder="Sign in or create an account to earn ~%s points and unlock VIP perks with Loyalty Circle."
+                placeholder={t(adminKey("loyalty_guestMessagePlaceholder"))}
                 onChange={(e) =>
                   setSettings({ ...settings, checkoutPointsMessage: e.target.value })
                 }
               />
               <p className="help-text">
-                Displayed in the order summary for guest shoppers. Use <code>%s</code> for the estimated points.
+                {t(adminKey("loyalty_guestMessageHelp"))}
               </p>
             </div>
 
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label>Checkout Earning Note (Logged-In Customer - Optional)</label>
+              <label>{t(adminKey("loyalty_earnMessage"))}</label>
               <input
                 type="text"
                 value={settings.checkoutEarnMessage || ""}
-                placeholder="Complete your order to earn +%s points (%sx tier multiplier)"
+                placeholder={t(adminKey("loyalty_earnMessagePlaceholder"))}
                 onChange={(e) =>
                   setSettings({ ...settings, checkoutEarnMessage: e.target.value })
                 }
               />
               <p className="help-text">
-                Optional note in checkout for logged-in members. Use <code>%s</code> for points earned.
+                {t(adminKey("loyalty_earnMessageHelp"))}
               </p>
             </div>
           </div>
@@ -891,12 +897,12 @@ export const LoyaltySettingsClient: React.FC = () => {
           <table>
             <thead>
               <tr>
-                <th>Tier Name</th>
-                <th>Badge Label</th>
-                <th>Min Points Milestone</th>
-                <th>Points Multiplier</th>
-                <th>Free Shipping Perk</th>
-                <th>Accent Color</th>
+                <th>{t(adminKey("loyalty_colTierName"))}</th>
+                <th>{t(adminKey("loyalty_colBadge"))}</th>
+                <th>{t(adminKey("loyalty_colMinPoints"))}</th>
+                <th>{t(adminKey("loyalty_colMultiplier"))}</th>
+                <th>{t(adminKey("loyalty_colFreeShipping"))}</th>
+                <th>{t(adminKey("loyalty_colColor"))}</th>
               </tr>
             </thead>
             <tbody>
@@ -977,7 +983,7 @@ export const LoyaltySettingsClient: React.FC = () => {
                         onChange={(e) => handleTierChange(idx, "freeShipping", e.target.checked)}
                         style={{ accentColor: "#d97706" }}
                       />
-                      <span>Free Shipping VIP</span>
+                      <span>{t(adminKey("loyalty_freeShipping"))}</span>
                     </label>
                   </td>
                   <td>
@@ -1006,42 +1012,42 @@ export const LoyaltySettingsClient: React.FC = () => {
           <div className="loyalty-card">
             <h3 className="loyalty-card-title">
               <Gift size={18} color="#d97706" />
-              Welcome / Signup Bonus
+              {t(adminKey("loyalty_welcomeTitle"))}
             </h3>
             <p className="loyalty-card-desc">
-              Automatically awarded to new customers upon creating an account.
+              {t(adminKey("loyalty_welcomeDesc"))}
             </p>
 
             <div className="form-group">
-              <label>Signup Bonus Points</label>
+              <label>{t(adminKey("loyalty_welcomePoints"))}</label>
               <input
                 type="number"
                 min="0"
                 value={settings.welcomeBonus}
                 onChange={(e) => setSettings({ ...settings, welcomeBonus: Number(e.target.value) })}
               />
-              <p className="help-text">Granted on customer registration to incentivize first purchases.</p>
+              <p className="help-text">{t(adminKey("loyalty_welcomeHelp"))}</p>
             </div>
           </div>
 
           <div className="loyalty-card">
             <h3 className="loyalty-card-title">
               <Award size={18} color="#d97706" />
-              Tier Upgrade Celebration Bonus
+              {t(adminKey("loyalty_upgradeTitle"))}
             </h3>
             <p className="loyalty-card-desc">
-              Awarded instantly when a customer crosses a lifetime milestone and levels up to a higher VIP Tier.
+              {t(adminKey("loyalty_upgradeDesc"))}
             </p>
 
             <div className="form-group">
-              <label>Tier Promotion Bonus Points</label>
+              <label>{t(adminKey("loyalty_upgradePoints"))}</label>
               <input
                 type="number"
                 min="0"
                 value={settings.tierUpgradeBonus}
                 onChange={(e) => setSettings({ ...settings, tierUpgradeBonus: Number(e.target.value) })}
               />
-              <p className="help-text">Surprise & delight perk when ascending the VIP ladder.</p>
+              <p className="help-text">{t(adminKey("loyalty_upgradeHelp"))}</p>
             </div>
           </div>
         </div>

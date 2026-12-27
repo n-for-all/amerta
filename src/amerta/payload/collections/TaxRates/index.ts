@@ -8,6 +8,7 @@ import type { CollectionConfig } from "payload";
 import { getByCountry } from "./handlers/get-by-country";
 import { uniqueDefault } from "./hooks/unique-default";
 
+import { L, S } from "@/amerta/i18n/admin";
 export const TaxRates: CollectionConfig = {
   slug: "tax-rate",
   labels: {
@@ -28,26 +29,28 @@ export const TaxRates: CollectionConfig = {
   fields: [
     {
       name: "name",
+      label: L("cron_name"),
       type: "text",
       required: true,
     },
     {
       name: "taxType",
+      label: L("label_taxType"),
       type: "select",
       required: true,
       defaultValue: "default",
       options: [
         {
-          label: "Default Tax",
+          label: L("label_defaultTax"),
           value: "default",
         },
         {
-          label: "Specific Country Tax",
+          label: L("label_specificCountryTax"),
           value: "specific",
         },
       ],
       admin: {
-        description: "Choose if this is a default tax rate or specific to certain shipping countries",
+        description: L("taxRates_chooseIfThisIsADefault"),
       },
     },
     {
@@ -90,25 +93,26 @@ export const TaxRates: CollectionConfig = {
           };
         }
       },
-      label: "Shipping Countries",
+      label: L("label_shippingCountries"),
       admin: {
-        description: "Select countries from shipping methods",
+        description: L("taxRates_selectCountriesFromShippingMethods"),
         condition: (data) => data.taxType === "specific",
       },
     },
     {
       name: "rate",
-      label: "Rate (%)",
+      label: L("label_rate"),
       type: "number",
-      admin: { placeholder: "In percentage %" },
+      admin: { placeholder: S("label_inPercentage") },
     },
     {
       name: "code",
+      label: L("label_code"),
       type: "text",
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -127,7 +131,7 @@ export const TaxRates: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,

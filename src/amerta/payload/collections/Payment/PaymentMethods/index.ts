@@ -16,6 +16,7 @@ import { preventDuplicate } from "./hooks/prevent-duplicate";
 import { camelSlug } from "@/amerta/utilities/camelSlug";
 import { executePaymentMethodConfirm } from "./handlers/execute-payment-method-confirm";
 
+import { L } from "@/amerta/i18n/admin";
 export const PaymentMethods: CollectionConfig = {
   slug: "payment-method",
   admin: {
@@ -41,25 +42,28 @@ export const PaymentMethods: CollectionConfig = {
       fields: [
         {
           name: "name",
+          label: L("cron_name"),
           type: "text",
           required: true,
           admin: {
-            description: "Internal name for the payment method (e.g., 'Credit Card', 'PayPal')",
+            description: L("payments_internalNameForThePaymentMethod"),
           },
         },
         {
           name: "label",
+          label: L("mcpKeys_label"),
           type: "text",
           required: true,
           localized: true,
           admin: {
-            description: "Label visible to customers at checkout",
+            description: L("payments_labelVisibleToCustomersAtCheckout"),
           },
         },
       ],
     },
     {
       name: "type",
+      label: L("label_type"),
       type: "select",
       required: true,
       unique: true,
@@ -68,7 +72,7 @@ export const PaymentMethods: CollectionConfig = {
         value: adapter.slug,
       })),
       admin: {
-        description: "Type of payment method",
+        description: L("payments_typeOfPaymentMethod"),
       },
     },
     ...PAYMENT_ADAPTERS.map(
@@ -84,65 +88,72 @@ export const PaymentMethods: CollectionConfig = {
     ),
     {
       name: "salesChannels",
+      label: L("collection_salesChannel"),
       type: "relationship",
       relationTo: "sales-channel",
       hasMany: true,
       required: true,
       admin: {
-        description: "This payment method will only be available in the selected sales channels.",
+        description: L("payments_thisPaymentMethodWillOnlyBe"),
       },
     },
     {
       name: "currencies",
       type: "relationship",
       relationTo: "currency",
-      label: "Supported currencies by the payment gateway",
+      label: L("payments_supportedCurrenciesByThePaymentGateway"),
       hasMany: true,
       filterOptions: filterCurrencies,
       admin: {
-        description: "If the sales channel currency is not supported by the payment method, the currency conversion will be handled at checkout using the first supported currency.",
+        description: L("payments_ifTheSalesChannelCurrencyIs"),
         condition: (data) => !!data?.salesChannels,
       },
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "textarea",
       admin: {
-        description: "Internal description of this payment method",
+        description: L("payments_internalDescriptionOfThisPaymentMethod"),
       },
     },
     {
       name: "publicDescription",
+      label: L("label_publicDescription"),
       type: "textarea",
       localized: true,
       admin: {
-        description: "Description visible to customers",
+        description: L("payments_descriptionVisibleToCustomers"),
       },
     },
     {
       name: "active",
+      label: L("cartStatus_active"),
       type: "checkbox",
       defaultValue: true,
       admin: {
         position: "sidebar",
-        description: "Enable or disable this payment method",
+        description: L("payments_enableOrDisableThisPaymentMethod"),
       },
     },
     {
       name: "order",
+      label: L("label_sortOrder"),
       type: "number",
       defaultValue: 0,
       admin: {
         position: "sidebar",
-        description: "Order of this payment method in the list",
+        description: L("payments_orderOfThisPaymentMethodIn"),
       },
     },
     {
       name: "icons",
+      label: L("label_icons"),
       type: "array",
       fields: [
         {
           name: "image",
+          label: L("label_image"),
           type: "upload",
           relationTo: "media",
           localized: true,
@@ -150,7 +161,7 @@ export const PaymentMethods: CollectionConfig = {
         },
       ],
       admin: {
-        description: "Images/icons for this payment method",
+        description: L("payments_imagesIconsForThisPaymentMethod"),
         position: "sidebar",
       },
     },

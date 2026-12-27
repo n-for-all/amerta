@@ -2,11 +2,12 @@ import type { GlobalConfig } from "payload";
 
 import { link } from "@/amerta/fields/link/link";
 import { revalidateFooter } from "@/amerta/theme/blocks/common/Footer/hooks/revalidateFooter";
+import { L, S } from "@/amerta/i18n/admin";
 
 export const Footer: GlobalConfig = {
   slug: "footer",
   admin: {
-    group: "Settings",
+    group: S("nav_manage"),
   },
   access: {
     read: () => true,
@@ -14,12 +15,12 @@ export const Footer: GlobalConfig = {
   fields: [
     {
       name: "title",
-      label: "Footer Title",
+      label: L("label_footerTitle"),
       type: "text",
       localized: true,
       required: false,
       admin: {
-        description: "Optional title to display above the logo",
+        description: L("blocks_optionalTitleToDisplayAboveThe"),
       },
     },
     {
@@ -27,13 +28,13 @@ export const Footer: GlobalConfig = {
       fields: [
         {
           name: "logoLight",
-          label: "Logo (Light Mode)",
+          label: L("label_logoLightMode"),
           type: "upload",
           relationTo: "media",
           required: false,
           admin: {
             width: "50%",
-            description: "Logo to display in light mode. SVG recommended for best quality.",
+            description: L("blocks_logoToDisplayInLightMode"),
           },
           filterOptions: {
             mimeType: {
@@ -43,13 +44,13 @@ export const Footer: GlobalConfig = {
         },
         {
           name: "logoDark",
-          label: "Logo (Dark Mode)",
+          label: L("label_logoDarkMode"),
           type: "upload",
           relationTo: "media",
           required: false,
           admin: {
             width: "50%",
-            description: "Logo to display in dark mode. SVG recommended for best quality.",
+            description: L("blocks_logoToDisplayInDarkMode"),
           },
           filterOptions: {
             mimeType: {
@@ -61,21 +62,21 @@ export const Footer: GlobalConfig = {
     },
     {
       name: "logoClassName",
-      label: "Logo Class Name",
+      label: L("label_logoClassName"),
       type: "text",
       required: false,
       admin: {
-        description: "Custom CSS classes to apply to the footer logo element",
+        description: L("blocks_customCssClassesToApplyTo"),
       },
     },
     {
       name: "description",
-      label: "Footer Description",
+      label: L("label_footerDescription"),
       type: "textarea",
       localized: true,
       required: false,
       admin: {
-        description: "Description text to display under the logo",
+        description: L("blocks_descriptionTextToDisplayUnderThe"),
       },
     },
     link({
@@ -83,32 +84,32 @@ export const Footer: GlobalConfig = {
       required: false,
       overrides: {
         name: "footerButton",
-        label: "Footer Button",
+        label: L("label_footerButton"),
       },
     }),
     {
       name: "footerMenus",
-      label: "Footer Menus",
+      label: L("label_footerMenus"),
       type: "array",
       fields: [
         {
           name: "title",
-          label: "Menu Title",
+          label: L("label_menuTitle"),
           type: "text",
           localized: true,
           required: true,
           admin: {
-            description: "Custom title for this menu section",
+            description: L("blocks_customTitleForThisMenuSection"),
           },
         },
         {
           name: "menu",
-          label: "Menu",
+          label: L("label_menu"),
           type: "relationship",
           relationTo: "menu", // adjust to your menu collection name
           required: false,
           admin: {
-            description: "Select a menu to display in this footer section",
+            description: L("blocks_selectAMenuToDisplayIn"),
           },
         },
       ],
@@ -121,77 +122,77 @@ export const Footer: GlobalConfig = {
       },
     }, {
       name: "footerBottomMenu",
-      label: "Footer Bottom Menu",
+      label: L("label_footerBottomMenu"),
       type: "group",
       fields: [
         {
           name: "menu",
-          label: "Menu",
+          label: L("label_menu"),
           type: "relationship",
           relationTo: "menu", // adjust to your menu collection name
           required: false,
           admin: {
-            description: "Select a menu to display in this footer section",
+            description: L("blocks_selectAMenuToDisplayIn"),
           },
         },
       ]
     },
     {
       name: "footerForm",
-      label: "Footer Form",
+      label: L("label_footerForm"),
       type: "group",
       fields: [
         {
           name: "enable",
-          label: "Enable Form (ex: Newsletter)",
+          label: L("blocks_enableFormExNewsletter"),
           type: "checkbox",
           defaultValue: false,
           admin: {
-            description: "Enable a form in the footer (e.g., newsletter signup, contact form)",
+            description: L("blocks_enableAFormInTheFooter"),
           },
         },
         {
           name: "form",
-          label: "Select Form",
+          label: L("label_selectForm"),
           type: "relationship",
           relationTo: "forms", // adjust to your forms collection name
           required: false,
           admin: {
             condition: (_, siblingData) => siblingData?.enable,
-            description: "Select which form to display in the footer",
+            description: L("blocks_selectWhichFormToDisplayIn"),
           },
         },
         {
           name: "title",
-          label: "Form Title",
+          label: L("label_formTitle"),
           type: "text",
           required: false,
           localized: true,
           admin: {
             condition: (_, siblingData) => siblingData?.enable,
-            description: "Optional custom title for the form section",
+            description: L("blocks_optionalCustomTitleForTheForm"),
           },
         },
         {
           name: "description",
-          label: "Form Description",
+          label: L("label_formDescription"),
           type: "textarea",
           required: false,
           localized: true,
           admin: {
             condition: (_, siblingData) => siblingData?.enable,
-            description: "Optional description text above the form",
+            description: L("blocks_optionalDescriptionTextAboveTheForm"),
           },
         },
       ],
     },
     {
       name: "socialMedia",
-      label: "Social Media Links",
+      label: L("label_socialMediaLinks"),
       type: "array",
       admin: {
         initCollapsed: true,
-        description: "Add links to your social media profiles to display in the footer",
+        description: L("blocks_addLinksToYourSocialMedia"),
         components: {
           RowLabel: "@/amerta/theme/blocks/common/Footer/RowLabel#SocialMediaRowLabel",
         },
@@ -199,7 +200,7 @@ export const Footer: GlobalConfig = {
       fields: [
         {
           name: "platform",
-          label: "Platform",
+          label: L("label_platform"),
           type: "select",
           required: true,
           options: [
@@ -215,7 +216,7 @@ export const Footer: GlobalConfig = {
         },
         {
           name: "url",
-          label: "URL",
+          label: L("label_url"),
           type: "text",
           required: true,
           validate: (val) => {
@@ -233,22 +234,22 @@ export const Footer: GlobalConfig = {
     },
     {
       name: "copyright",
-      label: "Copyright Text",
+      label: L("label_copyrightText"),
       type: "text",
       required: false,
       localized: true,
       defaultValue: "© 2024 Your Company Name. All rights reserved.",
       admin: {
-        description: "Copyright notice displayed at the bottom of the footer",
+        description: L("blocks_copyrightNoticeDisplayedAtTheBottom"),
       },
     },
     {
       name: "className",
-      label: "Footer Class Name",
+      label: L("label_footerClassName"),
       type: "text",
       required: false,
       admin: {
-        description: "Custom CSS classes to apply to the footer element",
+        description: L("blocks_customCssClassesToApplyTo2"),
       },
     },
   ],

@@ -4,7 +4,7 @@ import React from "react";
 import { TrendingUp } from "lucide-react";
 import { ResponsiveContainer, LineChart, Line, Tooltip } from "recharts";
 import styles from "./index.module.scss";
-import { formatPrice } from "./Dashboard";
+import { formatPrice, useAdminText } from "./Dashboard";
 import { Currency } from "@/payload-types";
 
 type Props = {
@@ -13,6 +13,7 @@ type Props = {
 };
 
 export const GrowthChart: React.FC<Props> = ({ data, currency }) => {
+  const { tr } = useAdminText();
   const chartData = data.map((day) => ({
     date: day.date,
     value: day.sales > 0 ? day.sales / (day.orders || 1) : 0, // Assuming you add order count to chartData in API, otherwise just use sales
@@ -23,14 +24,14 @@ export const GrowthChart: React.FC<Props> = ({ data, currency }) => {
   return (
     <div className={styles.statCard}>
       <div className={styles.cardHeader}>
-        <span className={styles.cardTitle}>Avg. Order Value Trend</span>
+        <span className={styles.cardTitle}>{tr("dash_aovTrend")}</span>
         <TrendingUp className={styles.iconTiny} />
       </div>
 
       <div className={styles.growthContainer}>
         <div className={styles.growthValue}>
           {formatPrice(currentVal, currency)}
-          <span className={styles.growthLabel}>Today</span>
+          <span className={styles.growthLabel}>{tr("dash_today")}</span>
         </div>
 
         <div className={styles.sparkline}>

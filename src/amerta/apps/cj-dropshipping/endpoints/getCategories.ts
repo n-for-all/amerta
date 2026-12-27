@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { CJClient } from "../services/cjClient";
 
 export const getCategoriesEndpoint: Endpoint = {
@@ -16,7 +17,7 @@ export const getCategoriesEndpoint: Endpoint = {
     } catch (err: any) {
       return Response.json(
         {
-          error: err.message || "Failed to fetch CJ categories.",
+          error: err.message || at("cj_ep_categoriesFailed", null, req),
         },
         { status: 400 },
       );

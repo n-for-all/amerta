@@ -20,7 +20,7 @@ $chart-blue: #3b82f6;
 }
 
 .dashboardContainer {
-    font-family: -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    font-family: var(--font-body);
     color: $text-primary;
 
     background: #f8f8f8;
@@ -85,7 +85,7 @@ $chart-blue: #3b82f6;
     width: 0.8rem;
     height: 0.8rem;
     opacity: 0.5;
-    margin-left: auto;
+    margin-inline-start: auto;
 }
 
 .statsGrid {
@@ -247,7 +247,7 @@ $chart-blue: #3b82f6;
 .dropdownPopup {
     position: absolute;
     top: 110%;
-    right: 0;
+    inset-inline-end: 0;
     z-index: 50;
     background: var(--theme-elevation-0);
     border: 1px solid var(--theme-elevation-150);
@@ -267,7 +267,7 @@ $chart-blue: #3b82f6;
 }
 
 .channelOption {
-    text-align: left;
+    text-align: start;
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
     color: var(--theme-text-primary);
@@ -381,7 +381,7 @@ $chart-blue: #3b82f6;
 .datePickerPopup {
     position: absolute;
     top: 110%;
-    right: 0;
+    inset-inline-end: 0;
     z-index: 50;
     background: var(--theme-elevation-0);
     border: 1px solid var(--theme-elevation-150);
@@ -469,7 +469,7 @@ $chart-blue: #3b82f6;
     }
 
     .productStats {
-        text-align: right;
+        text-align: end;
     }
 
     .productRevenue {

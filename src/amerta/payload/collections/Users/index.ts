@@ -7,7 +7,6 @@
 import type { CollectionConfig } from "payload";
 
 import { admins } from "@/amerta/access/admins";
-import { anyone } from "@/amerta/access/anyone";
 import adminsAndUser from "./access/adminsAndUser";
 import { checkRole } from "@/amerta/access/checkRole";
 import { ensureFirstUserIsAdmin } from "./hooks/ensureFirstUserIsAdmin";
@@ -15,6 +14,7 @@ import { loginAfterCreate } from "./hooks/loginAfterCreate";
 import validateBeforeChange from "./hooks/validateBeforeChange";
 import { NextResponse } from "next/server";
 import { User } from "@/payload-types";
+import { L } from "@/amerta/i18n/admin";
 
 const Users: CollectionConfig = {
   slug: "users",
@@ -25,7 +25,9 @@ const Users: CollectionConfig = {
   },
   access: {
     read: adminsAndUser,
-    create: anyone,
+    // Only an administrator adds staff. The very first account is made on Payload's first-register page, which
+    // does not ask; a stranger posting to /api/users must not get a staff account.
+    create: admins,
     update: adminsAndUser,
     delete: admins,
     admin: ({ req: { user } }) => checkRole(["admin"], user as User),
@@ -38,20 +40,22 @@ const Users: CollectionConfig = {
   fields: [
     {
       name: "name",
+      label: L("cron_name"),
       type: "text",
     },
     {
       name: "roles",
+      label: L("label_roles"),
       type: "select",
       hasMany: true,
       defaultValue: ["user"],
       options: [
         {
-          label: "admin",
+          label: L("label_admin"),
           value: "admin",
         },
         {
-          label: "user",
+          label: L("label_user"),
           value: "user",
         },
       ],
@@ -66,7 +70,7 @@ const Users: CollectionConfig = {
     },
     {
       name: "skipSync",
-      label: "Skip Sync",
+      label: L("label_skipSync"),
       type: "checkbox",
       admin: {
         position: "sidebar",

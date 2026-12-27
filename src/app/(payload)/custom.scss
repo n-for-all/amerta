@@ -1,0 +1,119 @@
+// Arabic admin: IBM Plex Sans Arabic for Arabic letters (the system fonts have no real bold weights for Arabic,
+// so 600 looked like 400). Served from the store itself (@fontsource), only the Arabic letters; Latin text keeps
+// Payload's own font.
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
+
+html[lang="ar"] {
+  --font-body: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+// Right-to-left: arrows that mean "forward" or "opens elsewhere" point the reading way
+// (only inside links and buttons: the dashboard's up/down trend arrows keep their meaning)
+html[dir="RTL" i] :is(a, button) :is(.lucide-arrow-up-right, .lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-right, .lucide-chevron-left, .lucide-external-link) {
+  transform: scaleX(-1);
+}
+
+// Thin scrollbars everywhere in the admin, in the theme's own grey (light and dark)
+html,
+html * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-elevation-250) transparent;
+}
+
+// Right-to-left: scrollbars stay on the right. The browser puts a scrollbar on the left of anything laid out
+// right to left, so the scrolling box itself is left to right and its content right to left. The dir="rtl"
+// attribute is untouched, so Payload's own [dir='rtl'] rules still apply.
+html[dir="RTL" i] {
+  direction: ltr;
+  body,
+  .amerta-scroll > * {
+    direction: rtl;
+  }
+  .amerta-scroll {
+    direction: ltr;
+  }
+}
+
+// Right-to-left header: Payload spaces its header actions with margin-right, which is not mirrored, so in Arabic
+// the actions ran into the language picker. Put the space on the other side.
+html[dir="RTL" i] .app-header {
+  .app-header__actions-wrapper,
+  .app-header__last-action,
+  .app-header__actions {
+    margin-right: 0;
+  }
+  .app-header__actions-wrapper,
+  .app-header__last-action {
+    margin-left: var(--base);
+  }
+}
+
+// Manage → MCP Keys as a table: a row per collection, Find / Create / Update / Delete in fixed columns
+// (fields set up by compactMcpKeys in src/payload.config.ts)
+.mcp-perm.group-field {
+  margin: 0 !important;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--theme-elevation-100);
+
+  .group-field__wrap {
+    display: grid;
+    grid-template-columns: minmax(180px, 260px) 1fr;
+    align-items: center;
+    gap: 16px;
+  }
+  .group-field__header {
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .group-field__title {
+    font-size: 14px;
+    font-weight: 400;
+    margin: 0;
+  }
+  .render-fields {
+    display: grid;
+    grid-template-columns: repeat(4, 110px);
+    gap: 0;
+    margin: 0;
+  }
+  .mcp-op {
+    margin: 0 !important;
+  }
+  .mcp-op--find { grid-column: 1; }
+  .mcp-op--create { grid-column: 2; }
+  .mcp-op--update { grid-column: 3; }
+  .mcp-op--delete { grid-column: 4; }
+}
+
+.mcp-tools.group-field {
+  margin: 0 !important;
+
+  .group-field__header { display: none; }
+  .render-fields > .field-type {
+    margin: 0 !important;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--theme-elevation-100);
+  }
+}
+
+// The header row: "Select all", then a checkbox above each column that ticks the whole column
+.mcp-head {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--theme-elevation-150);
+  font-weight: 500;
+
+  &__title { color: var(--theme-elevation-500); font-weight: 400; }
+  &__columns {
+    display: grid;
+    grid-template-columns: repeat(4, 110px);
+  }
+  &--tools { display: block; }
+}

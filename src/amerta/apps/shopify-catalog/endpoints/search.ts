@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { callCatalog, getCatalogSettings } from "../services/catalog";
 
 const minor = (v: any) => (v === "" || v === undefined || v === null || isNaN(Number(v)) ? undefined : Math.round(Number(v) * 100));
@@ -34,7 +35,7 @@ export const searchCatalogEndpoint: Endpoint = {
       const result = await callCatalog(settings, "search_catalog", catalog);
       return Response.json({ ...result, catalogId: catalog.catalog_id || null });
     } catch (error: any) {
-      return Response.json({ error: error.message || "Search failed" }, { status: 500 });
+      return Response.json({ error: error.message || at("shopifyCatalog_searchFailed", null, req) }, { status: 500 });
     }
   }),
 };

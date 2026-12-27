@@ -100,10 +100,22 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL(`/${DEFAULT_LOCALE}/__missing__`, request.url));
   }
   if (pathname.startsWith(`/${ADMIN_PATH}`)) {
+    // Admin language: until a staff member picks one (their account → Language, kept in Payload's payload-lng
+    // cookie), the admin is in the site's chosen language (ADMIN_LANGUAGE), not whatever the browser asks for
+    const adminLanguage = process.env.ADMIN_LANGUAGE === "ar" ? "ar" : "en";
+    const languageCookie = request.cookies.get("payload-lng")?.value;
+    const next = () => {
+      if (languageCookie) return NextResponse.next();
+      const headers = new Headers(request.headers);
+      headers.set("cookie", [request.headers.get("cookie"), `payload-lng=${adminLanguage}`].filter(Boolean).join("; "));
+      const response = NextResponse.next({ request: { headers } });
+      response.cookies.set("payload-lng", adminLanguage, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+      return response;
+    };
     const publicAdminRoutes = [`/${ADMIN_PATH}/login`, `/${ADMIN_PATH}/logout`, `/${ADMIN_PATH}/forgot`, `/${ADMIN_PATH}/create-first-user`, `/${ADMIN_PATH}/reset/`];
 
     if (publicAdminRoutes.includes(pathname)) {
-      return NextResponse.next();
+      return next();
     }
 
     const token = request.cookies.get("payload-token")?.value;
@@ -127,7 +139,7 @@ export async function proxy(request: NextRequest) {
     //   response.cookies.delete("payload-token");
     //   return response;
     // }
-    return NextResponse.next();
+    return next();
   }
 
   const redirected = await findRedirect(request);

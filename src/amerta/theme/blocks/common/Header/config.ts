@@ -2,10 +2,11 @@ import type { GlobalConfig } from "payload";
 
 import { link } from "@/amerta/fields/link/link";
 import { revalidateHeader } from "@/amerta/theme/blocks/common/Header/hooks/revalidateHeader";
+import { L, S } from "@/amerta/i18n/admin";
 
 export const Header: GlobalConfig = {
   admin: {
-    group: "Settings",
+    group: S("nav_manage"),
   },
   label: {
     singular: "Header",
@@ -21,22 +22,22 @@ export const Header: GlobalConfig = {
       fields: [
         {
           name: "menu",
-          label: "Primary Menu",
+          label: L("label_primaryMenu"),
           type: "relationship",
           relationTo: "menu", // adjust to your menu collection name
           required: false,
           admin: {
-            description: "Select a menu to display in the header navigation",
+            description: L("blocks_selectAMenuToDisplayIn2"),
           },
         },
         {
           name: "secondary-menu",
-          label: "Secondary Menu",
+          label: L("label_secondaryMenu"),
           type: "relationship",
           relationTo: "menu", // adjust to your menu collection name
           required: false,
           admin: {
-            description: "Select a menu to display in the header navigation",
+            description: L("blocks_selectAMenuToDisplayIn2"),
           },
         },
       ],
@@ -46,13 +47,13 @@ export const Header: GlobalConfig = {
       fields: [
         {
           name: "logoLight",
-          label: "Logo (Light Mode)",
+          label: L("label_logoLightMode"),
           type: "upload",
           relationTo: "media",
           required: false,
           admin: {
             width: "50%",
-            description: "Logo to display in light mode. SVG recommended for best quality.",
+            description: L("blocks_logoToDisplayInLightMode"),
           },
           filterOptions: {
             mimeType: {
@@ -62,13 +63,13 @@ export const Header: GlobalConfig = {
         },
         {
           name: "logoDark",
-          label: "Logo (Dark Mode)",
+          label: L("label_logoDarkMode"),
           type: "upload",
           relationTo: "media",
           required: false,
           admin: {
             width: "50%",
-            description: "Logo to display in dark mode. SVG recommended for best quality.",
+            description: L("blocks_logoToDisplayInDarkMode"),
           },
           filterOptions: {
             mimeType: {
@@ -80,11 +81,11 @@ export const Header: GlobalConfig = {
     },
     {
       name: "logoClassName",
-      label: "Logo Class Name",
+      label: L("label_logoClassName"),
       type: "text",
       required: false,
       admin: {
-        description: "Custom CSS classes to apply to the logo element",
+        description: L("blocks_customCssClassesToApplyTo3"),
       },
     },
     {
@@ -92,36 +93,36 @@ export const Header: GlobalConfig = {
       fields: [
         {
           name: "enableThemeSwitch",
-          label: "Enable Theme Switch",
+          label: L("label_enableThemeSwitch"),
           type: "checkbox",
           defaultValue: false,
           admin: {
             width: "50%",
-            description: "Allow users to toggle between light and dark mode",
+            description: L("blocks_allowUsersToToggleBetweenLight"),
           },
         },
         {
           name: "defaultTheme",
-          label: "Default Theme",
+          label: L("label_defaultTheme"),
           type: "select",
           defaultValue: "light",
           options: [
             {
-              label: "Light",
+              label: L("label_light"),
               value: "light",
             },
             {
-              label: "Dark",
+              label: L("label_dark"),
               value: "dark",
             },
             {
-              label: "System",
+              label: L("label_system"),
               value: "system",
             },
           ],
           admin: {
             width: "50%",
-            description: "Default theme when users first visit the site",
+            description: L("blocks_defaultThemeWhenUsersFirstVisit"),
             condition: (_, siblingData) => siblingData?.enableThemeSwitch,
           },
         },
@@ -132,12 +133,12 @@ export const Header: GlobalConfig = {
       required: false,
       overrides: {
         name: "buttonLink",
-        label: "Header Button",
+        label: L("label_headerButton"),
       },
     }),
     {
       name: "className",
-      label: "Class Name",
+      label: L("label_className"),
       type: "text",
       required: false,
     },

@@ -1,4 +1,5 @@
-import type { Block } from 'payload'
+
+import { L } from "@/amerta/i18n/admin";import type { Block } from 'payload'
 
 export const ThemeShopCodeBlock: Block = {
   slug: 'themeShopCode',
@@ -10,15 +11,15 @@ export const ThemeShopCodeBlock: Block = {
       defaultValue: 'typescript',
       options: [
         {
-          label: 'Typescript',
+          label: "Typescript",
           value: 'typescript',
         },
         {
-          label: 'Javascript',
+          label: "Javascript",
           value: 'javascript',
         },
         {
-          label: 'CSS',
+          label: "CSS",
           value: 'css',
         },
       ],

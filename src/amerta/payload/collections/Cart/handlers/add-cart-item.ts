@@ -139,7 +139,7 @@ export const addCartItem = async (req: PayloadRequest) => {
     const newCart = await req.payload.update({
       collection: "cart",
       where: { cartId: { equals: cart!.id } },
-      data: { items: items, status: "active" },
+      data: { items: items, status: "active", ...(req.user?.collection === "customers" ? { customer: req.user.id } : {}) }, // a signed-in customer owns the cart, so it can be reminded
     });
 
 

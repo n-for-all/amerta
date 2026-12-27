@@ -3,6 +3,7 @@ import { getCatalogSettingsEndpoint, updateCatalogSettingsEndpoint } from "./end
 import { buyNowEndpoint } from "./endpoints/buyNow";
 import { catalogFeedEndpoint } from "./endpoints/feed";
 import { catalogItemEndpoint, catalogItemsEndpoint } from "./endpoints/items";
+import { S } from "@/amerta/i18n/admin";
 
 export const catalogApp: AmertaApp = {
   name: "Catalog",
@@ -10,7 +11,7 @@ export const catalogApp: AmertaApp = {
   description: "A quick buy-now catalog page to share on Instagram, Facebook and WhatsApp, with optional WhatsApp ordering and a product feed for Meta. Orders record that they came from the catalog.",
   version: "1.0.0",
   adminNavigation: {
-    label: "Catalog",
+    label: S("app_catalogNav"),
     path: "/admin/catalog-settings",
   },
   extendConfig: (config) => ({

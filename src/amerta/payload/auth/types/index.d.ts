@@ -27,6 +27,8 @@ export type AuthResult =
 export interface AuthProvider {
   slug: string;
   label: string;
+  /** Admin dictionary key for the name, when it is a word rather than a brand (shown in the staff member's language) */
+  labelKey?: import("@/amerta/i18n/admin").AdminKey;
 
   settingsFields: Field[];
 

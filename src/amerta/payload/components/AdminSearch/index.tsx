@@ -5,10 +5,11 @@
 // admin's own config, so nothing here needs changing when something is added.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useConfig } from "@payloadcms/ui";
+import { useConfig, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { AppWindow, ArrowDown, ArrowUp, BookOpen, CornerDownLeft, ExternalLink, FileText, Folder, Image, LayoutGrid, ListChecks, Mail, Package, Search, ShoppingCart, SlidersHorizontal, Store, User } from "lucide-react";
 
-type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string };
+type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string; kind?: string };
 
 const OPEN = "amerta:admin-search";
 const mac = () => typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
@@ -37,10 +38,10 @@ function reach(tab?: string, field?: string) {
 
 const iconFor = (hit: Hit) => {
   if (hit.external) return BookOpen;
-  if (hit.group === "Settings") return SlidersHorizontal;
-  if (hit.group === "Sections") return LayoutGrid;
-  if (hit.group === "Apps") return AppWindow;
-  if (hit.group === "Pages") return FileText;
+  if (hit.kind === "settings") return SlidersHorizontal;
+  if (hit.kind === "sections") return LayoutGrid;
+  if (hit.kind === "apps") return AppWindow;
+  if (hit.kind === "pages") return FileText;
   if (hit.collection === "products") return Package;
   if (hit.collection === "orders") return ShoppingCart;
   if (hit.collection === "customers" || hit.collection === "users") return User;
@@ -77,12 +78,13 @@ export const AdminSearchProvider: React.FC<{ children?: React.ReactNode }> = ({ 
 
 function Palette({ close }: { close: () => void }) {
   const { config } = useConfig();
+  const { t } = useTranslation();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Hit[] | null>(null);
   const [active, setActive] = useState(0);
   const list = useRef<HTMLDivElement>(null);
-  const api = `${config.serverURL || ""}${config.routes.api}`;
+  const api = config.routes.api;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -143,22 +145,22 @@ function Palette({ close }: { close: () => void }) {
   let index = -1;
   return (
     <div onMouseDown={(event) => event.target === event.currentTarget && close()} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.45)", display: "flex", justifyContent: "center", alignItems: "flex-start", paddingTop: "12vh", paddingInline: 16 }}>
-      <div role="dialog" aria-label="Search the admin" onKeyDown={keys} style={{ width: "100%", maxWidth: 620, background: "var(--theme-elevation-0)", color: "var(--theme-text)", border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", boxShadow: "0 20px 50px rgba(0,0,0,0.25)", overflow: "hidden" }}>
+      <div role="dialog" aria-label={t(adminKey("common_searchAdmin"))} onKeyDown={keys} style={{ width: "100%", maxWidth: 620, background: "var(--theme-elevation-0)", color: "var(--theme-text)", border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", boxShadow: "0 20px 50px rgba(0,0,0,0.25)", overflow: "hidden" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 16px", borderBottom: "1px solid var(--theme-elevation-100)" }}>
           <Search size={16} style={{ opacity: 0.5, flexShrink: 0 }} aria-hidden />
           <input
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search settings, products, orders, customers and docs"
-            aria-label="Search"
+            placeholder={t(adminKey("search_placeholder"))}
+            aria-label={t(adminKey("common_search"))}
             style={{ flex: 1, height: 52, border: 0, outline: "none", background: "transparent", color: "inherit", fontSize: 15 }}
           />
           <kbd style={{ fontSize: 11, opacity: 0.6, border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-s)", padding: "1px 6px" }}>Esc</kbd>
         </div>
         <div ref={list} role="listbox" style={{ maxHeight: "60vh", overflowY: "auto", padding: 8 }}>
-          {results === null && <p style={{ padding: "24px 12px", textAlign: "center", opacity: 0.6, margin: 0 }}>Searching…</p>}
-          {results && !results.length && <p style={{ padding: "24px 12px", textAlign: "center", opacity: 0.6, margin: 0 }}>Nothing matches “{query.trim()}”.</p>}
+          {results === null && <p style={{ padding: "24px 12px", textAlign: "center", opacity: 0.6, margin: 0 }}>{t(adminKey("search_searching"))}</p>}
+          {results && !results.length && <p style={{ padding: "24px 12px", textAlign: "center", opacity: 0.6, margin: 0 }}>{t(adminKey("search_nothingMatches"), { query: query.trim() })}</p>}
           {groups.map((group) => (
             <div key={group}>
               <p style={{ margin: 0, padding: "10px 12px 4px", fontSize: 12, fontWeight: 600, opacity: 0.55 }}>{group}</p>
@@ -178,7 +180,7 @@ function Palette({ close }: { close: () => void }) {
                       data-index={at}
                       onMouseMove={() => setActive(at)}
                       onClick={() => go(hit)}
-                      style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, padding: "8px 12px", border: 0, borderRadius: "var(--style-radius-s)", cursor: "pointer", textAlign: "left", color: "inherit", background: chosen ? "var(--theme-elevation-100)" : "transparent" }}
+                      style={{ display: "flex", width: "100%", alignItems: "center", gap: 12, padding: "8px 12px", border: 0, borderRadius: "var(--style-radius-s)", cursor: "pointer", textAlign: "start", color: "inherit", background: chosen ? "var(--theme-elevation-100)" : "transparent" }}
                     >
                       <Icon size={16} style={{ opacity: 0.5, flexShrink: 0 }} aria-hidden />
                       <span style={{ flex: 1, minWidth: 0 }}>
@@ -196,13 +198,13 @@ function Palette({ close }: { close: () => void }) {
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <ArrowUp size={12} aria-hidden />
             <ArrowDown size={12} aria-hidden />
-            to move
+            {t(adminKey("search_toMove"))}
           </span>
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <CornerDownLeft size={12} aria-hidden />
-            to open
+            {t(adminKey("search_toOpen"))}
           </span>
-          <span style={{ marginLeft: "auto" }}>{mac() ? "⌘K" : "Ctrl K"} opens search</span>
+          <span style={{ marginInlineStart: "auto" }}>{t(adminKey("search_opensSearch"), { shortcut: mac() ? "⌘K" : "Ctrl K" })}</span>
         </div>
       </div>
     </div>
@@ -211,12 +213,13 @@ function Palette({ close }: { close: () => void }) {
 
 /** In the header, beside the language: drawn like Payload's own language button, and opens the search. */
 export const AdminSearchButton: React.FC = () => {
+  const { t } = useTranslation();
   const [shortcut, setShortcut] = useState("Ctrl K");
   useEffect(() => setShortcut(mac() ? "⌘K" : "Ctrl K"), []);
   return (
     <button
       type="button"
-      aria-label="Search the admin"
+      aria-label={t(adminKey("common_searchAdmin"))}
       onClick={() => window.dispatchEvent(new Event(OPEN))}
       style={{
         display: "flex",
@@ -234,7 +237,7 @@ export const AdminSearchButton: React.FC = () => {
       }}
     >
       <Search size={14} aria-hidden />
-      <span>Search</span>
+      <span>{t(adminKey("common_search"))}</span>
       <span style={{ fontWeight: 600, color: "var(--theme-elevation-800)" }}>{shortcut}</span>
     </button>
   );
@@ -243,12 +246,13 @@ export const AdminSearchButton: React.FC = () => {
 /** In the header, beside the search: opens the shop's front in a new tab. */
 export const VisitStoreButton: React.FC = () => {
   const { config } = useConfig();
+  const { t } = useTranslation();
   return (
     <a
       href={`${config.serverURL || ""}/`}
       target="_blank"
       rel="noopener noreferrer"
-      title="Open the store in a new tab"
+      title={t(adminKey("common_visitStoreTitle"))}
       style={{
         display: "flex",
         alignItems: "center",
@@ -264,17 +268,19 @@ export const VisitStoreButton: React.FC = () => {
       }}
     >
       <Store size={14} aria-hidden />
-      <span>Visit store</span>
+      <span>{t(adminKey("common_visitStore"))}</span>
     </a>
   );
 };
 
 /** In the header, beside Visit store: opens the "Set up your store" wizard at any time. */
-export const SetupButton: React.FC = () => (
+export const SetupButton: React.FC = () => {
+  const { t } = useTranslation();
+  return (
   <button
     type="button"
-    title="Set up your store"
-    aria-label="Set up your store"
+    title={t(adminKey("onboarding_title"))}
+    aria-label={t(adminKey("onboarding_title"))}
     onClick={() => window.dispatchEvent(new Event("amerta:setup"))}
     style={{
       display: "flex",
@@ -291,6 +297,7 @@ export const SetupButton: React.FC = () => (
   >
     <ListChecks size={15} aria-hidden />
   </button>
-);
+  );
+};
 
 export default AdminSearchButton;

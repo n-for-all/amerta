@@ -1,12 +1,14 @@
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const socialLinksField: Field = {
   name: "socialLinks",
   type: "array",
-  label: "Social Media Links",
+  label: L("label_socialMediaLinks"),
   fields: [
     {
       name: "platform",
+      label: L("label_platform"),
       type: "select",
       options: [
         { label: "Facebook", value: "facebook" },
@@ -19,6 +21,7 @@ export const socialLinksField: Field = {
     },
     {
       name: "url",
+      label: L("label_url"),
       type: "text",
       required: true,
     },

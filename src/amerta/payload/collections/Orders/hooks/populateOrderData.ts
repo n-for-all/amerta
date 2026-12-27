@@ -7,6 +7,7 @@
 import { getMatchedVariant } from "@/amerta/core/utilities/get-matched-variant";
 import { getAllProductOptions } from "@/amerta/core/utilities/get-product-options";
 import { APIError, CollectionBeforeChangeHook } from "payload";
+import { at } from "@/amerta/i18n/admin";
 
 export const populateOrderData: CollectionBeforeChangeHook = async ({ data, req, operation }) => {
   if ((operation === "create" || operation === "update") && req.payload) {
@@ -49,7 +50,7 @@ export const populateOrderData: CollectionBeforeChangeHook = async ({ data, req,
         collection: "payment-method",
         id: data.paymentMethod,
       });
-      if (!paymentMethod) throw new APIError("The payment method is invalid", 400);
+      if (!paymentMethod) throw new APIError(at("orders_paymentMethodInvalid", null, req), 400);
       data.paymentMethodName = paymentMethod.name || paymentMethod.label;
     }
 
@@ -60,7 +61,7 @@ export const populateOrderData: CollectionBeforeChangeHook = async ({ data, req,
         id: data.shippingMethod,
       });
 
-      if (!shippingMethod) throw new APIError("The shipping method is invalid", 400);
+      if (!shippingMethod) throw new APIError(at("orders_shippingMethodInvalid", null, req), 400);
 
       data.shippingMethodName = shippingMethod.name || shippingMethod.label;
     }
@@ -115,7 +116,7 @@ export const populateOrderData: CollectionBeforeChangeHook = async ({ data, req,
                     });
                     variantParts.push(`${optionDoc.name}: ${opt.value}`);
                   } catch {
-                    throw new APIError("This product option is invalid", 400);
+                    throw new APIError(at("orders_productOptionInvalid", null, req), 400);
                   }
                 }
               }
@@ -130,7 +131,7 @@ export const populateOrderData: CollectionBeforeChangeHook = async ({ data, req,
             }
           } catch (e) {
             console.error(e);
-            throw new APIError("This product is invalid", 400);
+            throw new APIError(at("orders_productInvalid", null, req), 400);
           }
         }
       }

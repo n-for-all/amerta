@@ -17,6 +17,7 @@ import { removeVersion } from "./handlers/remove-version";
 import { ensureUniqueHomepage } from "./hooks/ensure-unique-homepage";
 import { indexNowAfterChange, indexNowAfterDelete } from "@/amerta/utilities/indexNow";
 
+import { L } from "@/amerta/i18n/admin";
 const blocksWithHide: Block[] = ThemeShopBlocks.map((block) => {
   return {
     ...block,
@@ -31,12 +32,12 @@ const blocksWithHide: Block[] = ThemeShopBlocks.map((block) => {
     fields: [
       {
         name: "hideOnFrontend",
-        label: "Hide from Frontend",
+        label: L("label_hideFromFrontend"),
         type: "checkbox",
         defaultValue: false,
         admin: {
           position: "sidebar",
-          description: "Toggle to hide this section from the live website.",
+          description: L("pages_toggleToHideThisSectionFrom"),
         },
       },
       ...block.fields,
@@ -82,11 +83,12 @@ export const Pages: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       required: true,
       localized: true,
       admin: {
-        description: "Title for the page",
+        description: L("pages_titleForThePage"),
       },
       hooks: {
         beforeDuplicate: [
@@ -98,6 +100,7 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "publishedOn",
+      label: L("label_publishedOn"),
       type: "date",
       admin: {
         position: "sidebar",
@@ -123,7 +126,7 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "layout",
-      label: "Sections",
+      label: L("label_sections"),
       type: "blocks",
       required: false,
       blocks: blocksWithHide,
@@ -141,7 +144,7 @@ export const Pages: CollectionConfig = {
       name: "isFrontPage",
       type: "checkbox",
       index: true,
-      label: "Is frontpage?",
+      label: L("label_isFrontpage"),
       admin: {
         position: "sidebar",
       },
@@ -155,7 +158,7 @@ export const Pages: CollectionConfig = {
     },
     {
       name: "meta",
-      label: "SEO",
+      label: L("label_seo"),
       type: "group",
       localized: true,
       fields: [

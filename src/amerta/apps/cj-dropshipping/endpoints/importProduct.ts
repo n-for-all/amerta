@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { CJImporter } from "../services/cjImporter";
 
 export const importProductEndpoint: Endpoint = {
@@ -15,7 +16,7 @@ export const importProductEndpoint: Endpoint = {
       const replaceFields = Array.isArray(body?.replaceFields) ? body.replaceFields : undefined;
 
       if (!pid && (!Array.isArray(pids) || pids.length === 0)) {
-        return Response.json({ error: "Please provide a 'pid' or 'pids' array to import." }, { status: 400 });
+        return Response.json({ error: at("cj_ep_pidOrPids", null, req) }, { status: 400 });
       }
 
       // Single Product Import
@@ -31,6 +32,7 @@ export const importProductEndpoint: Endpoint = {
           selectedVariantVids,
           ignoreRules,
           replaceFields,
+          req,
         });
 
         return Response.json(result);
@@ -50,6 +52,7 @@ export const importProductEndpoint: Endpoint = {
             publishStatus,
             ignoreRules,
             replaceFields,
+            req,
           });
           results.push({ pid: singlePid, ...res });
         } catch (err: any) {
@@ -68,7 +71,7 @@ export const importProductEndpoint: Endpoint = {
       console.error("[CJ Import Endpoint Error]:", err);
       return Response.json(
         {
-          error: err.message || "Failed to import product from CJ Dropshipping.",
+          error: err.message || at("cj_ep_importFailed", null, req),
         },
         { status: 400 },
       );

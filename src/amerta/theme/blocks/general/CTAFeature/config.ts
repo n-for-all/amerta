@@ -1,6 +1,7 @@
 import type { Block } from "payload";
 import { link } from "@/amerta/fields/link/link";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopCTAFeatureBlock: Block = {
   slug: "themeShopCtaFeature",
   interfaceName: "ThemeShopCTAFeatureBlock",
@@ -9,26 +10,26 @@ export const ThemeShopCTAFeatureBlock: Block = {
       type: "tabs",
       tabs: [
         {
-          label: "Content",
+          label: L("label_content"),
           fields: [
             {
               name: "title",
-              label: "Title",
+              label: L("label_title"),
               type: "text",
               required: false,
               localized: true,
               admin: {
-                description: "Main headline for the CTA section",
+                description: L("blocks_mainHeadlineForTheCtaSection"),
               },
             },
             {
               name: "description",
-              label: "Description",
+              label: L("label_description"),
               type: "textarea",
               required: false,
               localized: true,
               admin: {
-                description: "Detailed description text",
+                description: L("label_detailedDescriptionText"),
               },
             },
             link({
@@ -38,50 +39,50 @@ export const ThemeShopCTAFeatureBlock: Block = {
           ],
         },
         {
-          label: "Images",
+          label: L("label_images"),
           fields: [
             {
               name: "leftImage",
-              label: "Left Side Image (3/4 Aspect)",
+              label: L("blocks_leftSideImage34Aspect"),
               type: "upload",
               relationTo: "media",
               required: false,
               admin: {
-                description: "Main feature image on left side (recommended: 325x335px or similar 3:4 ratio)",
+                description: L("blocks_mainFeatureImageOnLeftSide"),
               },
             },
             {
               name: "rightImage",
-              label: "Right Side Image (Full Height)",
+              label: L("blocks_rightSideImageFullHeight"),
               type: "upload",
               relationTo: "media",
               required: false,
               admin: {
-                description: "Large feature image on right side (recommended: 495x530px)",
+                description: L("blocks_largeFeatureImageOnRightSide"),
               },
             },
           ],
         },
         {
-          label: "Settings",
+          label: L("label_settings"),
           fields: [
             {
               name: "className",
-              label: "Custom CSS Classes",
+              label: L("label_customCssClasses"),
               type: "text",
               required: false,
               admin: {
-                description: "Additional Tailwind classes for custom styling",
+                description: L("blocks_additionalTailwindClassesForCustomStyling"),
               },
             },
             {
               name: "backgroundColor",
-              label: "Background Color",
+              label: L("label_backgroundColor"),
               type: "select",
               options: [
-                { label: "White", value: "white" },
-                { label: "Off White", value: "off-white" },
-                { label: "Light Gray", value: "light-gray" },
+                { label: L("label_white"), value: "white" },
+                { label: L("label_offWhite"), value: "off-white" },
+                { label: L("label_lightGray"), value: "light-gray" },
               ],
               defaultValue: "white",
             },
@@ -91,7 +92,7 @@ export const ThemeShopCTAFeatureBlock: Block = {
     },
   ],
   labels: {
-    plural: "Theme Shop CTA Features",
-    singular: "Theme Shop CTA Feature",
+    plural: L("blocks_themeShopCtaFeatures"),
+    singular: L("blocks_themeShopCtaFeature"),
   },
 };

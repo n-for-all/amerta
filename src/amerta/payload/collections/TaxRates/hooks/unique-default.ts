@@ -5,6 +5,7 @@
  */
 
 import type { CollectionBeforeChangeHook } from "payload";
+import { at } from "@/amerta/i18n/admin";
 
 export const uniqueDefault: CollectionBeforeChangeHook = async ({ data, req, operation, originalDoc }) => {
   if (data.taxType === "default") {
@@ -26,7 +27,7 @@ export const uniqueDefault: CollectionBeforeChangeHook = async ({ data, req, ope
       const existingDoc = existingDefault.docs[0]!;
       // Allow update of the same document
       if (operation === "create" || (operation === "update" && existingDoc.id !== originalDoc?.id)) {
-        throw new Error("A default tax rate already exists. Please delete the existing default tax rate first or change it to specific country tax.");
+        throw new Error(at("taxRates_defaultExists", null, req));
       }
     }
   }

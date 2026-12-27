@@ -1,5 +1,6 @@
 import { Endpoint } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { DataSourcesServiceClient } from "@google-shopping/datasources";
 import { getPayload } from "payload";
 import configPromise from "@payload-config";
@@ -20,14 +21,14 @@ export const fetchSourcesEndpoint: Endpoint = {
       const config = appsGlobal?.appSettings?.["google-merchant"];
 
       if (!config || !config.merchantId || !config.serviceAccountJson) {
-        return Response.json({ error: "Google Merchant is not configured. Please save your Merchant ID and Service Account JSON first." }, { status: 400 });
+        return Response.json({ error: at("gmc_notConfiguredSave", null, req) }, { status: 400 });
       }
 
       let credentials;
       try {
         credentials = JSON.parse(config.serviceAccountJson);
       } catch (e) {
-        return Response.json({ error: "Invalid Service Account JSON" }, { status: 400 });
+        return Response.json({ error: at("gmc_invalidKey", null, req) }, { status: 400 });
       }
 
       const client = new DataSourcesServiceClient({
@@ -46,7 +47,7 @@ export const fetchSourcesEndpoint: Endpoint = {
       return Response.json({ sources: formattedSources });
     } catch (error: any) {
       console.error("Error fetching Google Merchant sources:", error);
-      return Response.json({ error: error.message || "Failed to fetch sources" }, { status: 500 });
+      return Response.json({ error: error.message || at("gmc_fetchSourcesFailed", null, req) }, { status: 500 });
     }
   }),
 };

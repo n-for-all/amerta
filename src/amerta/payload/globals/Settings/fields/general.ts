@@ -1,84 +1,85 @@
 import { COUNTRIES } from "@/amerta/constants";
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const GeneralFields: Field[] = [
   {
     name: "siteTitle",
     type: "text",
-    label: "Site Title",
+    label: L("label_siteTitle"),
     localized: true,
     required: true,
     admin: {
-      description: "The main title of your website",
+      description: L("settings_theMainTitleOfYourWebsite"),
     },
   },
   {
     name: "siteDescription",
     type: "textarea",
-    label: "Site Description",
+    label: L("label_siteDescription"),
     localized: true,
     required: true,
     admin: {
-      description: "A brief description of your website for search engines and social media",
+      description: L("settings_aBriefDescriptionOfYourWebsite"),
     },
   },
   {
     name: "siteKeywords",
     type: "text",
-    label: "Site Keywords",
+    label: L("label_siteKeywords"),
     localized: true,
     admin: {
-      description: "Comma-separated keywords relevant to your site (e.g., 'ecommerce, fashion, clothing')",
+      description: L("settings_commaSeparatedKeywordsRelevantToYourSite"),
     },
   },
   {
     name: "dateFormat",
     type: "text",
-    label: "Date Format",
+    label: L("label_dateFormat"),
     localized: true,
     defaultValue: "MMM dd, yyyy",
     admin: {
-      description: "Format for displaying dates throughout the site (e.g., 'MMM dd, yyyy')",
+      description: L("settings_formatForDisplayingDatesThroughoutThe"),
     },
   },
   {
     name: "defaultPhoneCountryCode",
     type: "select",
-    label: "Default Phone Country Code",
+    label: L("settings_defaultPhoneCountryCode"),
     defaultValue: "+1",
     options: COUNTRIES.map((country) => ({
       label: `${country.name} (${country.code})`,
       value: country.code,
     })),
     admin: {
-      description: "Default country code for phone number inputs (e.g., '+1' for USA)",
+      description: L("settings_defaultCountryCodeForPhoneNumber"),
     },
   },
   {
     name: "favicon",
     type: "upload",
-    label: "Favicon",
+    label: L("label_favicon"),
     relationTo: "media",
     admin: {
-      description: "Site favicon (.ico, .png, or .svg format, 32x32 pixels recommended)",
+      description: L("settings_siteFaviconIcoPngOrSvg"),
     },
   },
   {
     name: "appleTouchIcon",
     type: "upload",
-    label: "Apple Touch Icon",
+    label: L("label_appleTouchIcon"),
     relationTo: "media",
     admin: {
-      description: "Apple touch icon for iOS devices (180x180 pixels recommended)",
+      description: L("settings_appleTouchIconForIosDevices"),
     },
   },
   {
     name: "androidIcon",
     type: "upload",
-    label: "Android Icon",
+    label: L("label_androidIcon"),
     relationTo: "media",
     admin: {
-      description: "Android icon for home screen (192x192 pixels recommended)",
+      description: L("settings_androidIconForHomeScreen192x192"),
     },
   },
 ];

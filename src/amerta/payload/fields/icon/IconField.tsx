@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
-import { Button, TextInput, useField, useModal } from "@payloadcms/ui";
+import { Button, TextInput, useField, useModal, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { Drawer } from "@/amerta/components/Drawer/Drawer";
 import "./index.scss";
 import { useCallback, useEffect, useRef } from "react";
@@ -19,6 +20,7 @@ export const IconField: React.FC<{ path: string; label: string }> = ({ path, lab
   const { value: fieldValue, setValue: setFieldValue } = useField<string>({ path });
   const [searchValue, setSearchValue] = React.useState<string>("");
   const { openModal, closeModal } = useModal();
+  const { t } = useTranslation();
   const [allIcons, setAllIcons] = React.useState<IconData[]>([]);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -106,7 +108,7 @@ export const IconField: React.FC<{ path: string; label: string }> = ({ path, lab
       setAllIcons(data);
     } catch (err) {
       console.error("Error fetching icons:", err);
-      setError(err instanceof Error ? err.message : "Failed to load icons");
+      setError(err instanceof Error ? err.message : t(adminKey("icon_loadFailed")));
     } finally {
       setLoading(false);
     }
@@ -134,7 +136,7 @@ export const IconField: React.FC<{ path: string; label: string }> = ({ path, lab
     <div className="icon-field">
       {label ? <label className="field-label">{label}</label> : null}
       <div className="icon-field__header">
-        <Button tooltip="Select an icon" onClick={handleOpenModal} disabled={loading}>
+        <Button tooltip={t(adminKey("icon_select"))} onClick={handleOpenModal} disabled={loading}>
           {loading ? (
             "Loading..."
           ) : fieldValue ? (
@@ -150,14 +152,14 @@ export const IconField: React.FC<{ path: string; label: string }> = ({ path, lab
 
       {error && <div className="icon-field__error">{error}</div>}
 
-      <Drawer title={"Select an icon"} gutter={false} slug={"icon-select" + path} onClose={(slug) => closeModal(slug)}>
+      <Drawer title={t(adminKey("icon_select"))} gutter={false} slug={"icon-select" + path} onClose={(slug) => closeModal(slug)}>
         <div className="icon-field__drawer">
-          <TextInput placeholder="Search icons..." value={searchValue} path={path + "-search"} onChange={handleSearchChange} />
+          <TextInput placeholder={t(adminKey("icon_search"))} value={searchValue} path={path + "-search"} onChange={handleSearchChange} />
 
           {loading && (
             <div className="icon-field__loading">
               <div className="icon-field__spinner"></div>
-              <p>Loading icons...</p>
+              <p>{t(adminKey("icon_loading"))}</p>
             </div>
           )}
 
@@ -197,7 +199,7 @@ export const IconField: React.FC<{ path: string; label: string }> = ({ path, lab
               {isLoadingMore && (
                 <div className="icon-field__loading-more">
                   <div className="icon-field__spinner"></div>
-                  <p>Loading more icons...</p>
+                  <p>{t(adminKey("icon_loadingMore"))}</p>
                 </div>
               )}
 

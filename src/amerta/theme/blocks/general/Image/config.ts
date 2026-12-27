@@ -1,12 +1,14 @@
 import type { Block } from "payload";
 import { FixedToolbarFeature, HeadingFeature, InlineToolbarFeature, lexicalEditor } from "@payloadcms/richtext-lexical";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopImageBlock: Block = {
   slug: "themeShopImageBlock",
   interfaceName: "ThemeShopImageBlock",
   fields: [
     {
       name: "image",
+      label: L("label_image"),
       type: "upload",
       relationTo: "media",
     },
@@ -16,7 +18,7 @@ export const ThemeShopImageBlock: Block = {
         {
           name: "enableParallax",
           type: "checkbox",
-          label: "Enable Parallax Effect",
+          label: L("label_enableParallaxEffect"),
           defaultValue: false,
           admin: {
             width: "50%",
@@ -24,13 +26,14 @@ export const ThemeShopImageBlock: Block = {
         },
         {
           name: "height",
+          label: L("label_height"),
           type: "select",
           defaultValue: "medium",
           options: [
-            { label: "Small (300px)", value: "small" },
-            { label: "Medium (500px)", value: "medium" },
-            { label: "Large (700px)", value: "large" },
-            { label: "Full Screen", value: "screen" },
+            { label: L("label_small300px"), value: "small" },
+            { label: L("label_medium500px"), value: "medium" },
+            { label: L("label_large700px"), value: "large" },
+            { label: L("label_fullScreen"), value: "screen" },
           ],
           admin: {
             width: "50%",
@@ -41,10 +44,11 @@ export const ThemeShopImageBlock: Block = {
     {
       type: "group",
       name: "contentSettings",
-      label: "Content & Overlay",
+      label: L("label_contentOverlay"),
       fields: [
         {
           name: "text",
+          label: L("label_text"),
           type: "richText",
           localized: true,
           editor: lexicalEditor({
@@ -56,23 +60,25 @@ export const ThemeShopImageBlock: Block = {
           fields: [
             {
               name: "position",
+              label: L("label_position"),
               type: "select",
               defaultValue: "center",
               options: [
-                { label: "Left", value: "left" },
-                { label: "Center", value: "center" },
-                { label: "Right", value: "right" },
+                { label: L("label_left"), value: "left" },
+                { label: L("label_center"), value: "center" },
+                { label: L("label_right"), value: "right" },
               ],
             },
             {
               name: "overlayOpacity",
+              label: L("label_overlayOpacity"),
               type: "select",
               defaultValue: "50",
               options: [
-                { label: "None", value: "0" },
-                { label: "Light (20%)", value: "20" },
-                { label: "Medium (50%)", value: "50" },
-                { label: "Dark (80%)", value: "80" },
+                { label: L("label_none"), value: "0" },
+                { label: L("label_light20"), value: "20" },
+                { label: L("label_medium50"), value: "50" },
+                { label: L("label_dark80"), value: "80" },
               ],
             },
           ],

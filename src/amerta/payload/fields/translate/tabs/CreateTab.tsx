@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useAllFormFields, useForm, Button, useModal, toast, useLocale } from "@payloadcms/ui";
+import { useAllFormFields, useForm, Button, useModal, toast, useLocale, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { generateContentAction } from "../actions/generate";
 import { DEFAULT_LOCALE } from "@/amerta/localization/locales";
 import { FieldDef, getLocalizedValue, hasContent } from "../AIAgentButton";
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export const CreateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
+  const { t } = useTranslation();
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [userPrompt, setUserPrompt] = useState("");
   const [isPending, setIsPending] = useState(false);
@@ -36,7 +38,7 @@ export const CreateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
 
   const handleCreate = async () => {
     if (!userPrompt.trim()) {
-      toast.error("Please enter instructions.");
+      toast.error(t(adminKey("ai_enterInstructions")));
       return;
     }
 
@@ -66,9 +68,9 @@ export const CreateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
       setIsPending(false);
       setModified(true);
       closeModal(drawerSlug);
-      toast.success("Content Generated!");
+      toast.success(t(adminKey("ai_contentGenerated")));
     } catch (err: any) {
-      toast.error(err.message || "Generation failed.");
+      toast.error(err.message || t(adminKey("ai_generationFailed")));
       setIsPending(false);
     }
   };
@@ -77,11 +79,11 @@ export const CreateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
     <>
       <div style={{ flex: 1, padding: "20px", paddingBottom: "100px" }}>
         <div style={{ marginBottom: "20px" }}>
-          <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", fontSize: "14px" }}>Instruction / Prompt</label>
+          <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", fontSize: "14px" }}>{t(adminKey("ai_instructionPrompt"))}</label>
           <textarea
             value={userPrompt}
             onChange={(e) => setUserPrompt(e.target.value)}
-            placeholder="e.g. 'Rewrite content to be more energetic...'"
+            placeholder={t(adminKey("ai_promptPlaceholder"))}
             style={{
               width: "100%",
               padding: "12px",
@@ -96,9 +98,9 @@ export const CreateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-          <h4 style={{ margin: 0, fontSize: "14px" }}>Select Fields</h4>
+          <h4 style={{ margin: 0, fontSize: "14px" }}>{t(adminKey("ai_selectFields"))}</h4>
           <button onClick={() => setSelectedFields(fields.filter((f) => f.path !== "title").map((f) => f.path))} style={{ fontSize: "12px", color: "var(--theme-primary-500)", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}>
-            Select All
+            {t(adminKey("locales_selectAll"))}
           </button>
         </div>
 
@@ -113,13 +115,13 @@ export const CreateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
                 field={f.path}
                 type={f.type}
                 leftValue={currentValue}
-                leftLabel="CURRENT CONTENT"
+                leftLabel={t(adminKey("ai_currentContent"))}
                 isSelected={selectedFields.includes(f.path)}
                 isDisabled={false}
                 onToggle={() => {
                   setSelectedFields((prev) => (prev.includes(f.path) ? prev.filter((p) => p !== f.path) : [...prev, f.path]));
                 }}
-                badge={hasVal ? { text: "Has Content", color: "blue" } : { text: "Empty", color: "gray" }}
+                badge={hasVal ? { text: t(adminKey("ai_hasContent")), color: "blue" } : { text: t(adminKey("ai_empty")), color: "gray" }}
                 singleCol
               />
             );
@@ -129,7 +131,7 @@ export const CreateTab: React.FC<Props> = ({ data, fields, drawerSlug }) => {
 
       <div style={{ position: "sticky", bottom: 0, background: "white", padding: "20px", borderTop: "1px solid #eee", zIndex: 10 }}>
         <Button onClick={handleCreate} disabled={isPending || selectedFields.length === 0 || !userPrompt.trim()} size="large" className="w-full">
-          {isPending ? "Generating..." : `Generate Content for ${selectedFields.length} Fields`}
+          {isPending ? t(adminKey("ai_generating")) : t(adminKey("ai_generateForFields"), { count: selectedFields.length })}
         </Button>
       </div>
     </>

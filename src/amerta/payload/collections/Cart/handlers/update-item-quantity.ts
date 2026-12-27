@@ -75,7 +75,7 @@ export const updateItemQuantity = async (req: PayloadRequest) => {
       const newCart = await req.payload.update({
         collection: "cart",
         where: { cartId: { equals: cart.id } },
-        data: { items },
+        data: { items, ...(req.user?.collection === "customers" ? { customer: req.user.id } : {}) },
       });
 
       if (newCart.errors.length > 0) {
@@ -100,7 +100,7 @@ export const updateItemQuantity = async (req: PayloadRequest) => {
     const newCart = await req.payload.update({
       collection: "cart",
       where: { cartId: { equals: cart.id } },
-      data: { items },
+      data: { items, ...(req.user?.collection === "customers" ? { customer: req.user.id } : {}) },
     });
     if (newCart.errors.length > 0) {
       const message = newCart.errors.map((err) => err.message).join(", ");

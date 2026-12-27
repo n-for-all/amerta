@@ -7,6 +7,7 @@
 import { slugField } from "@/amerta/fields/slug";
 import { CollectionConfig } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const ProductTags: CollectionConfig = {
   slug: "product-tags",
   admin: {
@@ -24,23 +25,26 @@ export const ProductTags: CollectionConfig = {
   fields: [
     {
       name: "name",
+      label: L("cron_name"),
       type: "text",
       required: true,
       localized: true,
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "textarea",
       localized: true,
     },
     {
       name: "image",
+      label: L("label_image"),
       type: "upload",
       relationTo: "product-media",
     },
     ...slugField("name"),
     {
-      label: "Sales Channels",
+      label: L("collection_salesChannel"),
       name: "salesChannels",
       type: "relationship",
       relationTo: "sales-channel",
@@ -62,7 +66,7 @@ export const ProductTags: CollectionConfig = {
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -81,7 +85,7 @@ export const ProductTags: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,

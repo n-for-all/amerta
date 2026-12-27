@@ -10,6 +10,7 @@ import { PaymentMethods } from "./PaymentMethods";
 import { executeWebhook } from "./PaymentMethods/handlers/execute-webhook";
 import { executePaymentMethodCallback } from "./PaymentMethods/handlers/execute-payment-method-callback";
 
+import { L } from "@/amerta/i18n/admin";
 export const Payments: CollectionConfig = {
   slug: "payments",
   admin: {
@@ -25,6 +26,7 @@ export const Payments: CollectionConfig = {
   fields: [
     {
       name: "order",
+      label: L("collection_orders_one"),
       type: "relationship",
       relationTo: "orders",
       required: true,
@@ -34,19 +36,21 @@ export const Payments: CollectionConfig = {
       fields: [
         {
           name: "amount",
+          label: L("label_amount"),
           type: "number",
           required: true,
           admin: {
-            description: "Amount paid in the customer currency",
+            description: L("payments_amountPaidInTheCustomerCurrency"),
           },
         },
         {
           name: "currency",
+          label: L("collection_currency_one"),
           relationTo: "currency",
           type: "relationship",
           required: true,
           admin: {
-            description: "Customer currency used for this payment",
+            description: L("payments_customerCurrencyUsedForThisPayment"),
           },
         },
       ],
@@ -56,54 +60,62 @@ export const Payments: CollectionConfig = {
       fields: [
         {
           name: "amountInDefaultCurrency",
+          label: L("payments_amountInDefaultCurrency"),
           type: "number",
           required: true,
           admin: {
-            description: "Amount converted to sales channel's default currency",
+            description: L("payments_amountConvertedToSalesChannelSDefault"),
           },
         },
         {
           name: "defaultCurrency",
+          label: L("label_defaultCurrency"),
           relationTo: "currency",
           type: "relationship",
           admin: {
-            description: "Sales channel's default currency at time of payment",
+            description: L("payments_salesChannelSDefaultCurrencyAtTime"),
           },
         },
       ],
     },
     {
       name: "status",
+      label: L("cron_status"),
       type: "select",
       options: ["pending", "success", "failed", "refunded"],
       defaultValue: "pending",
     },
     {
       name: "gateway",
+      label: L("label_gateway"),
       type: "text",
     },
     {
       name: "paymentMethod",
+      label: L("label_paymentMethod"),
       type: "relationship",
       relationTo: "payment-method",
       required: true,
     },
     {
       name: "transactionId",
+      label: L("label_transactionId"),
       type: "text",
     },
     {
       name: "rawResponse",
+      label: L("label_rawResponse"),
       type: "json",
     },
     {
       name: "salesChannel",
+      label: L("label_salesChannel"),
       type: "relationship",
       relationTo: "sales-channel",
       required: true,
       admin: {
         position: "sidebar",
-        description: "This payment method will only be available in the selected sales channels.",
+        description: L("payments_thisPaymentMethodWillOnlyBe"),
       },
     },
   ],

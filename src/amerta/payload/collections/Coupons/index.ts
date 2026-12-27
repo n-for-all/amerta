@@ -6,6 +6,7 @@
 
 import { CollectionConfig } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const Coupons: CollectionConfig = {
   slug: "coupons",
   admin: {
@@ -15,178 +16,193 @@ export const Coupons: CollectionConfig = {
   fields: [
     {
       name: "code",
+      label: L("label_code"),
       type: "text",
       required: true,
       unique: true,
       admin: {
-        description: "Coupon code (e.g., SUMMER20)",
+        description: L("coupons_couponCodeEGSummer20"),
       },
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "textarea",
       localized: true,
       required: false,
       admin: {
-        description: "Internal description of the coupon",
+        description: L("coupons_internalDescriptionOfTheCoupon"),
       },
     },
     {
       name: "discountType",
+      label: L("label_discountType"),
       type: "select",
       required: true,
       options: [
         {
-          label: "Fixed Amount",
+          label: L("label_fixedAmount"),
           value: "fixed",
         },
         {
-          label: "Percentage",
+          label: L("label_percentage"),
           value: "percentage",
         },
       ],
       admin: {
-        description: "Type of discount",
+        description: L("label_typeOfDiscount"),
       },
     },
     {
       name: "discountValue",
+      label: L("label_discountValue"),
       type: "number",
       required: true,
       min: 0,
       admin: {
-        description: "Discount amount (fixed currency) or percentage (0-100)",
+        description: L("coupons_discountAmountFixedCurrencyOrPercentage"),
       },
     },
     {
       name: "applicability",
+      label: L("label_applicability"),
       type: "select",
       required: true,
       defaultValue: "all",
       options: [
         {
-          label: "Any Customer",
+          label: L("label_anyCustomer"),
           value: "all",
         },
         {
-          label: "Specific Customers",
+          label: L("label_specificCustomers"),
           value: "specific_customers",
         },
         {
-          label: "Customer Groups",
+          label: L("collection_customerGroups"),
           value: "customer_groups",
         },
       ],
       admin: {
-        description: "Who can use this coupon",
+        description: L("coupons_whoCanUseThisCoupon"),
       },
     },
     {
       name: "customers",
+      label: L("collection_customers"),
       type: "relationship",
       relationTo: "users",
       hasMany: true,
       required: false,
       admin: {
         condition: (data) => data.applicability === "specific_customers",
-        description: "Select specific customers who can use this coupon",
+        description: L("coupons_selectSpecificCustomersWhoCanUse"),
       },
     },
     {
       name: "customerGroups",
+      label: L("collection_customerGroups"),
       type: "relationship",
       relationTo: "customer-groups",
       hasMany: true,
       required: false,
       admin: {
         condition: (data) => data.applicability === "customer_groups",
-        description: "Select customer groups that can use this coupon",
+        description: L("coupons_selectCustomerGroupsThatCanUse"),
       },
     },
     {
       name: "minimumPurchase",
+      label: L("label_minimumPurchase"),
       type: "number",
       required: false,
       min: 0,
       admin: {
-        description: "Minimum cart total to apply coupon (leave empty for no minimum)",
+        description: L("coupons_minimumCartTotalToApplyCoupon"),
       },
     },
     {
       name: "canCombineWithProductDiscounts",
+      label: L("coupons_canCombineWithProductDiscounts"),
       type: "checkbox",
       required: true,
       defaultValue: false,
       admin: {
-        description: "Allow this coupon to be combined with product discounts",
+        description: L("coupons_allowThisCouponToBeCombined"),
       },
     },
     {
       name: "usageLimit",
+      label: L("label_usageLimit"),
       type: "number",
       required: false,
       min: 1,
       admin: {
-        description: "Total number of times coupon can be used (leave empty for unlimited)",
+        description: L("coupons_totalNumberOfTimesCouponCan"),
       },
     },
     {
       name: "usagePerCustomer",
+      label: L("label_usagePerCustomer"),
       type: "number",
       required: false,
       min: 1,
       defaultValue: 1,
       admin: {
-        description: "How many times a single customer can use this coupon",
+        description: L("coupons_howManyTimesASingleCustomer"),
       },
     },
     {
       name: "timesUsed",
+      label: L("label_timesUsed"),
       type: "number",
       required: true,
       defaultValue: 0,
       admin: {
-        description: "Number of times this coupon has been used",
+        description: L("coupons_numberOfTimesThisCouponHas"),
         readOnly: true,
       },
     },
     {
       name: "status",
+      label: L("cron_status"),
       type: "select",
       required: true,
       defaultValue: "active",
       options: [
         {
-          label: "Active",
+          label: L("cartStatus_active"),
           value: "active",
         },
         {
-          label: "Inactive",
+          label: L("label_inactive"),
           value: "inactive",
         },
         {
-          label: "Expired",
+          label: L("label_expired"),
           value: "expired",
         },
       ],
       admin: {
-        description: "Coupon status",
+        description: L("label_couponStatus"),
       },
     },
     {
       name: "startDate",
+      label: L("label_startDate"),
       type: "date",
       required: true,
       admin: {
-        description: "Date when coupon becomes active",
+        description: L("coupons_dateWhenCouponBecomesActive"),
       },
     },
     {
       name: "expiryDate",
+      label: L("label_expiryDate"),
       type: "date",
       required: false,
       admin: {
-        description: "Date when coupon expires (leave empty for no expiry)",
+        description: L("coupons_dateWhenCouponExpiresLeaveEmpty"),
       },
     },
   ],

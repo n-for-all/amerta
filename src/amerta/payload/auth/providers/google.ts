@@ -1,6 +1,7 @@
 import { AuthProvider } from "../types";
 import { Google, generateState, generateCodeVerifier } from "arctic";
 
+import { L } from "@/amerta/i18n/admin";
 export const GoogleProvider: AuthProvider = {
   slug: "google",
   label: "Google",
@@ -9,15 +10,17 @@ export const GoogleProvider: AuthProvider = {
   settingsFields: [
     {
       name: "clientId",
+      label: L("shopifyCatalog_clientId"),
       type: "text",
       required: true,
     },
     {
       name: "clientSecret",
+      label: L("label_clientSecret"),
       type: "text",
       required: true,
       admin: {
-        description: "From Google Cloud Console",
+        description: L("auth_fromGoogleCloudConsole"),
       },
     },
   ],

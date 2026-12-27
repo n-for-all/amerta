@@ -4,10 +4,14 @@ import { getPayload } from "payload";
 import configPromise from "@payload-config";
 import { getDefaultEmailTemplateSettings } from "./getDefaultEmailTemplateSettings";
 import nunjucks from "nunjucks";
+import { lockDownNunjucks } from "./safeTemplates";
 import { withPrintableCountries } from "@/amerta/core/utilities/address-rules";
 import { User } from "@/payload-types";
 import { format } from "date-fns";
 import { ADMIN_EMAILS } from "@/amerta/collections/EmailTemplates";
+
+// Templates may only read their data and use filters: never run code (see safeTemplates)
+lockDownNunjucks(nunjucks);
 
 /** Subjects are plain text: undo the HTML escaping nunjucks applies (autoescape is for the HTML body). */
 const decodeSubject = (s: string) =>

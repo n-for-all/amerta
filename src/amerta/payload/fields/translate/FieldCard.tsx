@@ -1,8 +1,11 @@
 import React from "react";
+import { useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { hasContent } from "./AIAgentButton";
 import RichText from "@/amerta/theme/components/RichText";
 
 export const FieldCard = ({ field, type, leftValue, rightValue, leftLabel, rightLabel, isSelected, isDisabled, onToggle, badge, singleCol }: any) => {
+  const { t } = useTranslation();
   return (
     <label
       style={{
@@ -56,7 +59,7 @@ export const FieldCard = ({ field, type, leftValue, rightValue, leftLabel, right
                   </div>
                 )
               ) : (
-                <span style={{ fontStyle: "italic", color: "#d1d5db" }}>Empty</span>
+                <span style={{ fontStyle: "italic", color: "#d1d5db" }}>{t(adminKey("ai_empty"))}</span>
               )}
             </div>
           </div>
@@ -78,7 +81,7 @@ export const FieldCard = ({ field, type, leftValue, rightValue, leftLabel, right
                     </div>
                   )
                 ) : (
-                  <span style={{ fontStyle: "italic", color: "#9ca3af" }}>Not translated yet</span>
+                  <span style={{ fontStyle: "italic", color: "#9ca3af" }}>{t(adminKey("ai_notTranslatedYet"))}</span>
                 )}
               </div>
             </div>

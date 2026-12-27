@@ -1,5 +1,6 @@
 import { Endpoint, Payload, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { sendShippedOrderEmail } from "@/amerta/utilities/emails/sendOrderEmail";
 import { CJClient } from "../services/cjClient";
 
@@ -94,7 +95,7 @@ async function resolveVids(lines: CJLine[]): Promise<void> {
 }
 
 /** CJ shipping fields from the order's shipping address, plus what is missing */
-async function mapAddress(payload: Payload, order: any) {
+async function mapAddress(payload: Payload, order: any, req?: PayloadRequest) {
   const a = order.address || {};
   const country: any = a.country ? await payload.findByID({ collection: "country", id: idOf(a.country), depth: 0 }).catch(() => null) : null;
   const phone = a.phone ? [a.phoneCountryCode, a.phone].filter(Boolean).join(" ") : "";
@@ -110,58 +111,58 @@ async function mapAddress(payload: Payload, order: any) {
     shippingPhone: phone,
   };
   const missing: string[] = [];
-  if (!fields.shippingCustomerName) missing.push("name");
-  if (!fields.shippingCountryCode) missing.push("country");
-  if (!fields.shippingProvince) missing.push("state");
-  if (!fields.shippingCity) missing.push("city");
-  if (!fields.shippingAddress) missing.push("street address");
-  if (!fields.shippingZip) missing.push("ZIP / postal code");
+  if (!fields.shippingCustomerName) missing.push(at("cj_ord_name", null, req));
+  if (!fields.shippingCountryCode) missing.push(at("cj_ord_country", null, req));
+  if (!fields.shippingProvince) missing.push(at("cj_ord_state", null, req));
+  if (!fields.shippingCity) missing.push(at("cj_ord_city", null, req));
+  if (!fields.shippingAddress) missing.push(at("cj_ord_street", null, req));
+  if (!fields.shippingZip) missing.push(at("cj_ord_zip", null, req));
   return { fields, missing };
 }
 
 /** Signals worth a look before buying the goods. Nothing here is proof of fraud on its own. */
-async function riskChecks(payload: Payload, order: any, customer: any) {
+async function riskChecks(payload: Payload, order: any, customer: any, req?: PayloadRequest) {
   const checks: { level: "high" | "medium" | "info"; text: string }[] = [];
   const ship = order.address || {};
   const bill = order.billingAddress || {};
 
-  if (!PAID_STATUSES.includes(order.status)) checks.push({ level: "high", text: `Order is "${order.status}", not paid yet` });
-  if (order.isTest) checks.push({ level: "medium", text: "Marked as a test order" });
+  if (!PAID_STATUSES.includes(order.status)) checks.push({ level: "high", text: at("cj_ord_notPaid", { status: order.status }, req) });
+  if (order.isTest) checks.push({ level: "medium", text: at("cj_ord_test", null, req) });
 
   if (bill.country && ship.country && idOf(bill.country) !== idOf(ship.country)) {
-    checks.push({ level: "high", text: "Billing and shipping countries are different" });
+    checks.push({ level: "high", text: at("cj_ord_countriesDiffer", null, req) });
   }
   const shipName = `${ship.firstName || ""} ${ship.lastName || ""}`.trim().toLowerCase();
   const billName = `${bill.firstName || ""} ${bill.lastName || ""}`.trim().toLowerCase();
-  if (shipName && billName && shipName !== billName) checks.push({ level: "medium", text: "Billing name differs from shipping name (can be a gift)" });
+  if (shipName && billName && shipName !== billName) checks.push({ level: "medium", text: at("cj_ord_namesDiffer", null, req) });
 
   const email = String(customer?.email || "").toLowerCase();
   const domain = email.split("@")[1] || "";
-  if (domain && DISPOSABLE_DOMAINS.includes(domain)) checks.push({ level: "high", text: `Throwaway email address (${domain})` });
+  if (domain && DISPOSABLE_DOMAINS.includes(domain)) checks.push({ level: "high", text: at("cj_ord_throwaway", { domain }, req) });
 
   const qtyMax = Math.max(0, ...(order.items || []).map((i: any) => Number(i.quantity) || 0));
-  if (qtyMax >= 4) checks.push({ level: "medium", text: `${qtyMax}× of one item (resellers and card testers buy in bulk)` });
+  if (qtyMax >= 4) checks.push({ level: "medium", text: at("cj_ord_bulk", { n: qtyMax }, req) });
 
   if (customer?.id) {
     const previous = await payload.count({
       collection: "orders",
       where: { and: [{ orderedBy: { equals: customer.id } }, { id: { not_equals: order.id } }, { status: { in: PAID_STATUSES } }] },
     });
-    if (previous.totalDocs === 0) checks.push({ level: "info", text: "First order from this customer" });
-    else checks.push({ level: "info", text: `Returning customer (${previous.totalDocs} earlier paid order${previous.totalDocs > 1 ? "s" : ""})` });
+    if (previous.totalDocs === 0) checks.push({ level: "info", text: at("cj_ord_firstOrder", null, req) });
+    else checks.push({ level: "info", text: previous.totalDocs > 1 ? at("cj_ord_returning", { n: previous.totalDocs }, req) : at("cj_ord_returning1", null, req) });
 
     const dayAgo = new Date(new Date(order.createdAt).getTime() - 24 * 3600 * 1000).toISOString();
     const recent = await payload.count({
       collection: "orders",
       where: { and: [{ orderedBy: { equals: customer.id } }, { id: { not_equals: order.id } }, { createdAt: { greater_than: dayAgo } }] },
     });
-    if (recent.totalDocs >= 2) checks.push({ level: "medium", text: `${recent.totalDocs + 1} orders from this customer in 24 hours` });
+    if (recent.totalDocs >= 2) checks.push({ level: "medium", text: at("cj_ord_manyRecent", { n: recent.totalDocs + 1 }, req) });
 
     if (customer.createdAt && new Date(order.createdAt).getTime() - new Date(customer.createdAt).getTime() < 10 * 60 * 1000) {
-      checks.push({ level: "info", text: "Account created minutes before ordering" });
+      checks.push({ level: "info", text: at("cj_ord_newAccount", null, req) });
     }
   } else {
-    checks.push({ level: "info", text: "Guest order (no customer account)" });
+    checks.push({ level: "info", text: at("cj_ord_guest", null, req) });
   }
 
   if (ship.street && ship.postalCode) {
@@ -173,7 +174,7 @@ async function riskChecks(payload: Payload, order: any, customer: any) {
       pagination: false,
     });
     const others = new Set(sameAddress.docs.map((o: any) => String(idOf(o.orderedBy) || "")).filter((c) => c && c !== String(customer?.id || "")));
-    if (others.size > 0) checks.push({ level: "medium", text: `Same address used by ${others.size} other customer${others.size > 1 ? "s" : ""}` });
+    if (others.size > 0) checks.push({ level: "medium", text: others.size > 1 ? at("cj_ord_sameAddress", { n: others.size }, req) : at("cj_ord_sameAddress1", null, req) });
   }
 
   return checks;
@@ -261,8 +262,8 @@ const getInfo: Endpoint = {
         return Response.json({ isDropship: true, sent, lines, otherItems, cjOrder, balance, orderChanged });
       }
 
-      const address = await mapAddress(req.payload, order);
-      const risks = await riskChecks(req.payload, order, customer);
+      const address = await mapAddress(req.payload, order, req);
+      const risks = await riskChecks(req.payload, order, customer, req);
       await resolveVids(lines);
 
       // Ship from the destination country when every item is stocked there (US → US is free with USPS)
@@ -286,7 +287,7 @@ const getInfo: Endpoint = {
           shippingError = err.message;
         }
       } else {
-        shippingError = "Some items could not be matched to a CJ variant";
+        shippingError = at("cj_ord_unmatched", null, req);
       }
 
       const balance = await CJClient.getBalance().catch(() => null);
@@ -305,7 +306,7 @@ const getInfo: Endpoint = {
         paid: PAID_STATUSES.includes(order.status),
       });
     } catch (err: any) {
-      return Response.json({ error: err.message || "Failed to load CJ order info" }, { status: 400 });
+      return Response.json({ error: err.message || at("cj_ord_loadFailed", null, req) }, { status: 400 });
     }
   }),
 };
@@ -318,18 +319,18 @@ const sendOrder: Endpoint = {
     try {
       const { order, customer } = await loadOrder(req.payload, id);
       const previous: CJOrderState = order.cjOrder || {};
-      if (previous.orderId && previous.status !== "CANCELLED") throw new Error("This order was already sent to CJ.");
-      if (!PAID_STATUSES.includes(order.status)) throw new Error(`Order is "${order.status}". Only paid orders can be sent to CJ.`);
-      if (!logisticName) throw new Error("Choose a shipping method.");
+      if (previous.orderId && previous.status !== "CANCELLED") throw new Error(at("cj_ord_alreadySent", null, req));
+      if (!PAID_STATUSES.includes(order.status)) throw new Error(at("cj_ord_onlyPaid", { status: order.status }, req));
+      if (!logisticName) throw new Error(at("cj_ord_chooseShipping", null, req));
 
       const { lines } = await getCJLines(req.payload, order);
-      if (lines.length === 0) throw new Error("This order has no CJ products.");
+      if (lines.length === 0) throw new Error(at("cj_ord_noCjProducts", null, req));
       await resolveVids(lines);
       const unmatched = lines.filter((l) => !l.vid && !l.sku);
-      if (unmatched.length) throw new Error(`No CJ variant for: ${unmatched.map((l) => l.name).join(", ")}`);
+      if (unmatched.length) throw new Error(at("cj_ord_noVariantFor", { names: unmatched.map((l) => l.name).join(", ") }, req));
 
-      const address = await mapAddress(req.payload, order);
-      if (address.missing.length) throw new Error(`Shipping address is missing: ${address.missing.join(", ")}`);
+      const address = await mapAddress(req.payload, order, req);
+      if (address.missing.length) throw new Error(at("cj_ord_addressMissing", { fields: address.missing.join(", ") }, req));
 
       const attempts = (previous.attempts || 0) + 1;
       const orderNumber = attempts > 1 ? `${order.orderId}-${attempts}` : String(order.orderId || order.id);
@@ -365,7 +366,7 @@ const sendOrder: Endpoint = {
         attempts,
         sentAt: new Date().toISOString(),
       };
-      if (!state.orderId) throw new Error("CJ did not return an order id.");
+      if (!state.orderId) throw new Error(at("cj_ord_noOrderId", null, req));
       await saveState(req.payload, order.id, state);
 
       let payError = "";
@@ -375,7 +376,7 @@ const sendOrder: Endpoint = {
           state.paid = true;
         } catch (err: any) {
           payError = err.message;
-          state.error = `Created on CJ, but payment failed: ${err.message}`;
+          state.error = at("cj_ord_payFailed", { error: err.message }, req);
         }
         await saveState(req.payload, order.id, state);
       }
@@ -388,7 +389,7 @@ const sendOrder: Endpoint = {
       }
       return Response.json({ success: true, cjOrder: finalState, payError });
     } catch (err: any) {
-      return Response.json({ error: err.message || "Failed to send the order to CJ" }, { status: 400 });
+      return Response.json({ error: err.message || at("cj_ord_sendFailed", null, req) }, { status: 400 });
     }
   }),
 };
@@ -401,7 +402,7 @@ const payOrder: Endpoint = {
     try {
       const { order, customer } = await loadOrder(req.payload, id);
       const state: CJOrderState = { ...(order.cjOrder || {}) };
-      if (!state.orderId) throw new Error("This order has not been sent to CJ.");
+      if (!state.orderId) throw new Error(at("cj_ord_notSent", null, req));
       await CJClient.payOrder({ orderId: state.orderId, shipmentOrderId: state.shipmentOrderId });
       state.paid = true;
       state.error = undefined;
@@ -409,7 +410,7 @@ const payOrder: Endpoint = {
       const synced = await syncOrder(req.payload, { ...order, cjOrder: state }, customer).catch(() => ({ state, changed: false }));
       return Response.json({ success: true, cjOrder: synced.state });
     } catch (err: any) {
-      return Response.json({ error: err.message || "Payment failed" }, { status: 400 });
+      return Response.json({ error: err.message || at("cj_ord_paymentFailed", null, req) }, { status: 400 });
     }
   }),
 };
@@ -422,14 +423,14 @@ const cancelOrder: Endpoint = {
     try {
       const { order } = await loadOrder(req.payload, id);
       const state: CJOrderState = { ...(order.cjOrder || {}) };
-      if (!state.orderId) throw new Error("This order has not been sent to CJ.");
+      if (!state.orderId) throw new Error(at("cj_ord_notSent", null, req));
       await CJClient.deleteOrder(state.orderId);
       const next: CJOrderState = { attempts: state.attempts, status: "CANCELLED", orderNumber: state.orderNumber };
       await saveState(req.payload, order.id, next);
       return Response.json({ success: true, cjOrder: next });
     } catch (err: any) {
       return Response.json(
-        { error: `${err.message || "Cancel failed"}. Paid CJ orders can only be cancelled from the CJ dashboard (My Orders), which refunds your CJ wallet.` },
+        { error: at("cj_ord_cancelFailed", { error: err.message || at("cj_ord_cancelFailedShort", null, req) }, req) },
         { status: 400 },
       );
     }

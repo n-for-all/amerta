@@ -9,5 +9,6 @@ export const adminsOrLoggedIn: Access = ({ req }: AccessArgs<User>) => {
     return true
   }
 
-  return !!req.user
+  // Staff only: a signed-in shop customer is a user too
+  return (req.user as { collection?: string } | null)?.collection === 'users'
 }

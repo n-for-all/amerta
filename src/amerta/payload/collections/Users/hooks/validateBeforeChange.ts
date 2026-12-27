@@ -7,17 +7,19 @@
 import { z } from "zod";
 import type { CollectionBeforeChangeHook } from "payload";
 import { APIError } from "payload";
+import { at } from "@/amerta/i18n/admin";
 
-const schema = z.object({
-  email: z.string().min(1, "Email is required").email("Please enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
+const schemaFor = (req: Parameters<CollectionBeforeChangeHook>[0]["req"]) =>
+  z.object({
+    email: z.string().min(1, at("users_emailRequired", null, req)).email(at("users_emailInvalid", null, req)),
+    password: z.string().min(8, at("users_passwordTooShort", null, req)),
+  });
 
 export const validateBeforeChange: CollectionBeforeChangeHook = async ({ data, req, operation }) => {
   if (operation !== "create") return data;
 
   // 1) Zod validation
-  const parsed = schema.safeParse({
+  const parsed = schemaFor(req).safeParse({
     email: data.email,
     password: data.password,
   });
@@ -36,7 +38,7 @@ export const validateBeforeChange: CollectionBeforeChangeHook = async ({ data, r
   });
 
   if (existing.totalDocs > 0) {
-    throw new APIError("This email is already registered.", 400);
+    throw new APIError(at("users_emailTaken", null, req), 400);
   }
 
   // optionally return parsed.data merged back

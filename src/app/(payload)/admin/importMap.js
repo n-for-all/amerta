@@ -41,17 +41,24 @@ import { default as default_8632f4bd9476e2343e3e4d85c87cc9e6 } from '@/amerta/co
 import { UnsplashImportProductMedia as UnsplashImportProductMedia_87eec4ae3a925586386d06209c58fdaa } from '@/amerta/components/UnsplashImport'
 import { Label as Label_af1192929b02b764ee8d11c4d1c96ee8 } from '@/amerta/collections/Pages/Label'
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
-import { AIBulkTranslateButton as AIBulkTranslateButton_dfda55403b80c8859d6e8bf0cc691a5b } from '@/amerta/fields/translate/AIBulkTranslateButton'
-import { AITranslateButton as AITranslateButton_6b5e411106171f4df368bdf10bad55f2 } from '@/amerta/fields/translate/AITranslateButton'
 import { OrderAdmin as OrderAdmin_18a50d419bd44b124c382b13f5e7610d } from '@/amerta/components/Order'
 import { default as default_730fb1b5206d51ba3a4a24c948c8c7e3 } from '@/amerta/fields/phone/PhoneFieldComponent'
+import { ActivityField as ActivityField_dad35ee3a2d9a063d67ab63711255e57 } from '@/amerta/fields/activity/ActivityField'
 import { CJOrderPanel as CJOrderPanel_7b336c538caeb9b2a4b53334974858a6 } from '@/amerta/apps/cj-dropshipping/components/OrderPanel'
 import { OrderActions as OrderActions_02135cdcbc0c9326a6ba3c2660c4c740 } from '@/amerta/components/Order/Actions/index'
 import { RowLabel as RowLabel_9f89a51446befc05f6190d7c481d0d20 } from '@/amerta/fields/link/RowLabel'
 import { UnsplashImport as UnsplashImport_87eec4ae3a925586386d06209c58fdaa } from '@/amerta/components/UnsplashImport'
 import { EmailBuilder as EmailBuilder_67fa476ffa01b051d0a96133b1314340 } from '@/amerta/components/EmailTemplate/index'
+import { AIBulkTranslateButton as AIBulkTranslateButton_dfda55403b80c8859d6e8bf0cc691a5b } from '@/amerta/fields/translate/AIBulkTranslateButton'
+import { AITranslateButton as AITranslateButton_6b5e411106171f4df368bdf10bad55f2 } from '@/amerta/fields/translate/AITranslateButton'
+import { StatusCell as StatusCell_9bb295719e903acea4494b1c9d81c3e7 } from '@/amerta/collections/CronJobs/JobControls'
+import { CronJobsHeader as CronJobsHeader_9bb295719e903acea4494b1c9d81c3e7 } from '@/amerta/collections/CronJobs/JobControls'
+import { JobControls as JobControls_9bb295719e903acea4494b1c9d81c3e7 } from '@/amerta/collections/CronJobs/JobControls'
+import { RunItemLabel as RunItemLabel_9bb295719e903acea4494b1c9d81c3e7 } from '@/amerta/collections/CronJobs/JobControls'
 import { ExportSubmissionsButton as ExportSubmissionsButton_d578c665be2a14702ab5ae96d8c45dcb } from '@/amerta/components/FormSubmissions/ExportButton'
+import { ColumnSelectAll as ColumnSelectAll_99e3a0d1933236671e83d1573d4168ee } from '@/amerta/components/McpKeys'
 import { ImportDataField as ImportDataField_0bd9500bb471b34f57f474d5de1a5216 } from '@/amerta/components/Imports/ImportDataField'
+import { ReloadOnSave as ReloadOnSave_a7a512d2b1786e94325702ab26520b0b } from '@/amerta/apps/components/ReloadOnSave'
 import { SendTestEmailButton as SendTestEmailButton_417456c3abb8d06fe8fd73955487a582 } from '@/amerta/components/SendTestEmailButton/index'
 import { LocaleSelector as LocaleSelector_33fbf62731a3e0f8e4b56572c17ae705 } from '@/amerta/fields/localeSelector/index'
 import { GoogleChoiceField as GoogleChoiceField_a5863457e858b7864b7ebba419102636 } from '@/amerta/components/GoogleReportFields/index'
@@ -59,7 +66,6 @@ import { RowLabel as RowLabel_4027df51f784d590fe12493398326d17 } from '@/amerta/
 import { SocialMediaRowLabel as SocialMediaRowLabel_4027df51f784d590fe12493398326d17 } from '@/amerta/theme/blocks/common/Footer/RowLabel'
 import { N8NTestButton as N8NTestButton_3fc92912a4711ac7db0cd57d17c1a99e } from '@/amerta/globals/Integrations/fields/N8NTestButton'
 import { N8NHelp as N8NHelp_938b5e1385d981bfb0396f904d611ec1 } from '@/amerta/globals/Integrations/fields/N8NHelp'
-import { ReloadOnSave as ReloadOnSave_a7a512d2b1786e94325702ab26520b0b } from '@/amerta/apps/components/ReloadOnSave'
 import { AdminAvatar as AdminAvatar_652e9dc2b9e4f728f2c310cb42900f9a } from '@/amerta/theme/components/Avatar'
 import { Icon as Icon_cb15aefbbc30e5bb599344050f8664f7 } from '@/amerta/theme/admin/Icon'
 import { Logo as Logo_46634ccd9d720bf8ed75cdbe749851ad } from '@/amerta/theme/admin/Logo'
@@ -126,17 +132,24 @@ export const importMap = {
   "@/amerta/components/UnsplashImport#UnsplashImportProductMedia": UnsplashImportProductMedia_87eec4ae3a925586386d06209c58fdaa,
   "@/amerta/collections/Pages/Label#Label": Label_af1192929b02b764ee8d11c4d1c96ee8,
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@/amerta/fields/translate/AIBulkTranslateButton#AIBulkTranslateButton": AIBulkTranslateButton_dfda55403b80c8859d6e8bf0cc691a5b,
-  "@/amerta/fields/translate/AITranslateButton#AITranslateButton": AITranslateButton_6b5e411106171f4df368bdf10bad55f2,
   "@/amerta/components/Order#OrderAdmin": OrderAdmin_18a50d419bd44b124c382b13f5e7610d,
   "@/amerta/fields/phone/PhoneFieldComponent#default": default_730fb1b5206d51ba3a4a24c948c8c7e3,
+  "@/amerta/fields/activity/ActivityField#ActivityField": ActivityField_dad35ee3a2d9a063d67ab63711255e57,
   "@/amerta/apps/cj-dropshipping/components/OrderPanel#CJOrderPanel": CJOrderPanel_7b336c538caeb9b2a4b53334974858a6,
   "@/amerta/components/Order/Actions/index#OrderActions": OrderActions_02135cdcbc0c9326a6ba3c2660c4c740,
   "@/amerta/fields/link/RowLabel#RowLabel": RowLabel_9f89a51446befc05f6190d7c481d0d20,
   "@/amerta/components/UnsplashImport#UnsplashImport": UnsplashImport_87eec4ae3a925586386d06209c58fdaa,
   "@/amerta/components/EmailTemplate/index#EmailBuilder": EmailBuilder_67fa476ffa01b051d0a96133b1314340,
+  "@/amerta/fields/translate/AIBulkTranslateButton#AIBulkTranslateButton": AIBulkTranslateButton_dfda55403b80c8859d6e8bf0cc691a5b,
+  "@/amerta/fields/translate/AITranslateButton#AITranslateButton": AITranslateButton_6b5e411106171f4df368bdf10bad55f2,
+  "@/amerta/collections/CronJobs/JobControls#StatusCell": StatusCell_9bb295719e903acea4494b1c9d81c3e7,
+  "@/amerta/collections/CronJobs/JobControls#CronJobsHeader": CronJobsHeader_9bb295719e903acea4494b1c9d81c3e7,
+  "@/amerta/collections/CronJobs/JobControls#JobControls": JobControls_9bb295719e903acea4494b1c9d81c3e7,
+  "@/amerta/collections/CronJobs/JobControls#RunItemLabel": RunItemLabel_9bb295719e903acea4494b1c9d81c3e7,
   "@/amerta/components/FormSubmissions/ExportButton#ExportSubmissionsButton": ExportSubmissionsButton_d578c665be2a14702ab5ae96d8c45dcb,
+  "@/amerta/components/McpKeys#ColumnSelectAll": ColumnSelectAll_99e3a0d1933236671e83d1573d4168ee,
   "@/amerta/components/Imports/ImportDataField#ImportDataField": ImportDataField_0bd9500bb471b34f57f474d5de1a5216,
+  "@/amerta/apps/components/ReloadOnSave#ReloadOnSave": ReloadOnSave_a7a512d2b1786e94325702ab26520b0b,
   "@/amerta/components/SendTestEmailButton/index#SendTestEmailButton": SendTestEmailButton_417456c3abb8d06fe8fd73955487a582,
   "@/amerta/fields/localeSelector/index#LocaleSelector": LocaleSelector_33fbf62731a3e0f8e4b56572c17ae705,
   "@/amerta/components/GoogleReportFields/index#GoogleChoiceField": GoogleChoiceField_a5863457e858b7864b7ebba419102636,
@@ -144,7 +157,6 @@ export const importMap = {
   "@/amerta/theme/blocks/common/Footer/RowLabel#SocialMediaRowLabel": SocialMediaRowLabel_4027df51f784d590fe12493398326d17,
   "@/amerta/globals/Integrations/fields/N8NTestButton#N8NTestButton": N8NTestButton_3fc92912a4711ac7db0cd57d17c1a99e,
   "@/amerta/globals/Integrations/fields/N8NHelp#N8NHelp": N8NHelp_938b5e1385d981bfb0396f904d611ec1,
-  "@/amerta/apps/components/ReloadOnSave#ReloadOnSave": ReloadOnSave_a7a512d2b1786e94325702ab26520b0b,
   "@/amerta/theme/components/Avatar#AdminAvatar": AdminAvatar_652e9dc2b9e4f728f2c310cb42900f9a,
   "@/amerta/theme/admin/Icon#Icon": Icon_cb15aefbbc30e5bb599344050f8664f7,
   "@/amerta/theme/admin/Logo#Logo": Logo_46634ccd9d720bf8ed75cdbe749851ad,

@@ -4,6 +4,7 @@ import { getDefaultCurrency } from "./get-default-currency";
 import { getOrderById } from "./get-order-by-id";
 import { Customer, Payment, SalesChannel } from "@/payload-types";
 import { sendNewOrderEmail } from "@/amerta/utilities/emails/sendOrderEmail";
+import { addActivity } from "@/amerta/fields/activity";
 
 export const saveOrderPayment = async ({
   paymentMethodId,
@@ -81,6 +82,16 @@ export const saveOrderPayment = async ({
       },
     });
   }
+  const paymentKeys = { success: "activity_paymentReceived", failed: "activity_paymentDeclined", pending: "activity_paymentStarted", refunded: "activity_paymentRefunded" } as const;
+  await addActivity(payload, "orders", order.id, {
+    kind: status === "failed" ? "error" : "payment",
+    key: paymentKeys[status] || "activity_paymentOther",
+    values: { gateway, status },
+    noteKey: transactionId ? "activity_transaction" : undefined,
+    noteValues: transactionId ? { id: transactionId } : undefined,
+    note: amount ? String(amount) : undefined,
+  });
+
   //send order confirmation email if payment is successful and order was pending
   if (status == "success" && order.status === "pending") {
     await payload.update({

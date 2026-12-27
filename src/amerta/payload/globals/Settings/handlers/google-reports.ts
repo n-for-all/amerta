@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { at } from "@/amerta/i18n/admin";
 import { APIError, type PayloadRequest } from "payload";
 import { checkRole } from "@/amerta/access/checkRole";
 import type { User } from "@/payload-types";
@@ -198,7 +199,7 @@ const options = new Map<string, { at: number; data: unknown }>();
  * { saved, properties, sites, autoProperty, autoSite, propertiesError, sitesError }
  */
 export async function googleOptions(req: PayloadRequest) {
-  if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: "Forbidden" }, { status: 403 });
+  if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: at("common_forbidden", null, req) }, { status: 403 });
   const account = await savedAccount(req);
   if (!account) return Response.json({ saved: false });
   const kept = options.get(account.client_email);
@@ -315,7 +316,7 @@ const KEEP_MS = 30 * 60 * 1000;
  * sales for, so visits and searches sit on the same chart. { configured: false } until a key is saved.
  */
 export async function googleReport(req: PayloadRequest) {
-  if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: "Forbidden" }, { status: 403 });
+  if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: at("common_forbidden", null, req) }, { status: 403 });
   const params = new URL(req.url || "http://x").searchParams;
   const valid = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null);
   const to = valid(params.get("to")) || iso(new Date());

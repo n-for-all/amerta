@@ -2,7 +2,8 @@
 
 import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Gutter, toast, Button, TextInput, SelectInput } from "@payloadcms/ui";
+import { Gutter, toast, Button, TextInput, SelectInput, useTranslation } from "@payloadcms/ui";
+import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
 import {
   BulkImportItem,
   BulkImportProgress,
@@ -21,7 +22,21 @@ import { CJ_REPLACE_FIELDS, type CJReplaceField } from "../types";
 import { allShippingCountries } from "../constants/countries";
 import "./index.scss";
 
+/** The flag emoji of a two-letter country code */
+const flag = (code: string) => String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+
 export const SettingsClient = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-u-nu-latn" : i18n.language;
+  const regionName = (code: string) => {
+    try {
+      return new Intl.DisplayNames([i18n.language], { type: "region" }).of(code) || code;
+    } catch {
+      return code;
+    }
+  };
+  // Country names in the admin language; the code stays in brackets as before
+  const shippingCountryOptions = useMemo(() => allShippingCountries.map((c) => ({ ...c, label: `${regionName(c.value)} (${c.value})` })), [i18n.language]); // eslint-disable-line react-hooks/exhaustive-deps
   const [activeTab, setActiveTab] = useState<"search" | "imported" | "pricing" | "shipping" | "settings">("search");
 
   // Settings State
@@ -335,7 +350,7 @@ export const SettingsClient = () => {
           if (Array.isArray(data.docs)) {
             setStoreCollections(
               data.docs.map((c: any) => ({
-                label: c.title || c.slug || "Untitled Collection",
+                label: c.title || c.slug || t(adminKey("cj_s_untitledCollection")),
                 value: c.id,
               }))
             );
@@ -406,7 +421,7 @@ export const SettingsClient = () => {
   // Connect / Test API Credentials
   const handleConnect = async () => {
     if (!email || !apiKey) {
-      toast.error("Please enter both Email and API Key.");
+      toast.error(t(adminKey("cj_s_enterEmailKey")));
       return;
     }
 
@@ -420,14 +435,14 @@ export const SettingsClient = () => {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Authentication failed.");
+        throw new Error(data.error || t(adminKey("cj_s_authFailed")));
       }
 
       setTokenExpiry(data.tokenExpiryDate || "");
-      toast.success("Connected to CJ Dropshipping successfully!");
+      toast.success(t(adminKey("cj_s_connected")));
       fetchCategories();
     } catch (err: any) {
-      toast.error(err.message || "Failed to connect to CJ Dropshipping.");
+      toast.error(err.message || t(adminKey("cj_s_connectFailed")));
     } finally {
       setIsConnecting(false);
     }
@@ -439,7 +454,7 @@ export const SettingsClient = () => {
     // Enforce requirement: At least 1 active shipping rule is required
     const activeRules = shippingImportRules.filter((r) => r.enabled);
     if (activeRules.length === 0) {
-      toast.error("At least 1 active shipping rule is required. Products cannot be imported without shipping rules.");
+      toast.error(t(adminKey("cj_s_needRule")));
       setIsSavingSettings(false);
       return;
     }
@@ -490,12 +505,12 @@ export const SettingsClient = () => {
       });
 
       if (!updateRes.ok) {
-        throw new Error("Failed to save settings.");
+        throw new Error(t(adminKey("cj_s_saveFailed")));
       }
 
-      toast.success("CJ Dropshipping settings and shipping rules saved!");
+      toast.success(t(adminKey("cj_s_saved")));
     } catch (err: any) {
-      toast.error(err.message || "Error saving settings.");
+      toast.error(err.message || t(adminKey("cj_s_saveFailed")));
     } finally {
       setIsSavingSettings(false);
     }
@@ -518,10 +533,10 @@ export const SettingsClient = () => {
           },
         }),
       });
-      if (!updateRes.ok) throw new Error("Failed to save shipping rules.");
-      toast.success(`${message} and saved`);
+      if (!updateRes.ok) throw new Error(t(adminKey("cj_s_rulesSaveFailed")));
+      toast.success(t(adminKey("cj_s_savedSuffix"), { message }));
     } catch (err: any) {
-      toast.error(`${err.message || "Failed to save shipping rules."} Click "Save Shipping Rules" to retry.`);
+      toast.error(t(adminKey("cj_s_rulesRetry"), { error: err.message || t(adminKey("cj_s_rulesSaveFailed")) }));
     }
   };
 
@@ -529,18 +544,18 @@ export const SettingsClient = () => {
   const handleToggleRule = (id: string) => {
     const next = shippingImportRules.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r));
     if (next.filter((r) => r.enabled).length === 0) {
-      toast.warning("Warning: No active shipping rules! Imports are disabled until at least 1 rule is active.");
+      toast.warning(t(adminKey("cj_s_noActiveRules")));
     }
-    persistShippingRules(next, "Rule updated");
+    persistShippingRules(next, t(adminKey("cj_s_ruleUpdated")));
   };
 
   // Delete a rule
   const handleDeleteRule = (id: string) => {
     const next = shippingImportRules.filter((r) => r.id !== id);
     if (next.filter((r) => r.enabled).length === 0) {
-      toast.warning("Warning: All shipping rules removed! Imports are disabled until at least 1 rule is added.");
+      toast.warning(t(adminKey("cj_s_allRulesRemoved")));
     }
-    persistShippingRules(next, "Rule removed");
+    persistShippingRules(next, t(adminKey("cj_s_ruleRemoved")));
   };
 
   // Open modal to add rule
@@ -575,10 +590,10 @@ export const SettingsClient = () => {
     const generatedName =
       ruleFormName.trim() ||
       (isAll
-        ? `All Products (${ruleFormAction === "allow" ? `Allow +$${bufferVal.toFixed(2)} buffer` : "Block"})`
+        ? t(adminKey("cj_s_genAll"), { action: ruleFormAction === "allow" ? t(adminKey("cj_s_allowBuffer"), { amount: bufferVal.toFixed(2) }) : t(adminKey("cj_s_block")) })
         : isWeightNotSet
-        ? `When weight is not set (${ruleFormAction === "allow" ? "Allow" : "Block"})`
-        : `${ruleFormField === "weight" ? "Weight" : ruleFormField === "cost" ? "Cost" : "Variants"} ${ruleFormOperator === "greater_than" ? ">" : ruleFormOperator === "less_than" ? "<" : "=="} ${ruleFormValue}${ruleFormField === "weight" ? "g" : ruleFormField === "cost" ? "$" : ""} (${ruleFormAction === "allow" ? `Allow +$${bufferVal.toFixed(2)} buffer` : "Block"})`);
+        ? t(adminKey("cj_s_genWeightNotSet"), { action: ruleFormAction === "allow" ? t(adminKey("cj_s_allow")) : t(adminKey("cj_s_block")) })
+        : `${ruleFormField === "weight" ? t(adminKey("cj_s_weight")) : ruleFormField === "cost" ? t(adminKey("cj_s_cost")) : t(adminKey("cj_s_variants"))} ${ruleFormOperator === "greater_than" ? ">" : ruleFormOperator === "less_than" ? "<" : "=="} ${ruleFormValue}${ruleFormField === "weight" ? "g" : ruleFormField === "cost" ? "$" : ""} (${ruleFormAction === "allow" ? t(adminKey("cj_s_allowBuffer"), { amount: bufferVal.toFixed(2) }) : t(adminKey("cj_s_block"))})`);
 
     const operator = isAll ? "always" : isWeightNotSet ? "is_not_set" : ruleFormOperator;
     const value = isAll || isWeightNotSet ? undefined : parseFloat(ruleFormValue) || 0;
@@ -597,7 +612,7 @@ export const SettingsClient = () => {
             }
           : r
       );
-      persistShippingRules(next, "Rule updated");
+      persistShippingRules(next, t(adminKey("cj_s_ruleUpdated")));
     } else {
       const newRule: CJShippingImportRule = {
         id: `rule-${Date.now()}`,
@@ -609,7 +624,7 @@ export const SettingsClient = () => {
         bufferUSD: bufferVal,
         enabled: true,
       };
-      persistShippingRules([...shippingImportRules, newRule], "Rule added");
+      persistShippingRules([...shippingImportRules, newRule], t(adminKey("cj_s_ruleAdded")));
     }
     setIsRuleModalOpen(false);
   };
@@ -630,7 +645,7 @@ export const SettingsClient = () => {
       if (activeRules.length === 0) {
         return {
           blocked: true,
-          reason: "No shipping rules configured. At least 1 active shipping rule is required to allow imports.",
+          reason: t(adminKey("cj_imp_noRules")),
           bufferUSD: 0,
         };
       }
@@ -671,7 +686,7 @@ export const SettingsClient = () => {
           if (rule.action === "block") {
             return {
               blocked: true,
-              reason: rule.name || (rule.field === "weight_not_set" ? "Weight is not set (0g)" : `Blocked by shipping rule: ${rule.name}`),
+              reason: rule.name || (rule.field === "weight_not_set" ? t(adminKey("cj_imp_weightNotSet")) : t(adminKey("cj_imp_blockedByRule"), { name: rule.name })),
               bufferUSD: 0,
               matchedRuleName: rule.name,
             };
@@ -690,10 +705,10 @@ export const SettingsClient = () => {
       return {
         blocked: false,
         bufferUSD: 0,
-        matchedRuleName: "Default (Allowed)",
+        matchedRuleName: t(adminKey("cj_s_defaultAllowed")),
       };
     },
-    [shippingImportRules]
+    [shippingImportRules, t]
   );
 
   // Perform Catalog Search (supports all filters, initial load, and infinite scrolling)
@@ -753,7 +768,7 @@ export const SettingsClient = () => {
       if (isStale()) return; // a newer search started meanwhile
 
       if (!res.ok) {
-        throw new Error(data.error || "Search failed.");
+        throw new Error(data.error || t(adminKey("cj_s_searchFailed")));
       }
 
       if (data.currencyCode) {
@@ -790,7 +805,7 @@ export const SettingsClient = () => {
         );
       }
     } catch (err: any) {
-      if (!isStale()) toast.error(err.message || "Failed to search CJ catalog.");
+      if (!isStale()) toast.error(err.message || t(adminKey("cj_ep_searchFailed")));
     } finally {
       if (!isStale()) {
         setIsSearching(false);
@@ -854,13 +869,13 @@ export const SettingsClient = () => {
 
   const describeSearch = (e: SearchHistoryEntry) => {
     const f = e.filters;
-    const parts: string[] = [f.keyword ? `"${f.keyword}"` : "All products"];
+    const parts: string[] = [f.keyword ? `"${f.keyword}"` : t(adminKey("cj_s_allProducts"))];
     if (f.categoryId) {
-      parts.push(e.categoryName || categories.find((c) => c.categoryId === f.categoryId)?.categoryName?.split(" > ").pop() || "Category");
+      parts.push(e.categoryName || categories.find((c) => c.categoryId === f.categoryId)?.categoryName?.split(" > ").pop() || t(adminKey("cj_s_category")));
     }
     if (f.warehouseCountry) parts.push(f.warehouseCountry);
     if (f.minPrice || f.maxPrice) parts.push(`$${f.minPrice || 0}–${f.maxPrice || "∞"}`);
-    if (f.productFlag || f.shippingFilter || f.minInventory || f.productTypeFilter) parts.push("+ filters");
+    if (f.productFlag || f.shippingFilter || f.minInventory || f.productTypeFilter) parts.push(t(adminKey("cj_s_plusFilters")));
     return parts.join(" · ");
   };
 
@@ -939,9 +954,9 @@ export const SettingsClient = () => {
   const handleCopyExport = async () => {
     try {
       await navigator.clipboard.writeText(exportText);
-      toast.success("Copied to clipboard");
+      toast.success(t(adminKey("cj_s_copied")));
     } catch {
-      toast.error("Could not copy. Select the text and copy it manually.");
+      toast.error(t(adminKey("cj_s_copyFailed")));
     }
   };
 
@@ -972,7 +987,7 @@ export const SettingsClient = () => {
             <button
               type="button"
               className={`cj-category-link ${selectedCategory === cat.id ? "active" : ""}`}
-              title={`Show products in ${cat.name}`}
+              title={t(adminKey("cj_s_showCategory"), { name: cat.name })}
               onClick={(e) => {
                 e.stopPropagation();
                 handleCategoryClick(cat.id);
@@ -1066,7 +1081,7 @@ export const SettingsClient = () => {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to load product details.");
+        throw new Error(data.error || t(adminKey("cj_s_detailsFailed")));
       }
 
       if (data.currencyCode) {
@@ -1099,7 +1114,7 @@ export const SettingsClient = () => {
         );
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to load product details.");
+      toast.error(err.message || t(adminKey("cj_s_detailsFailed")));
     } finally {
       setLoadingPreview(false);
     }
@@ -1168,17 +1183,17 @@ export const SettingsClient = () => {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Failed to calculate shipping.");
+        throw new Error(data.error || t(adminKey("cj_s_shippingFailed")));
       }
 
       setShippingRates(data.options || []);
       setIsShippingOpen(true);
       if (!data.options || data.options.length === 0) {
-        const from = Array.isArray(data.stockOrigins) && data.stockOrigins.length ? ` from ${data.stockOrigins.join(", ")} warehouse` : "";
-        toast.error(`No shipping options to ${country}${from}. This product can't be delivered there.`);
+        const from = Array.isArray(data.stockOrigins) && data.stockOrigins.length ? t(adminKey("cj_s_fromWarehouse"), { list: data.stockOrigins.join(", ") }) : "";
+        toast.error(t(adminKey("cj_s_noShippingTo"), { country, from }));
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to calculate shipping rates.");
+      toast.error(err.message || t(adminKey("cj_ep_shippingFailed")));
     } finally {
       setLoadingShipping(false);
     }
@@ -1188,7 +1203,7 @@ export const SettingsClient = () => {
   const offerImportAnyway = (pid: string, message: string) => {
     toast.error(message, {
       duration: 10000,
-      action: { label: "Import anyway", onClick: () => handleImportProduct(pid, { ignoreRules: true }) },
+      action: { label: t(adminKey("cj_s_importAnyway")), onClick: () => handleImportProduct(pid, { ignoreRules: true }) },
     } as any);
   };
 
@@ -1214,12 +1229,12 @@ export const SettingsClient = () => {
 
     const activeRules = shippingImportRules.filter((r) => r.enabled);
     if (activeRules.length === 0) {
-      toast.error("No active shipping rules configured. At least one active shipping rule is required to allow imports.");
+      toast.error(t(adminKey("cj_s_noRulesImport")));
       return;
     }
 
     if (previewProduct && previewProduct.pid === pid && previewProduct.variants?.length && selectedVids.length === 0) {
-      toast.error("Please select at least one variant to import.");
+      toast.error(t(adminKey("cj_s_selectVariant")));
       return;
     }
 
@@ -1228,7 +1243,7 @@ export const SettingsClient = () => {
     if (targetProduct && !opts.ignoreRules) {
       const ruleEval = evaluateRulesClient(targetProduct);
       if (ruleEval.blocked) {
-        offerImportAnyway(pid, `Product will not be imported: ${ruleEval.reason}`);
+        offerImportAnyway(pid, t(adminKey("cj_s_wontImport"), { reason: ruleEval.reason }));
         return;
       }
     }
@@ -1255,15 +1270,16 @@ export const SettingsClient = () => {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Import failed.");
+        throw new Error(data.error || t(adminKey("cj_s_importFailed")));
       }
 
-      toast.success(data.message || "Product imported successfully into Amerta!");
+      toast.success(data.message || t(adminKey("cj_s_imported")));
       markImported([{ pid, productId: data.productId }]);
       setPreviewProduct(null);
     } catch (err: any) {
-      const message = err.message || "Failed to import product.";
-      if (!opts.ignoreRules && /blocked by shipping rules/i.test(message)) {
+      const message = err.message || t(adminKey("cj_ep_importFailed"));
+      const blockedPrefix = t(adminKey("cj_imp_blocked"), { reason: "" }).trim();
+      if (!opts.ignoreRules && (/blocked by shipping rules/i.test(message) || message.startsWith(blockedPrefix))) {
         offerImportAnyway(pid, message);
       } else {
         toast.error(message);
@@ -1317,7 +1333,7 @@ export const SettingsClient = () => {
   // Selection Handlers for Bulk Import
   const handleToggleSelect = (pid: string) => {
     if (searchResults.find((r) => r.pid === pid)?.importedProductId && !selectedPids.includes(pid)) {
-      toast.info("Already in your store. Use Re-import to update it.");
+      toast.info(t(adminKey("cj_s_alreadyInStore")));
       return;
     }
     setSelectedPids((prev) =>
@@ -1366,12 +1382,12 @@ export const SettingsClient = () => {
   const handleOpenBulkModal = () => {
     const activeRules = shippingImportRules.filter((r) => r.enabled);
     if (activeRules.length === 0) {
-      toast.error("No active shipping rules configured. At least one active shipping rule is required to allow imports.");
+      toast.error(t(adminKey("cj_s_noRulesImport")));
       return;
     }
 
     if (selectedPids.length === 0) {
-      toast.error("Please select at least one product to import.");
+      toast.error(t(adminKey("cj_s_selectProduct")));
       return;
     }
 
@@ -1388,13 +1404,13 @@ export const SettingsClient = () => {
         retailPrice,
         categoryName: found?.categoryName || "",
         status: ruleEval.blocked ? "failed" : "pending",
-        message: ruleEval.blocked ? `Will not be imported (${ruleEval.reason})` : undefined,
+        message: ruleEval.blocked ? t(adminKey("cj_s_willNotImport"), { reason: ruleEval.reason }) : undefined,
       };
     });
 
     const blockedCount = items.filter((it) => it.status === "failed").length;
     if (blockedCount > 0) {
-      toast.info(`${blockedCount} product(s) in queue will not be imported based on shipping rules.`);
+      toast.info(t(adminKey("cj_s_blockedInQueue"), { n: blockedCount }));
     }
 
     setBulkItems(items);
@@ -1422,7 +1438,7 @@ export const SettingsClient = () => {
 
   const handleAbortBulkImport = () => {
     bulkAbortRef.current = true;
-    toast.info("Stopping bulk import after current item...");
+    toast.info(t(adminKey("cj_s_stopping")));
   };
 
   // Import one queued product; updates its row. Returns true on success.
@@ -1441,14 +1457,14 @@ export const SettingsClient = () => {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Import failed.");
+      if (!res.ok) throw new Error(data.error || t(adminKey("cj_s_importFailed")));
       markImported([{ pid, productId: data.productId }]);
       setBulkItems((prev) =>
-        prev.map((it) => (it.pid === pid ? { ...it, status: "success", message: data.message || "Imported successfully" } : it)),
+        prev.map((it) => (it.pid === pid ? { ...it, status: "success", message: data.message || t(adminKey("cj_s_importedOk")) } : it)),
       );
       return true;
     } catch (err: any) {
-      setBulkItems((prev) => prev.map((it) => (it.pid === pid ? { ...it, status: "failed", message: err.message || "Import failed" } : it)));
+      setBulkItems((prev) => prev.map((it) => (it.pid === pid ? { ...it, status: "failed", message: err.message || t(adminKey("cj_s_importFailed")) } : it)));
       return false;
     }
   };
@@ -1475,8 +1491,8 @@ export const SettingsClient = () => {
     }
     retryRunningRef.current = false;
     if (ok > 0) fetchImportedProducts();
-    if (ok === done) toast.success(`Imported ${ok} product(s), ignoring shipping rules.`);
-    else toast.error(`Imported ${ok} of ${done}. The rest failed for other reasons, see each row.`);
+    if (ok === done) toast.success(t(adminKey("cj_s_importedAnyway"), { n: ok }));
+    else toast.error(t(adminKey("cj_s_importedSome"), { ok, done }));
   };
 
   const queueImportAnyway = (pids: string[]) => {
@@ -1484,7 +1500,7 @@ export const SettingsClient = () => {
     if (fresh.length === 0) return;
     fresh.forEach((pid) => retryPidsRef.current.add(pid));
     retryQueueRef.current.push(...fresh);
-    setBulkItems((prev) => prev.map((it) => (fresh.includes(it.pid) ? { ...it, status: "pending", message: "Queued, importing anyway…" } : it)));
+    setBulkItems((prev) => prev.map((it) => (fresh.includes(it.pid) ? { ...it, status: "pending", message: t(adminKey("cj_s_queuedAnyway")) } : it)));
     if (!retryRunningRef.current) void runRetryQueue();
   };
 
@@ -1501,7 +1517,7 @@ export const SettingsClient = () => {
 
     for (let i = 0; i < bulkItems.length; i++) {
       if (bulkAbortRef.current) {
-        toast.info("Bulk import cancelled.");
+        toast.info(t(adminKey("cj_s_bulkCancelled")));
         break;
       }
 
@@ -1548,11 +1564,11 @@ export const SettingsClient = () => {
     }
 
     if (successes > 0 && failures === 0) {
-      toast.success(`Successfully imported all ${successes} product(s)!`);
+      toast.success(t(adminKey("cj_s_bulkAllOk"), { n: successes }));
     } else if (successes > 0 && failures > 0) {
-      toast.info(`Bulk import finished: ${successes} succeeded, ${failures} failed.`);
+      toast.info(t(adminKey("cj_s_bulkMixed"), { ok: successes, failed: failures }));
     } else if (failures > 0) {
-      toast.error(`Bulk import failed for all ${failures} product(s).`);
+      toast.error(t(adminKey("cj_s_bulkAllFailed"), { n: failures }));
     }
   };
 
@@ -1563,11 +1579,11 @@ export const SettingsClient = () => {
       <div className="cj-header">
         <div className="cj-title">
           <h1>CJ Dropshipping</h1>
-          <p>Search millions of products, customize pricing rules, and import directly to your catalog.</p>
+          <p>{t(adminKey("cj_s_subtitle"))}</p>
         </div>
         <div className={`cj-status-pill ${isConnected ? "connected" : "disconnected"}`}>
           <span className="dot" style={{ width: 8, height: 8, borderRadius: 0, background: isConnected ? "#10b981" : "#ef4444" }} />
-          {isConnected ? "Connected to CJ API" : "Not Connected"}
+          {isConnected ? t(adminKey("cj_s_connectedPill")) : t(adminKey("cj_s_notConnected"))}
         </div>
       </div>
 
@@ -1578,35 +1594,35 @@ export const SettingsClient = () => {
           className={`cj-tab-btn ${activeTab === "search" ? "active" : ""}`}
           onClick={() => setActiveTab("search")}
         >
-          Search & Import Catalog
+          {t(adminKey("cj_s_tabSearch"))}
         </button>
         <button
           type="button"
           className={`cj-tab-btn ${activeTab === "imported" ? "active" : ""}`}
           onClick={() => setActiveTab("imported")}
         >
-          Imported Products ({importedProducts.length})
+          {t(adminKey("cj_s_tabImported"), { n: importedProducts.length })}
         </button>
         <button
           type="button"
           className={`cj-tab-btn ${activeTab === "pricing" ? "active" : ""}`}
           onClick={() => setActiveTab("pricing")}
         >
-          Pricing Rules
+          {t(adminKey("cj_s_tabPricing"))}
         </button>
         <button
           type="button"
           className={`cj-tab-btn ${activeTab === "shipping" ? "active" : ""}`}
           onClick={() => setActiveTab("shipping")}
         >
-          Shipping Rules ({shippingImportRules.filter((r) => r.enabled).length} active)
+          {t(adminKey("cj_s_tabShipping"), { n: shippingImportRules.filter((r) => r.enabled).length })}
         </button>
         <button
           type="button"
           className={`cj-tab-btn ${activeTab === "settings" ? "active" : ""}`}
           onClick={() => setActiveTab("settings")}
         >
-          Settings
+          {t(adminKey("cj_s_tabSettings"))}
         </button>
       </div>
 
@@ -1626,7 +1642,7 @@ export const SettingsClient = () => {
                 <div>
                   <TextInput
                     path="searchKeyword"
-                    label="Search Keyword or SKU"
+                    label={t(adminKey("cj_s_keywordLabel"))}
                     value={searchKeyword}
                     onChange={(e: any) => setSearchKeyword(e.target.value)}
                     onKeyDown={(e: any) => {
@@ -1635,23 +1651,23 @@ export const SettingsClient = () => {
                         handleSearch(1, true);
                       }
                     }}
-                    placeholder="e.g. Wireless Earbuds, Smart Watch, CJ..."
+                    placeholder={t(adminKey("cj_s_keywordPlaceholder"))}
                   />
                 </div>
                 <div>
                   <SelectInput
                     path="selectedCategory"
                     name="selectedCategory"
-                    label="Category"
+                    label={t(adminKey("cj_s_category"))}
                     value={selectedCategory}
                     onChange={(val: any) => {
                       const v = typeof val === "object" && val !== null ? val.value : val;
                       setSelectedCategory(v || "");
                     }}
                     options={[
-                      { label: "All Categories", value: "" },
+                      { label: t(adminKey("cj_s_allCategories")), value: "" },
                       ...categories.map((c) => ({
-                        label: c.categoryName || (c as any).name || (c as any).categoryFirstName || "Category",
+                        label: c.categoryName || (c as any).name || (c as any).categoryFirstName || t(adminKey("cj_s_category")),
                         value: c.categoryId || (c as any).id || (c as any).categoryFirstId || "",
                       })),
                     ]}
@@ -1661,40 +1677,15 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="warehouseCountry"
                     name="warehouseCountry"
-                    label="Warehouse / Shipping Location"
+                    label={t(adminKey("cj_s_warehouseLabel"))}
                     value={warehouseCountry}
                     onChange={(val: any) => {
                       const v = typeof val === "object" && val !== null ? val.value : val;
                       setWarehouseCountry(v || "");
                     }}
                     options={[
-                      { label: "All Warehouses (Global)", value: "" },
-                      { label: "🇺🇸 United States Warehouse (Fast 2-5 Days)", value: "US" },
-                      { label: "🇨🇳 China Central Warehouse (CN)", value: "CN" },
-                      { label: "🇬🇧 United Kingdom Warehouse (GB)", value: "GB" },
-                      { label: "🇩🇪 Germany Warehouse (DE)", value: "DE" },
-                      { label: "🇫🇷 France Warehouse (FR)", value: "FR" },
-                      { label: "🇦🇪 United Arab Emirates Warehouse (AE)", value: "AE" },
-                      { label: "🇸🇦 Saudi Arabia Warehouse (SA)", value: "SA" },
-                      { label: "🇹🇭 Thailand Warehouse (TH)", value: "TH" },
-                      { label: "🇮🇩 Indonesia Warehouse (ID)", value: "ID" },
-                      { label: "🇦🇺 Australia Warehouse (AU)", value: "AU" },
-                      { label: "🇨🇦 Canada Warehouse (CA)", value: "CA" },
-                      { label: "🇲🇽 Mexico Warehouse (MX)", value: "MX" },
-                      { label: "🇧🇷 Brazil Warehouse (BR)", value: "BR" },
-                      { label: "🇯🇵 Japan Warehouse (JP)", value: "JP" },
-                      { label: "🇮🇳 India Warehouse (IN)", value: "IN" },
-                      { label: "🇪🇸 Spain Warehouse (ES)", value: "ES" },
-                      { label: "🇮🇹 Italy Warehouse (IT)", value: "IT" },
-                      { label: "🇨🇿 Czechia Warehouse (CZ)", value: "CZ" },
-                      { label: "🇷🇴 Romania Warehouse (RO)", value: "RO" },
-                      { label: "🇵🇱 Poland Warehouse (PL)", value: "PL" },
-                      { label: "🇸🇬 Singapore Warehouse (SG)", value: "SG" },
-                      { label: "🇲🇾 Malaysia Warehouse (MY)", value: "MY" },
-                      { label: "🇵🇭 Philippines Warehouse (PH)", value: "PH" },
-                      { label: "🇻🇳 Vietnam Warehouse (VN)", value: "VN" },
-                      { label: "🇳🇿 New Zealand Warehouse (NZ)", value: "NZ" },
-                      { label: "🇨🇱 Chile Warehouse (CL)", value: "CL" },
+                      { label: t(adminKey("cj_s_allWarehouses")), value: "" },
+                      ...["US", "CN", "GB", "DE", "FR", "AE", "SA", "TH", "ID", "AU", "CA", "MX", "BR", "JP", "IN", "ES", "IT", "CZ", "RO", "PL", "SG", "MY", "PH", "VN", "NZ", "CL"].map((code) => ({ label: `${flag(code)} ${code === "US" ? t(adminKey("cj_s_usWarehouse")) : t(adminKey("cj_s_warehouseOf"), { country: regionName(code) })} (${code})`, value: code })),
                     ]}
                   />
                 </div>
@@ -1702,18 +1693,18 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="productFlag"
                     name="productFlag"
-                    label="Product Highlights"
+                    label={t(adminKey("cj_s_highlights"))}
                     value={productFlag}
                     onChange={(val: any) => {
                       const v = typeof val === "object" && val !== null ? val.value : val;
                       setProductFlag(v !== undefined && v !== null ? String(v) : "");
                     }}
                     options={[
-                      { label: "All Highlights", value: "" },
-                      { label: "🔥 Trending Products", value: "0" },
-                      { label: "⚡ New Arrivals", value: "1" },
-                      { label: "🎥 Video Products", value: "2" },
-                      { label: "📦 Clearance / Slow-moving", value: "3" },
+                      { label: t(adminKey("cj_s_allHighlights")), value: "" },
+                      { label: t(adminKey("cj_s_trending")), value: "0" },
+                      { label: t(adminKey("cj_s_newArrivals")), value: "1" },
+                      { label: t(adminKey("cj_s_videoProducts")), value: "2" },
+                      { label: t(adminKey("cj_s_clearance")), value: "3" },
                     ]}
                   />
                 </div>
@@ -1724,7 +1715,7 @@ export const SettingsClient = () => {
                 <div>
                   <TextInput
                     path="minPrice"
-                    label="Min Cost ($)"
+                    label={t(adminKey("cj_s_minCost"))}
                     value={minPrice}
                     onChange={(e: any) => setMinPrice(e.target.value)}
                     placeholder="0"
@@ -1733,7 +1724,7 @@ export const SettingsClient = () => {
                 <div>
                   <TextInput
                     path="maxPrice"
-                    label="Max Cost ($)"
+                    label={t(adminKey("cj_s_maxCost"))}
                     value={maxPrice}
                     onChange={(e: any) => setMaxPrice(e.target.value)}
                     placeholder="100"
@@ -1743,16 +1734,16 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="shippingFilter"
                     name="shippingFilter"
-                    label="Shipping Option"
+                    label={t(adminKey("cj_s_shippingOption"))}
                     value={shippingFilter}
                     onChange={(val: any) => {
                       const v = typeof val === "object" && val !== null ? val.value : val;
                       setShippingFilter(v !== undefined && v !== null ? String(v) : "");
                     }}
                     options={[
-                      { label: "All Shipping Types", value: "" },
-                      { label: "🚚 Free Shipping Only", value: "1" },
-                      { label: "Standard / Paid Shipping", value: "0" },
+                      { label: t(adminKey("cj_s_allShippingTypes")), value: "" },
+                      { label: t(adminKey("cj_s_freeShippingOnly")), value: "1" },
+                      { label: t(adminKey("cj_s_paidShipping")), value: "0" },
                     ]}
                   />
                 </div>
@@ -1760,17 +1751,17 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="minInventory"
                     name="minInventory"
-                    label="Min Warehouse Stock"
+                    label={t(adminKey("cj_s_minStock"))}
                     value={minInventory}
                     onChange={(val: any) => {
                       const v = typeof val === "object" && val !== null ? val.value : val;
                       setMinInventory(v || "");
                     }}
                     options={[
-                      { label: "Any In-Stock", value: "" },
-                      { label: "50+ Units In Stock", value: "50" },
-                      { label: "100+ Units In Stock", value: "100" },
-                      { label: "500+ Units In Stock", value: "500" },
+                      { label: t(adminKey("cj_s_anyInStock")), value: "" },
+                      { label: t(adminKey("cj_s_unitsInStock"), { n: 50 }), value: "50" },
+                      { label: t(adminKey("cj_s_unitsInStock"), { n: 100 }), value: "100" },
+                      { label: t(adminKey("cj_s_unitsInStock"), { n: 500 }), value: "500" },
                     ]}
                   />
                 </div>
@@ -1778,17 +1769,17 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="productTypeFilter"
                     name="productTypeFilter"
-                    label="Media & Supplier Type"
+                    label={t(adminKey("cj_s_mediaType"))}
                     value={productTypeFilter}
                     onChange={(val: any) => {
                       const v = typeof val === "object" && val !== null ? val.value : val;
                       setProductTypeFilter(v !== undefined && v !== null ? String(v) : "");
                     }}
                     options={[
-                      { label: "All Product Types", value: "" },
-                      { label: "🎥 Video Asset Available", value: "10" },
-                      { label: "🖼️ Standard Non-Video", value: "11" },
-                      { label: "🏭 Direct Supplier Products", value: "4" },
+                      { label: t(adminKey("cj_s_allTypes")), value: "" },
+                      { label: t(adminKey("cj_s_videoAsset")), value: "10" },
+                      { label: t(adminKey("cj_s_nonVideo")), value: "11" },
+                      { label: t(adminKey("cj_s_directSupplier")), value: "4" },
                     ]}
                   />
                 </div>
@@ -1801,20 +1792,20 @@ export const SettingsClient = () => {
                   disabled={isSearching}
                   onClick={handleResetFilters}
                 >
-                  Reset Filters
+                  {t(adminKey("cj_s_resetFilters"))}
                 </Button>
                 <Button
                   type="submit"
                   disabled={isSearching}
                   onClick={() => handleSearch(1, true)}
                 >
-                  {isSearching ? "Searching..." : "Search Catalog"}
+                  {isSearching ? t(adminKey("cj_s_searching")) : t(adminKey("cj_s_searchCatalog"))}
                 </Button>
               </div>
 
               {searchHistory.length > 0 && (
                 <div className="cj-search-history">
-                  <span className="cj-search-history-label">Recent</span>
+                  <span className="cj-search-history-label">{t(adminKey("cj_s_recent"))}</span>
                   {searchHistory.map((entry) => {
                     const key = JSON.stringify(entry.filters);
                     return (
@@ -1822,7 +1813,7 @@ export const SettingsClient = () => {
                         <button
                           type="button"
                           disabled={isSearching}
-                          title={`Run again (${entry.total} results, ${new Date(entry.at).toLocaleString()})`}
+                          title={t(adminKey("cj_s_runAgain"), { n: entry.total, date: new Date(entry.at).toLocaleString(locale) })}
                           onClick={() => handleHistoryClick(entry)}
                         >
                           {describeSearch(entry)}
@@ -1831,7 +1822,7 @@ export const SettingsClient = () => {
                         <button
                           type="button"
                           className="cj-history-remove"
-                          title="Remove from history"
+                          title={t(adminKey("cj_s_removeHistory"))}
                           onClick={() => saveSearchHistory(searchHistory.filter((e) => JSON.stringify(e.filters) !== key))}
                         >
                           ×
@@ -1840,7 +1831,7 @@ export const SettingsClient = () => {
                     );
                   })}
                   <button type="button" className="cj-history-clear" onClick={() => saveSearchHistory([])}>
-                    Clear
+                    {t(adminKey("cj_s_clear"))}
                   </button>
                 </div>
               )}
@@ -1856,21 +1847,21 @@ export const SettingsClient = () => {
                   <div className="cj-bulk-bar-left">
                     <span className="cj-bulk-count-badge">
                       <span className="cj-bulk-check-icon">✓</span>
-                      {selectedPids.length} product{selectedPids.length > 1 ? "s" : ""} selected
+                      {selectedPids.length > 1 ? t(adminKey("cj_s_selectedN"), { n: selectedPids.length }) : t(adminKey("cj_s_selected1"))}
                     </span>
                     <button
                       type="button"
                       className="cj-bulk-action-link"
                       onClick={handleToggleSelectAllVisible}
                     >
-                      {isAllVisibleSelected ? "Deselect Page" : `Select All on Page (${searchResults.length})`}
+                      {isAllVisibleSelected ? t(adminKey("cj_s_deselectPage")) : t(adminKey("cj_s_selectAllOnPage"), { n: searchResults.length })}
                     </button>
                     <button
                       type="button"
                       className="cj-bulk-action-link"
                       onClick={handleClearSelection}
                     >
-                      Clear Selection
+                      {t(adminKey("cj_s_clearSelection"))}
                     </button>
                   </div>
                   <div className="cj-bulk-bar-right">
@@ -1878,13 +1869,13 @@ export const SettingsClient = () => {
                       buttonStyle="secondary"
                       onClick={() => setIsExportOpen(true)}
                     >
-                      Copy as MD / JSON
+                      {t(adminKey("cj_s_copyExport"))}
                     </Button>
                     <Button
                       buttonStyle="primary"
                       onClick={handleOpenBulkModal}
                     >
-                      Bulk Import ({selectedPids.length})
+                      {t(adminKey("cj_s_bulkImport"), { n: selectedPids.length })}
                     </Button>
                   </div>
                 </div>
@@ -1892,11 +1883,11 @@ export const SettingsClient = () => {
 
               <div className="cj-results-header">
                 <div className="cj-results-count">
-                  Found {totalResults} products on CJ Dropshipping
+                  {t(adminKey("cj_s_found"), { n: totalResults })}
                   <span>
                     {hideIneligibleProducts
-                      ? `(Showing ${displayedProducts.length} of ${searchResults.length} loaded • ${blockedCountOnPage} ineligible hidden)`
-                      : `(Showing ${searchResults.length} of ${totalResults})`}
+                      ? t(adminKey("cj_s_showingHidden"), { shown: displayedProducts.length, loaded: searchResults.length, hidden: blockedCountOnPage })
+                      : t(adminKey("cj_s_showingOf"), { shown: searchResults.length, total: totalResults })}
                   </span>
                 </div>
                 <div className="cj-results-controls">
@@ -1906,17 +1897,17 @@ export const SettingsClient = () => {
                     onClick={() => setHideIneligibleProducts((prev) => !prev)}
                     title={
                       hideIneligibleProducts
-                        ? "Show all products including ineligible ones"
-                        : "Hide products that don't satisfy the shipping rules"
+                        ? t(adminKey("cj_s_showAllTitle"))
+                        : t(adminKey("cj_s_hideTitle"))
                     }
                   >
                     {hideIneligibleProducts ? (
                       <>
-                        <span>👁</span> Show Ineligible ({blockedCountOnPage})
+                        <span>👁</span> {t(adminKey("cj_s_showIneligible"), { n: blockedCountOnPage })}
                       </>
                     ) : (
                       <>
-                        <span>🚫</span> Hide Ineligible ({blockedCountOnPage})
+                        <span>🚫</span> {t(adminKey("cj_s_hideIneligible"), { n: blockedCountOnPage })}
                       </>
                     )}
                   </button>
@@ -1925,7 +1916,7 @@ export const SettingsClient = () => {
                     className={`cj-select-all-btn ${isAllVisibleSelected ? "active" : ""}`}
                     onClick={handleToggleSelectAllVisible}
                   >
-                    {isAllVisibleSelected ? "✓ Deselect Page" : "Select All on Page"}
+                    {isAllVisibleSelected ? t(adminKey("cj_s_deselectPageCheck")) : t(adminKey("cj_s_selectAllPage"))}
                   </button>
                   <div className="cj-view-toggle">
                     <button
@@ -1933,14 +1924,14 @@ export const SettingsClient = () => {
                       className={`cj-view-btn ${viewMode === "grid" ? "active" : ""}`}
                       onClick={() => setViewMode("grid")}
                     >
-                      Grid View
+                      {t(adminKey("cj_s_gridView"))}
                     </button>
                     <button
                       type="button"
                       className={`cj-view-btn ${viewMode === "list" ? "active" : ""}`}
                       onClick={() => setViewMode("list")}
                     >
-                      List View
+                      {t(adminKey("cj_s_listView"))}
                     </button>
                   </div>
                 </div>
@@ -1951,13 +1942,13 @@ export const SettingsClient = () => {
                   {displayedProducts.length === 0 ? (
                     <div style={{ padding: "3rem 1.5rem", textAlign: "center", gridColumn: "1 / -1", color: "var(--theme-elevation-500)" }}>
                       <p style={{ fontSize: "1.05rem", fontWeight: 600, marginBottom: "0.5rem" }}>
-                        All {searchResults.length} loaded products on this page don't satisfy your shipping rules.
+                        {t(adminKey("cj_s_allIneligible"), { n: searchResults.length })}
                       </p>
                       <p style={{ fontSize: "0.88rem", marginBottom: "1rem" }}>
-                        Click below to reveal all products.
+                        {t(adminKey("cj_s_clickToReveal"))}
                       </p>
                       <Button size="small" buttonStyle="secondary" onClick={() => setHideIneligibleProducts(false)}>
-                        Show All Products ({searchResults.length})
+                        {t(adminKey("cj_s_showAllProducts"), { n: searchResults.length })}
                       </Button>
                     </div>
                   ) : (
@@ -1966,7 +1957,7 @@ export const SettingsClient = () => {
                     const supplierCostUSD = parseFloat(item.sellPrice) || 0;
                     const ruleEval = evaluateRulesClient(item);
                     const isBlocked = Boolean(ruleEval.blocked);
-                    const blockedReason = ruleEval.reason || "Blocked by shipping rules";
+                    const blockedReason = ruleEval.reason || t(adminKey("cj_s_blockedByRules"));
                     const retailPrice = item.calculatedRetailPrice || computePriceWithMarkup(supplierCostUSD, ruleEval.bufferUSD);
                     const retailPriceUSD = (retailPrice / (channelCurrency.exchangeRate || 1)).toFixed(2);
                     const costInStoreCurr = supplierCostUSD * (channelCurrency.exchangeRate || 1);
@@ -1987,7 +1978,7 @@ export const SettingsClient = () => {
                               e.stopPropagation();
                               handleToggleSelect(item.pid);
                             }}
-                            title={isSelected ? "Deselect item" : "Select item"}
+                            title={isSelected ? t(adminKey("cj_s_deselectItem")) : t(adminKey("cj_s_selectItem"))}
                           >
                             <input
                               type="checkbox"
@@ -1999,8 +1990,8 @@ export const SettingsClient = () => {
                             />
                           </div>
                           <img src={item.productImage} alt={item.productNameEn} />
-                          {item.importedProductId && <div className="cj-imported-badge">✓ In store</div>}
-                          <div className="cj-profit-badge">+{channelCurrency.symbol} {estimatedProfit} est. profit</div>
+                          {item.importedProductId && <div className="cj-imported-badge">{t(adminKey("cj_s_inStore"))}</div>}
+                          <div className="cj-profit-badge">{t(adminKey("cj_s_estProfit"), { symbol: channelCurrency.symbol, amount: estimatedProfit })}</div>
                         </div>
                         <div className="cj-card-body">
                           <div className="cj-prod-title" title={item.productNameEn}>
@@ -2009,7 +2000,7 @@ export const SettingsClient = () => {
                           {renderCategoryPath(item)}
                           <div className="cj-pricing-row">
                             <div className="cj-cost">
-                              Supplier Cost {channelCurrency.code !== "USD" ? `(${channelCurrency.code})` : ""}
+                              {t(adminKey("cj_s_supplierCost"))} {channelCurrency.code !== "USD" ? `(${channelCurrency.code})` : ""}
                               <br />
                               {channelCurrency.code !== "USD" && (
                                 <span className="cj-usd-sub">
@@ -2023,7 +2014,7 @@ export const SettingsClient = () => {
                               </span>
                             </div>
                             <div className="cj-retail">
-                              Retail ({channelCurrency.code})
+                              {t(adminKey("cj_s_retail"), { code: channelCurrency.code })}
                               <br />
                               {channelCurrency.code !== "USD" && (
                                 <span className="cj-usd-sub">
@@ -2037,29 +2028,29 @@ export const SettingsClient = () => {
                           {/* Rule Check Label Under */}
                           <div className={`cj-rule-check-box ${isBlocked ? "blocked" : "allowed"}`}>
                             <div className="cj-rule-check-header">
-                              <span className="cj-rule-check-title">Rule Check</span>
+                              <span className="cj-rule-check-title">{t(adminKey("cj_s_ruleCheck"))}</span>
                               <span className="cj-rule-check-badge">
-                                {isBlocked ? "Will not import" : "Allowed"}
+                                {isBlocked ? t(adminKey("cj_s_willNotImportBadge")) : t(adminKey("cj_s_allowed"))}
                               </span>
                             </div>
                             <div className="cj-rule-check-details">
                               {isBlocked ? (
                                 <span>
-                                  Product will not be imported ({blockedReason}){" "}
+                                  {t(adminKey("cj_s_wontImportParen"), { reason: blockedReason })}{" "}
                                   <button
                                     type="button"
                                     className="cj-import-anyway"
                                     disabled={importingPid === item.pid}
                                     onClick={() => handleImportProduct(item.pid, { ignoreRules: true })}
                                   >
-                                    Import anyway
+                                    {t(adminKey("cj_s_importAnyway"))}
                                   </button>
                                 </span>
                               ) : (
                                 <span>
-                                  Price after import: <strong>{channelCurrency.symbol} {retailPrice.toFixed(2)}</strong> (${retailPriceUSD} USD)
-                                  {ruleEval.bufferUSD > 0 ? ` (+$${ruleEval.bufferUSD.toFixed(2)} buffer)` : ""}
-                                  {item.weightPending ? " · Weight rules checked on preview/import" : ""}
+                                  {t(adminKey("cj_s_priceAfterImport"))} <strong>{channelCurrency.symbol} {retailPrice.toFixed(2)}</strong> (${retailPriceUSD} USD)
+                                  {ruleEval.bufferUSD > 0 ? t(adminKey("cj_s_bufferSuffix"), { amount: ruleEval.bufferUSD.toFixed(2) }) : ""}
+                                  {item.weightPending ? t(adminKey("cj_s_weightLater")) : ""}
                                 </span>
                               )}
                             </div>
@@ -2072,7 +2063,7 @@ export const SettingsClient = () => {
                               onClick={() => handleOpenPreview(item.pid)}
                               disabled={loadingPreview}
                             >
-                              Preview
+                              {t(adminKey("cj_s_preview"))}
                             </Button>
                             {item.importedProductId && item.importedProductId !== "imported" && (
                               <Button
@@ -2082,7 +2073,7 @@ export const SettingsClient = () => {
                                 url={getAdminRelativeURL(`collections/products/${item.importedProductId}`)}
                                 newTab
                               >
-                                View
+                                {t(adminKey("cj_s_view"))}
                               </Button>
                             )}
                             <Button
@@ -2091,7 +2082,7 @@ export const SettingsClient = () => {
                               onClick={() => handleImportProduct(item.pid, { ignoreRules: isBlocked && Boolean(item.importedProductId) })}
                               disabled={importingPid === item.pid}
                             >
-                              {importingPid === item.pid ? "Importing..." : item.importedProductId ? "Re-import" : "Import"}
+                              {importingPid === item.pid ? t(adminKey("cj_s_importing")) : item.importedProductId ? t(adminKey("cj_s_reimport")) : t(adminKey("cj_s_import"))}
                             </Button>
                           </div>
                         </div>
@@ -2111,17 +2102,17 @@ export const SettingsClient = () => {
                           className="cj-custom-checkbox"
                           checked={isAllVisibleSelected}
                           onChange={handleToggleSelectAllVisible}
-                          title="Select/Deselect All on Page"
+                          title={t(adminKey("cj_s_selectAllTitle"))}
                         />
                       </th>
-                      <th className="th-img">Image</th>
-                      <th>Title & SKU</th>
-                      <th>Category</th>
-                      <th>Weight</th>
-                      <th>Supplier Cost {channelCurrency.code !== "USD" ? `(${channelCurrency.code})` : "(USD)"}</th>
-                      <th>Retail Price ({channelCurrency.code})</th>
-                      <th>Est. Profit ({channelCurrency.code})</th>
-                      <th className="th-actions">Actions</th>
+                      <th className="th-img">{t(adminKey("cj_s_colImage"))}</th>
+                      <th>{t(adminKey("cj_s_colTitleSku"))}</th>
+                      <th>{t(adminKey("cj_s_colCategory"))}</th>
+                      <th>{t(adminKey("cj_s_colWeight"))}</th>
+                      <th>{t(adminKey("cj_s_colSupplierCost"), { code: channelCurrency.code !== "USD" ? channelCurrency.code : "USD" })}</th>
+                      <th>{t(adminKey("cj_s_colRetail"), { code: channelCurrency.code })}</th>
+                      <th>{t(adminKey("cj_s_colProfit"), { code: channelCurrency.code })}</th>
+                      <th className="th-actions">{t(adminKey("cj_s_colActions"))}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -2129,10 +2120,10 @@ export const SettingsClient = () => {
                       <tr>
                         <td colSpan={9} style={{ textAlign: "center", padding: "3rem 1.5rem", color: "var(--theme-elevation-500)" }}>
                           <p style={{ fontSize: "1.05rem", fontWeight: 600, marginBottom: "0.5rem" }}>
-                            All {searchResults.length} loaded products on this page don't satisfy your shipping rules.
+                            {t(adminKey("cj_s_allIneligible"), { n: searchResults.length })}
                           </p>
                           <Button size="small" buttonStyle="secondary" onClick={() => setHideIneligibleProducts(false)}>
-                            Show All Products ({searchResults.length})
+                            {t(adminKey("cj_s_showAllProducts"), { n: searchResults.length })}
                           </Button>
                         </td>
                       </tr>
@@ -2142,7 +2133,7 @@ export const SettingsClient = () => {
                         const supplierCostUSD = parseFloat(item.sellPrice) || 0;
                         const ruleEval = evaluateRulesClient(item);
                         const isBlocked = Boolean(ruleEval.blocked);
-                        const blockedReason = ruleEval.reason || "Blocked by shipping rules";
+                        const blockedReason = ruleEval.reason || t(adminKey("cj_s_blockedByRules"));
                         const retailPrice = item.calculatedRetailPrice || computePriceWithMarkup(supplierCostUSD, ruleEval.bufferUSD);
                         const retailPriceUSD = (retailPrice / (channelCurrency.exchangeRate || 1)).toFixed(2);
                         const costInStoreCurr = supplierCostUSD * (channelCurrency.exchangeRate || 1);
@@ -2162,7 +2153,7 @@ export const SettingsClient = () => {
                                 className="cj-custom-checkbox"
                                 checked={isSelected}
                                 onChange={() => handleToggleSelect(item.pid)}
-                                title={isSelected ? "Deselect item" : "Select item"}
+                                title={isSelected ? t(adminKey("cj_s_deselectItem")) : t(adminKey("cj_s_selectItem"))}
                               />
                             </td>
                             <td>
@@ -2184,20 +2175,20 @@ export const SettingsClient = () => {
                               >
                                 {item.productNameEn}
                               </div>
-                              {item.importedProductId && <span className="cj-imported-inline">✓ In store</span>}
+                              {item.importedProductId && <span className="cj-imported-inline">{t(adminKey("cj_s_inStore"))}</span>}
                               <div className="cj-table-sku">
                                 <span>{item.productSku || item.pid}</span>
                               </div>
                               {/* Rule Check label under */}
                               <div className={`cj-rule-check-inline ${isBlocked ? "blocked" : "allowed"}`}>
-                                <span className="cj-rule-check-title">Rule Check:</span>
+                                <span className="cj-rule-check-title">{t(adminKey("cj_s_ruleCheckColon"))}</span>
                                 {isBlocked ? (
                                   <span className="cj-rule-check-text blocked">
-                                    Product will not be imported ({blockedReason})
+                                    {t(adminKey("cj_s_wontImportParen"), { reason: blockedReason })}
                                   </span>
                                 ) : (
                                   <span className="cj-rule-check-text allowed">
-                                    Allowed • Price after import: <strong>{channelCurrency.symbol} {retailPrice.toFixed(2)}</strong> (${retailPriceUSD} USD){ruleEval.bufferUSD > 0 ? ` (+$${ruleEval.bufferUSD.toFixed(2)} buffer)` : ""}{item.weightPending ? " · Weight rules checked on preview/import" : ""}
+                                    {t(adminKey("cj_s_allowedDot"))} {t(adminKey("cj_s_priceAfterImport"))} <strong>{channelCurrency.symbol} {retailPrice.toFixed(2)}</strong> (${retailPriceUSD} USD){ruleEval.bufferUSD > 0 ? t(adminKey("cj_s_bufferSuffix"), { amount: ruleEval.bufferUSD.toFixed(2) }) : ""}{item.weightPending ? t(adminKey("cj_s_weightLater")) : ""}
                                   </span>
                                 )}
                               </div>
@@ -2244,7 +2235,7 @@ export const SettingsClient = () => {
                                   onClick={() => handleOpenPreview(item.pid)}
                                   disabled={loadingPreview}
                                 >
-                                  Preview
+                                  {t(adminKey("cj_s_preview"))}
                                 </Button>
                                 <Button
                                   size="small"
@@ -2252,7 +2243,7 @@ export const SettingsClient = () => {
                                   onClick={() => handleImportProduct(item.pid)}
                                   disabled={importingPid === item.pid}
                                 >
-                                  {importingPid === item.pid ? "Importing..." : item.importedProductId ? "Re-import" : "Import"}
+                                  {importingPid === item.pid ? t(adminKey("cj_s_importing")) : item.importedProductId ? t(adminKey("cj_s_reimport")) : t(adminKey("cj_s_import"))}
                                 </Button>
                               </div>
                             </td>
@@ -2272,7 +2263,7 @@ export const SettingsClient = () => {
               {isLoadingMore && (
                 <div className="cj-infinite-scroll-status">
                   <div className="cj-spinner" />
-                  <span>Loading more products...</span>
+                  <span>{t(adminKey("cj_s_loadingMore"))}</span>
                 </div>
               )}
 
@@ -2280,7 +2271,7 @@ export const SettingsClient = () => {
               {!isSearching && !isLoadingMore && searchResults.length > 0 && searchResults.length < totalResults && (
                 <div className="cj-infinite-scroll-status">
                   <Button buttonStyle="secondary" size="small" onClick={() => handleSearch(currentPage + 1, false)}>
-                    Load more ({searchResults.length} of {totalResults})
+                    {t(adminKey("cj_s_loadMore"), { n: searchResults.length, total: totalResults })}
                   </Button>
                 </div>
               )}
@@ -2288,7 +2279,7 @@ export const SettingsClient = () => {
               {/* Reached End */}
               {!isLoadingMore && searchResults.length >= totalResults && searchResults.length > 0 && (
                 <div className="cj-infinite-scroll-status">
-                  <span>✓ All {totalResults} products loaded</span>
+                  <span>{t(adminKey("cj_s_allLoaded"), { n: totalResults })}</span>
                 </div>
               )}
             </div>
@@ -2296,8 +2287,8 @@ export const SettingsClient = () => {
             <div className="cj-card" style={{ textAlign: "center", padding: "3rem 1rem" }}>
               <p style={{ fontSize: "1.1rem", color: "var(--theme-elevation-500)", margin: 0 }}>
                 {isSearching
-                  ? "Searching CJ Dropshipping catalog..."
-                  : "No products matched your search filters. Try clearing or adjusting filters above."}
+                  ? t(adminKey("cj_s_searchingCatalog"))
+                  : t(adminKey("cj_s_noMatches"))}
               </p>
             </div>
           )}
@@ -2308,7 +2299,7 @@ export const SettingsClient = () => {
       {activeTab === "imported" && (
         <div className="cj-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-            <div className="cj-card-title" style={{ margin: 0 }}>Products Imported from CJ Dropshipping</div>
+            <div className="cj-card-title" style={{ margin: 0 }}>{t(adminKey("cj_s_importedTitle"))}</div>
             <button
               type="button"
               className="cj-btn cj-btn-secondary"
@@ -2316,22 +2307,22 @@ export const SettingsClient = () => {
               disabled={loadingImported}
               style={{ fontSize: "0.8rem", padding: "0.35rem 0.75rem", borderRadius: 0 }}
             >
-              {loadingImported ? "Refreshing..." : "↻ Refresh"}
+              {loadingImported ? t(adminKey("cj_s_refreshing")) : t(adminKey("cj_s_refresh"))}
             </button>
           </div>
           {loadingImported ? (
-            <p>Loading imported catalog...</p>
+            <p>{t(adminKey("cj_s_loadingImported"))}</p>
           ) : importedProducts.length > 0 ? (
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid var(--theme-elevation-200)" }}>
-                    <th style={{ padding: "0.75rem 0.5rem" }}>Image</th>
-                    <th style={{ padding: "0.75rem 0.5rem" }}>Title</th>
+                    <th style={{ padding: "0.75rem 0.5rem" }}>{t(adminKey("cj_s_colImage"))}</th>
+                    <th style={{ padding: "0.75rem 0.5rem" }}>{t(adminKey("cj_s_colTitle"))}</th>
                     <th style={{ padding: "0.75rem 0.5rem" }}>SKU</th>
-                    <th style={{ padding: "0.75rem 0.5rem" }}>Retail Price ({channelCurrency.code})</th>
-                    <th style={{ padding: "0.75rem 0.5rem" }}>Status</th>
-                    <th style={{ padding: "0.75rem 0.5rem" }}>Action</th>
+                    <th style={{ padding: "0.75rem 0.5rem" }}>{t(adminKey("cj_s_colRetail"), { code: channelCurrency.code })}</th>
+                    <th style={{ padding: "0.75rem 0.5rem" }}>{t(adminKey("cj_s_colStatus"))}</th>
+                    <th style={{ padding: "0.75rem 0.5rem" }}>{t(adminKey("cj_s_colAction"))}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2363,7 +2354,7 @@ export const SettingsClient = () => {
                             color: prod._status === "published" ? "#10b981" : "#f59e0b",
                           }}
                         >
-                          {prod._status}
+                          {prod._status === "published" ? t(adminKey("cj_s_published")) : prod._status === "draft" ? t(adminKey("cj_s_draft")) : prod._status}
                         </span>
                       </td>
                       <td style={{ padding: "0.75rem 0.5rem" }}>
@@ -2373,7 +2364,7 @@ export const SettingsClient = () => {
                           rel="noreferrer"
                           style={{ color: "var(--theme-primary-500)", textDecoration: "none", fontWeight: 600 }}
                         >
-                          Edit Product ↗
+                          {t(adminKey("cj_s_editProduct"))}
                         </a>
                       </td>
                     </tr>
@@ -2382,7 +2373,7 @@ export const SettingsClient = () => {
               </table>
             </div>
           ) : (
-            <p style={{ color: "var(--theme-elevation-500)" }}>No products imported from CJ yet.</p>
+            <p style={{ color: "var(--theme-elevation-500)" }}>{t(adminKey("cj_s_noImported"))}</p>
           )}
         </div>
       )}
@@ -2392,22 +2383,22 @@ export const SettingsClient = () => {
         <div className="cj-settings-grid">
           {/* Automated Pricing Markup Strategy */}
           <div className="cj-card">
-            <div className="cj-card-title">1. Automated Pricing Markup Strategy</div>
+            <div className="cj-card-title">{t(adminKey("cj_s_markupTitle"))}</div>
             <p style={{ color: "var(--theme-elevation-500)", fontSize: "0.9rem", marginBottom: "1.25rem" }}>
-              Automatically calculate retail prices when importing products from CJ Dropshipping.
+              {t(adminKey("cj_s_markupDesc"))}
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               <div>
                 <SelectInput
                   path="markupType"
                   name="markupType"
-                  label="Markup Strategy"
+                  label={t(adminKey("cj_s_markupStrategy"))}
                   value={markupType}
                   onChange={(val: any) => setMarkupType(val?.value || "multiplier")}
                   options={[
-                    { label: "Price Multiplier (e.g. 2.5x wholesale cost)", value: "multiplier" },
-                    { label: "Percentage Margin (e.g. +100% markup)", value: "percentage" },
-                    { label: `Fixed Amount Markup (e.g. +15.00 ${channelCurrency.code})`, value: "fixed" },
+                    { label: t(adminKey("cj_s_markupMultiplier")), value: "multiplier" },
+                    { label: t(adminKey("cj_s_markupPercentage")), value: "percentage" },
+                    { label: t(adminKey("cj_s_markupFixed"), { code: channelCurrency.code }), value: "fixed" },
                   ]}
                 />
               </div>
@@ -2416,10 +2407,10 @@ export const SettingsClient = () => {
                   path="markupValue"
                   label={
                     markupType === "multiplier"
-                      ? "Multiplier Factor (e.g. 2.5)"
+                      ? t(adminKey("cj_s_multiplierFactor"))
                       : markupType === "percentage"
-                      ? "Percentage Margin (%)"
-                      : `Fixed Markup Amount (${channelCurrency.symbol || channelCurrency.code})`
+                      ? t(adminKey("cj_s_percentageMargin"))
+                      : t(adminKey("cj_s_fixedAmount"), { symbol: channelCurrency.symbol || channelCurrency.code })
                   }
                   value={String(markupValue)}
                   onChange={(e: any) => setMarkupValue(parseFloat(e.target.value) || 0)}
@@ -2433,7 +2424,7 @@ export const SettingsClient = () => {
                   onChange={(e) => setRoundTo99(e.target.checked)}
                 />
                 <label htmlFor="roundTo99" style={{ fontSize: "0.9rem", cursor: "pointer" }}>
-                  Round prices to <strong>.99</strong> (e.g. {channelCurrency.symbol} 29.99 psychological pricing)
+                  {t(adminKey("cj_s_round99"), { symbol: channelCurrency.symbol })}
                 </label>
               </div>
 
@@ -2444,12 +2435,12 @@ export const SettingsClient = () => {
                 fontSize: "0.85rem",
                 lineHeight: 1.5,
               }}>
-                <strong>Formula:</strong> Final Retail Price = (CJ Supplier Cost USD + Shipping Buffer from matched Shipping Rule) × {markupType === "multiplier" ? `${markupValue}x Multiplier` : markupType === "percentage" ? `+${markupValue}%` : `+${markupValue} Fixed`} × Exch Rate ({channelCurrency.exchangeRate || 1}) {roundTo99 ? "→ Round to .99" : ""}.
+                <strong>{t(adminKey("cj_s_formula"))}</strong> {t(adminKey("cj_s_formulaText"), { markup: markupType === "multiplier" ? t(adminKey("cj_s_xMultiplier"), { n: markupValue }) : markupType === "percentage" ? `+${markupValue}%` : t(adminKey("cj_s_plusFixed"), { n: markupValue }), rate: channelCurrency.exchangeRate || 1, round: roundTo99 ? t(adminKey("cj_s_roundTo99")) : "" })}
               </div>
 
               <div style={{ marginTop: "0.5rem" }}>
                 <Button onClick={handleSaveSettings} disabled={isSavingSettings}>
-                  {isSavingSettings ? "Saving..." : "Save Pricing Rules"}
+                  {isSavingSettings ? t(adminKey("cj_s_saving")) : t(adminKey("cj_s_savePricing"))}
                 </Button>
               </div>
             </div>
@@ -2457,9 +2448,9 @@ export const SettingsClient = () => {
 
           {/* Advanced Pricing Protection Rules */}
           <div className="cj-card">
-            <div className="cj-card-title">2. Advanced Pricing Protection Rules (Currency: USD $)</div>
+            <div className="cj-card-title">{t(adminKey("cj_s_protectionTitle"))}</div>
             <p style={{ color: "var(--theme-elevation-500)", fontSize: "0.9rem", marginBottom: "0.75rem", lineHeight: 1.5 }}>
-              Protect against selling low-value products at a loss. Fixed carrier dispatch costs and processing fees make low-cost items unprofitable without price floors or tiered multipliers.
+              {t(adminKey("cj_s_protectionDesc"))}
             </p>
 
             <div style={{
@@ -2470,7 +2461,7 @@ export const SettingsClient = () => {
               fontSize: "0.85rem",
               lineHeight: 1.5,
             }}>
-              <strong>💡 Unified Currency Standard (CJ USD $):</strong> All rule amounts below are configured directly in CJ's native currency (<strong>USD $</strong>). Retail prices are automatically converted to your store currency (<strong>{channelCurrency.code}</strong>) using your active exchange rate ($1.00 USD = {channelCurrency.exchangeRate || 1} {channelCurrency.code}).
+              <strong>{t(adminKey("cj_s_currencyNoteTitle"))}</strong> {t(adminKey("cj_s_currencyNote"), { code: channelCurrency.code, rate: channelCurrency.exchangeRate || 1 })}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
@@ -2484,25 +2475,25 @@ export const SettingsClient = () => {
                       checked={enablePriceFloor}
                       onChange={(e) => setEnablePriceFloor(e.target.checked)}
                     />
-                    <label htmlFor="enablePriceFloor">Rule 1: Minimum Retail Price Floor ($ USD)</label>
+                    <label htmlFor="enablePriceFloor">{t(adminKey("cj_s_rule1"))}</label>
                   </div>
                   <span className={`cj-rule-badge ${enablePriceFloor ? "active" : "inactive"}`}>
-                    {enablePriceFloor ? "Active" : "Disabled"}
+                    {enablePriceFloor ? t(adminKey("cj_s_active")) : t(adminKey("cj_s_disabled"))}
                   </span>
                 </div>
                 <div className="cj-rule-desc">
-                  No product will ever be sold below this floor price in USD ($). Prevents selling at a loss due to fixed parcel dispatch fees, advertising acquisition costs, and courier base rates.
+                  {t(adminKey("cj_s_rule1Desc"))}
                 </div>
                 {enablePriceFloor && (
                   <div className="cj-rule-body">
                     <TextInput
                       path="minPriceFloorUSD"
-                      label="Minimum Retail Price Floor ($ USD)"
+                      label={t(adminKey("cj_s_floorLabel"))}
                       value={String(minPriceFloorUSD)}
                       onChange={(e: any) => setMinPriceFloorUSD(parseFloat(e.target.value) || 0)}
                     />
                     <div style={{ fontSize: "0.8rem", color: "var(--theme-elevation-500)", marginTop: "0.15rem" }}>
-                      Store conversion preview: <strong>${minPriceFloorUSD || 0} USD</strong> ≈{" "}
+                      {t(adminKey("cj_s_conversionPreview"))} <strong>${minPriceFloorUSD || 0} USD</strong> ≈{" "}
                       <strong>{channelCurrency.symbol} {((Number(minPriceFloorUSD) || 0) * (channelCurrency.exchangeRate || 1)).toFixed(2)} {channelCurrency.code}</strong>
                     </div>
                   </div>
@@ -2519,27 +2510,27 @@ export const SettingsClient = () => {
                       checked={enableTieredMarkup}
                       onChange={(e) => setEnableTieredMarkup(e.target.checked)}
                     />
-                    <label htmlFor="enableTieredMarkup">Rule 2: Tiered Markup for Low-Cost Products ($ USD)</label>
+                    <label htmlFor="enableTieredMarkup">{t(adminKey("cj_s_rule2"))}</label>
                   </div>
                   <span className={`cj-rule-badge ${enableTieredMarkup ? "active" : "inactive"}`}>
-                    {enableTieredMarkup ? "Active" : "Disabled"}
+                    {enableTieredMarkup ? t(adminKey("cj_s_active")) : t(adminKey("cj_s_disabled"))}
                   </span>
                 </div>
                 <div className="cj-rule-desc">
-                  Low-cost items (e.g. &lt; $5.00 USD) have an unusually high shipping-to-cost ratio. When activated, any item whose supplier cost is below the threshold automatically receives a higher multiplier to absorb parcel dispatch fees.
+                  {t(adminKey("cj_s_rule2Desc"))}
                 </div>
                 {enableTieredMarkup && (
                   <div className="cj-rule-body">
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
                       <TextInput
                         path="tieredThresholdUSD"
-                        label="Low-Cost Threshold ($ USD)"
+                        label={t(adminKey("cj_s_thresholdLabel"))}
                         value={String(tieredThresholdUSD)}
                         onChange={(e: any) => setTieredThresholdUSD(parseFloat(e.target.value) || 0)}
                       />
                       <TextInput
                         path="tieredMultiplier"
-                        label="Tiered Multiplier (e.g. 3.5x)"
+                        label={t(adminKey("cj_s_tieredMultiplier"))}
                         value={String(tieredMultiplier)}
                         onChange={(e: any) => setTieredMultiplier(parseFloat(e.target.value) || 0)}
                       />
@@ -2550,7 +2541,7 @@ export const SettingsClient = () => {
 
               <div style={{ marginTop: "0.5rem" }}>
                 <Button onClick={handleSaveSettings} disabled={isSavingSettings}>
-                  {isSavingSettings ? "Saving..." : "Save Pricing Rules"}
+                  {isSavingSettings ? t(adminKey("cj_s_saving")) : t(adminKey("cj_s_savePricing"))}
                 </Button>
               </div>
             </div>
@@ -2575,7 +2566,7 @@ export const SettingsClient = () => {
                 lineHeight: 1.5,
               }}
             >
-              <strong>🚫 Product Imports Blocked:</strong> No active shipping rules are configured. You must configure and enable <strong>at least 1 shipping rule</strong> below before products can be imported from CJ Dropshipping.
+              <strong>{t(adminKey("cj_s_importsBlockedTitle"))}</strong> {t(adminKey("cj_s_importsBlocked"))}
             </div>
           ) : (
             <div
@@ -2588,7 +2579,7 @@ export const SettingsClient = () => {
                 lineHeight: 1.5,
               }}
             >
-              <strong>💡 Shipping Rules Control Everything:</strong> Each rule defines the criteria (e.g. weight &lt; 500g, weight not set, cost), whether to <strong>Allow</strong> or <strong>Block</strong> import, and what <strong>Shipping Buffer Cushion ($ USD)</strong> to add to wholesale costs. By default, all products not explicitly blocked by a rule are allowed to be imported.
+              <strong>{t(adminKey("cj_s_rulesControlTitle"))}</strong> {t(adminKey("cj_s_rulesControl"))}
             </div>
           )}
 
@@ -2596,13 +2587,13 @@ export const SettingsClient = () => {
           <div className="cj-card" style={{ gridColumn: "1 / -1" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
               <div>
-                <div className="cj-card-title">Shipping & Import Rules Table</div>
+                <div className="cj-card-title">{t(adminKey("cj_s_rulesTableTitle"))}</div>
                 <p style={{ color: "var(--theme-elevation-500)", fontSize: "0.9rem", margin: "0.25rem 0 0" }}>
-                  Configure your shipping rules with criteria, import permissions (Allow / Block), and custom shipping buffer cushions in USD ($).
+                  {t(adminKey("cj_s_rulesTableDesc"))}
                 </p>
               </div>
               <Button size="small" buttonStyle="primary" onClick={handleOpenAddRule}>
-                + Add New Shipping Rule
+                {t(adminKey("cj_s_addRule"))}
               </Button>
             </div>
 
@@ -2610,31 +2601,31 @@ export const SettingsClient = () => {
               <table className="cj-rules-table">
                 <thead>
                   <tr>
-                    <th style={{ width: 60, textAlign: "center" }}>Active</th>
-                    <th>Rule Name</th>
-                    <th>Condition / Criteria</th>
-                    <th>Import Permission</th>
-                    <th>Shipping Buffer Cushion</th>
-                    <th style={{ width: 120, textAlign: "center" }}>Manage</th>
+                    <th style={{ width: 60, textAlign: "center" }}>{t(adminKey("cj_s_colActive"))}</th>
+                    <th>{t(adminKey("cj_s_colRuleName"))}</th>
+                    <th>{t(adminKey("cj_s_colCondition"))}</th>
+                    <th>{t(adminKey("cj_s_colPermission"))}</th>
+                    <th>{t(adminKey("cj_s_colBuffer"))}</th>
+                    <th style={{ width: 120, textAlign: "center" }}>{t(adminKey("cj_s_colManage"))}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {shippingImportRules.length === 0 ? (
                     <tr>
                       <td colSpan={6} style={{ textAlign: "center", padding: "2.5rem", color: "#ef4444" }}>
-                        <strong>No shipping rules configured.</strong> Click "+ Add New Shipping Rule" above to create at least 1 rule.
+                        <strong>{t(adminKey("cj_s_noRulesTitle"))}</strong> {t(adminKey("cj_s_noRulesHint"))}
                       </td>
                     </tr>
                   ) : (
                     shippingImportRules.map((rule) => {
                       const formatCriteria = (r: CJShippingImportRule) => {
                         if (r.field === "all" || r.operator === "always") {
-                          return <span>All Products (Default / Catch-all)</span>;
+                          return <span>{t(adminKey("cj_s_critAll"))}</span>;
                         }
                         if (r.field === "weight_not_set") {
-                          return <span>Weight is not set (0g / missing)</span>;
+                          return <span>{t(adminKey("cj_s_critWeightNotSet"))}</span>;
                         }
-                        const fieldName = r.field === "weight" ? "Weight" : r.field === "cost" ? "Supplier Cost" : "Variants Count";
+                        const fieldName = r.field === "weight" ? t(adminKey("cj_s_weight")) : r.field === "cost" ? t(adminKey("cj_s_supplierCostField")) : t(adminKey("cj_s_variantsCount"));
                         const opSymbol = r.operator === "greater_than" ? ">" : r.operator === "less_than" ? "<" : "==";
                         const unit = r.field === "weight" ? "g" : r.field === "cost" ? "$ USD" : "";
                         return <span><strong>{fieldName}</strong> {opSymbol} {r.value} {unit}</span>;
@@ -2647,7 +2638,7 @@ export const SettingsClient = () => {
                               type="checkbox"
                               checked={rule.enabled}
                               onChange={() => handleToggleRule(rule.id)}
-                              title={rule.enabled ? "Disable rule" : "Enable rule"}
+                              title={rule.enabled ? t(adminKey("cj_s_disableRule")) : t(adminKey("cj_s_enableRule"))}
                             />
                           </td>
                           <td>
@@ -2656,9 +2647,9 @@ export const SettingsClient = () => {
                           <td>{formatCriteria(rule)}</td>
                           <td>
                             {rule.action === "block" ? (
-                              <span className="cj-action-badge block">🚫 Block Import</span>
+                              <span className="cj-action-badge block">{t(adminKey("cj_s_blockImport"))}</span>
                             ) : (
-                              <span className="cj-action-badge allow">✓ Allow Import</span>
+                              <span className="cj-action-badge allow">{t(adminKey("cj_s_allowImport"))}</span>
                             )}
                           </td>
                           <td>
@@ -2682,7 +2673,7 @@ export const SettingsClient = () => {
                                   fontWeight: 600,
                                 }}
                               >
-                                Edit
+                                {t(adminKey("cj_s_edit"))}
                               </button>
                               <button
                                 type="button"
@@ -2696,7 +2687,7 @@ export const SettingsClient = () => {
                                   fontWeight: 600,
                                 }}
                               >
-                                Delete
+                                {t(adminKey("cj_s_delete"))}
                               </button>
                             </div>
                           </td>
@@ -2710,7 +2701,7 @@ export const SettingsClient = () => {
 
             <div style={{ marginTop: "1.25rem" }}>
               <Button onClick={handleSaveSettings} disabled={isSavingSettings}>
-                {isSavingSettings ? "Saving..." : "Save Shipping Rules"}
+                {isSavingSettings ? t(adminKey("cj_s_saving")) : t(adminKey("cj_s_saveShippingRules"))}
               </Button>
             </div>
           </div>
@@ -2722,15 +2713,15 @@ export const SettingsClient = () => {
         <div className="cj-settings-grid">
           {/* CJ API Credentials */}
           <div className="cj-card">
-            <div className="cj-card-title">1. CJ Dropshipping API Credentials</div>
+            <div className="cj-card-title">{t(adminKey("cj_s_credentialsTitle"))}</div>
             <p style={{ color: "var(--theme-elevation-500)", fontSize: "0.9rem", marginBottom: "1.25rem" }}>
-              Get your API credentials from your CJ Dropshipping account under <strong>Authorization &gt; API</strong>.
+              {t(adminKey("cj_s_credentialsDesc"))}
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               <div>
                 <TextInput
                   path="email"
-                  label="CJ Account Email"
+                  label={t(adminKey("cj_s_accountEmail"))}
                   value={email}
                   onChange={(e: any) => setEmail(e.target.value)}
                   placeholder="your-email@example.com"
@@ -2739,28 +2730,28 @@ export const SettingsClient = () => {
               <div>
                 <TextInput
                   path="apiKey"
-                  label="CJ API Key"
+                  label={t(adminKey("cj_s_apiKey"))}
                   value={apiKey}
                   onChange={(e: any) => setApiKey(e.target.value)}
-                  placeholder="Your CJ API Key"
+                  placeholder={t(adminKey("cj_s_apiKeyPlaceholder"))}
                 />
               </div>
               {tokenExpiry && (
                 <p style={{ fontSize: "0.85rem", color: "#10b981", margin: 0 }}>
-                  ✓ Token Active (Expires: {new Date(tokenExpiry).toLocaleDateString()})
+                  {t(adminKey("cj_s_tokenActive"), { date: new Date(tokenExpiry).toLocaleDateString(locale) })}
                 </p>
               )}
               <Button onClick={handleConnect} disabled={isConnecting}>
-                {isConnecting ? "Connecting..." : "Test & Connect to CJ"}
+                {isConnecting ? t(adminKey("cj_s_connecting")) : t(adminKey("cj_s_testConnect"))}
               </Button>
             </div>
           </div>
 
           {/* Catalog & Channel Defaults */}
           <div className="cj-card">
-            <div className="cj-card-title">2. Catalog & Channel Defaults</div>
+            <div className="cj-card-title">{t(adminKey("cj_s_defaultsTitle"))}</div>
             <p style={{ color: "var(--theme-elevation-500)", fontSize: "0.9rem", marginBottom: "1.25rem" }}>
-              Configure defaults applied to imported products.
+              {t(adminKey("cj_s_defaultsDesc"))}
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
@@ -2771,7 +2762,7 @@ export const SettingsClient = () => {
                   onChange={(e) => setAutoPublish(e.target.checked)}
                 />
                 <label htmlFor="autoPublish" style={{ fontSize: "0.9rem", cursor: "pointer" }}>
-                  Publish products immediately upon import (otherwise save as Draft)
+                  {t(adminKey("cj_s_autoPublish"))}
                 </label>
               </div>
               <div style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem" }}>
@@ -2783,16 +2774,16 @@ export const SettingsClient = () => {
                   style={{ marginTop: "0.2rem" }}
                 />
                 <label htmlFor="closeupSecondImage" style={{ fontSize: "0.9rem", cursor: "pointer" }}>
-                  Use the close-up as the second (hover) image
+                  {t(adminKey("cj_s_closeup"))}
                   <span style={{ display: "block", color: "var(--theme-elevation-500)", fontSize: "0.8rem" }}>
-                    Picks the photo where the item fills the least of the frame (pills, powder, a detail shot). Works well for supplements; check the result for other products.
+                    {t(adminKey("cj_s_closeupHelp"))}
                   </span>
                 </label>
               </div>
               <div>
                 <TextInput
                   path="defaultStock"
-                  label="Default Variant Stock Quantity"
+                  label={t(adminKey("cj_s_defaultStock"))}
                   value={String(defaultStock)}
                   onChange={(e: any) => setDefaultStock(parseInt(e.target.value, 10) || 100)}
                 />
@@ -2801,11 +2792,11 @@ export const SettingsClient = () => {
                 <SelectInput
                   path="salesChannelId"
                   name="salesChannelId"
-                  label="Default Sales Channel"
+                  label={t(adminKey("cj_s_defaultChannel"))}
                   value={salesChannelId}
                   onChange={(val: any) => setSalesChannelId(val?.value || "")}
                   options={[
-                    { label: "Default Channel", value: "" },
+                    { label: t(adminKey("cj_s_defaultChannelOption")), value: "" },
                     ...availableChannels.map((c) => ({ label: c.label, value: c.value })),
                   ]}
                 />
@@ -2814,28 +2805,28 @@ export const SettingsClient = () => {
                 <SelectInput
                   path="defaultShippingCountry"
                   name="defaultShippingCountry"
-                  label="Default Shipping Country (for shipping estimates & pricing)"
+                  label={t(adminKey("cj_s_defaultCountry"))}
                   value={defaultShippingCountry}
                   onChange={(val: any) => {
                     const code = typeof val === "string" ? val : val?.value || "US";
                     setDefaultShippingCountry(code);
                   }}
-                  options={allShippingCountries}
+                  options={shippingCountryOptions}
                 />
               </div>
               <div>
                 <SelectInput
                   path="categoryMappingMode"
                   name="categoryMappingMode"
-                  label="Category / Collection Assignment Strategy"
+                  label={t(adminKey("cj_s_mappingStrategy"))}
                   value={categoryMappingMode}
                   onChange={(val: any) => {
                     const mode = typeof val === "string" ? val : val?.value || "auto_create";
                     setCategoryMappingMode(mode as "auto_create" | "single_collection");
                   }}
                   options={[
-                    { label: "1. Auto-Create Categories (Matches CJ category or creates new collection)", value: "auto_create" },
-                    { label: "2. Import all products under one selected Category / Collection", value: "single_collection" },
+                    { label: t(adminKey("cj_s_mappingAuto")), value: "auto_create" },
+                    { label: t(adminKey("cj_s_mappingSingle")), value: "single_collection" },
                   ]}
                 />
               </div>
@@ -2844,21 +2835,21 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="defaultCollectionId"
                     name="defaultCollectionId"
-                    label="Target Store Category / Collection"
+                    label={t(adminKey("cj_s_targetCollection"))}
                     value={defaultCollectionId}
                     onChange={(val: any) => {
                       const id = typeof val === "string" ? val : val?.value || "";
                       setDefaultCollectionId(id);
                     }}
                     options={[
-                      { label: "-- Select a Collection --", value: "" },
+                      { label: t(adminKey("cj_s_selectCollection")), value: "" },
                       ...storeCollections,
                     ]}
                   />
                 </div>
               )}
               <Button onClick={handleSaveSettings} disabled={isSavingSettings}>
-                {isSavingSettings ? "Saving..." : "Save App Settings"}
+                {isSavingSettings ? t(adminKey("cj_s_saving")) : t(adminKey("cj_s_saveAppSettings"))}
               </Button>
             </div>
           </div>
@@ -2870,7 +2861,7 @@ export const SettingsClient = () => {
         <div className="cj-modal-overlay" onClick={() => setPreviewProduct(null)}>
           <div className="cj-modal-content" onClick={(e) => e.stopPropagation()}>
             <div className="cj-modal-header">
-              <h2>Product Import Preview</h2>
+              <h2>{t(adminKey("cj_p_title"))}</h2>
               <button
                 type="button"
                 onClick={() => setPreviewProduct(null)}
@@ -2890,7 +2881,7 @@ export const SettingsClient = () => {
                         src={previewImages[activeImageIndex] || previewImages[0]}
                         alt=""
                         onClick={() => setIsLightboxOpen(true)}
-                        title="Click to zoom / view full image"
+                        title={t(adminKey("cj_p_zoom"))}
                       />
 
                       {/* Navigation arrows */}
@@ -2903,7 +2894,7 @@ export const SettingsClient = () => {
                               e.stopPropagation();
                               setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : previewImages.length - 1));
                             }}
-                            title="Previous image"
+                            title={t(adminKey("cj_p_prevImage"))}
                           >
                             ‹
                           </button>
@@ -2914,7 +2905,7 @@ export const SettingsClient = () => {
                               e.stopPropagation();
                               setActiveImageIndex((prev) => (prev < previewImages.length - 1 ? prev + 1 : 0));
                             }}
-                            title="Next image"
+                            title={t(adminKey("cj_p_nextImage"))}
                           >
                             ›
                           </button>
@@ -2930,7 +2921,7 @@ export const SettingsClient = () => {
                           setIsLightboxOpen(true);
                         }}
                       >
-                        🔍 Full Size
+                        {t(adminKey("cj_p_fullSize"))}
                       </button>
 
                       {/* Counter */}
@@ -2939,7 +2930,7 @@ export const SettingsClient = () => {
                       </div>
                     </>
                   ) : (
-                    <div style={{ color: "var(--theme-elevation-500)", fontSize: "0.9rem" }}>No image available</div>
+                    <div style={{ color: "var(--theme-elevation-500)", fontSize: "0.9rem" }}>{t(adminKey("cj_p_noImage"))}</div>
                   )}
                 </div>
 
@@ -2971,18 +2962,18 @@ export const SettingsClient = () => {
                   return (
                     <div className={`cj-rule-check-box ${previewRuleEval.blocked ? "blocked" : "allowed"}`} style={{ margin: "0 0 1rem 0" }}>
                       <div className="cj-rule-check-header">
-                        <span className="cj-rule-check-title">Rule Check</span>
+                        <span className="cj-rule-check-title">{t(adminKey("cj_s_ruleCheck"))}</span>
                         <span className="cj-rule-check-badge">
-                          {previewRuleEval.blocked ? "Will not import" : "Allowed"}
+                          {previewRuleEval.blocked ? t(adminKey("cj_s_willNotImportBadge")) : t(adminKey("cj_s_allowed"))}
                         </span>
                       </div>
                       <div className="cj-rule-check-details">
                         {previewRuleEval.blocked ? (
-                          <span>Product will not be imported ({previewRuleEval.reason})</span>
+                          <span>{t(adminKey("cj_s_wontImportParen"), { reason: previewRuleEval.reason })}</span>
                         ) : (
                           <span>
-                            Price after import: <strong>{channelCurrency.symbol} {previewRetail.toFixed(2)}</strong> (${previewRetailUSD} USD)
-                            {previewRuleEval.bufferUSD > 0 ? ` (+$${previewRuleEval.bufferUSD.toFixed(2)} buffer)` : ""}
+                            {t(adminKey("cj_s_priceAfterImport"))} <strong>{channelCurrency.symbol} {previewRetail.toFixed(2)}</strong> (${previewRetailUSD} USD)
+                            {previewRuleEval.bufferUSD > 0 ? t(adminKey("cj_s_bufferSuffix"), { amount: previewRuleEval.bufferUSD.toFixed(2) }) : ""}
                           </span>
                         )}
                       </div>
@@ -2993,7 +2984,7 @@ export const SettingsClient = () => {
                 <div>
                   <TextInput
                     path="customTitle"
-                    label="Custom Store Title"
+                    label={t(adminKey("cj_p_customTitle"))}
                     value={customTitle}
                     onChange={(e: any) => setCustomTitle(e.target.value)}
                   />
@@ -3001,8 +2992,8 @@ export const SettingsClient = () => {
                 <div>
                   <TextInput
                     path="customPrice"
-                    label={`Retail Price Override (${channelCurrency.symbol || channelCurrency.code})`}
-                    placeholder="Leave blank to use automatic markup rule"
+                    label={t(adminKey("cj_p_priceOverride"), { symbol: channelCurrency.symbol || channelCurrency.code })}
+                    placeholder={t(adminKey("cj_p_priceOverridePlaceholder"))}
                     value={customPrice !== undefined ? String(customPrice) : ""}
                     onChange={(e: any) => setCustomPrice(e.target.value ? parseFloat(e.target.value) : undefined)}
                   />
@@ -3011,17 +3002,17 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="modalCollectionId"
                     name="modalCollectionId"
-                    label="Assign to Collection (Category)"
+                    label={t(adminKey("cj_p_assignCollection"))}
                     value={modalCollectionId}
                     onChange={(opt: any) => setModalCollectionId(typeof opt === "string" ? opt : opt?.value || "__auto__")}
                     options={[
                       {
                         label:
                           categoryMappingMode === "auto_create"
-                            ? `Auto-Create / Match CJ ("${previewProduct.categoryName || previewProduct.entryNameEn || "General"}")`
+                            ? t(adminKey("cj_p_autoMatch"), { name: previewProduct.categoryName || previewProduct.entryNameEn || t(adminKey("cj_p_general")) })
                             : storeCollections.find((c) => c.value === defaultCollectionId)?.label
-                            ? `Store Default ("${storeCollections.find((c) => c.value === defaultCollectionId)?.label}")`
-                            : "Auto-Create / Match CJ",
+                            ? t(adminKey("cj_p_storeDefault"), { name: storeCollections.find((c) => c.value === defaultCollectionId)?.label })
+                            : t(adminKey("cj_p_autoMatchShort")),
                         value: "__auto__",
                       },
                       ...storeCollections,
@@ -3029,12 +3020,12 @@ export const SettingsClient = () => {
                   />
                 </div>
                 <div className="cj-modal-specs">
-                  <p><strong>SKU:</strong> {previewProduct.productSku}</p>
-                  <p><strong>Weight:</strong> {(() => {
+                  <p><strong>{t(adminKey("cj_p_sku"))}</strong> {previewProduct.productSku}</p>
+                  <p><strong>{t(adminKey("cj_p_weight"))}</strong> {(() => {
                     const effW = resolveEffectiveProductWeight(previewProduct);
-                    return effW > 0 ? `${effW}g` : "Not set";
+                    return effW > 0 ? `${effW}g` : t(adminKey("cj_p_notSet"));
                   })()}</p>
-                  <p><strong>Variants:</strong> {previewProduct.variants?.length || 0} variant(s)</p>
+                  <p><strong>{t(adminKey("cj_p_variants"))}</strong> {t(adminKey("cj_p_variantCount"), { n: previewProduct.variants?.length || 0 })}</p>
                 </div>
                 <div className="cj-modal-actions">
                   <Button
@@ -3049,18 +3040,18 @@ export const SettingsClient = () => {
                     disabled={loadingShipping}
                   >
                     {loadingShipping
-                      ? "Calculating Shipping..."
+                      ? t(adminKey("cj_p_calculating"))
                       : isShippingOpen
-                      ? "Hide Shipping Rates"
-                      : "Check Shipping & Landed Cost"}
+                      ? t(adminKey("cj_p_hideRates"))
+                      : t(adminKey("cj_p_checkShipping"))}
                   </Button>
                   <Button
                     onClick={() => handleImportProduct(previewProduct.pid)}
                     disabled={importingPid === previewProduct.pid}
                   >
                     {importingPid === previewProduct.pid
-                      ? "Importing to Store..."
-                      : "Confirm & Import to Store"}
+                      ? t(adminKey("cj_p_importingStore"))
+                      : t(adminKey("cj_p_confirmImport"))}
                   </Button>
                 </div>
               </div>
@@ -3069,15 +3060,15 @@ export const SettingsClient = () => {
               {isShippingOpen && (
                 <div className={`cj-shipping-overlay ${isShippingExpanded ? "expanded" : ""}`}>
                   <div className="cj-shipping-overlay-header">
-                    <h5>Shipping & Landed Cost ({shippingCountry})</h5>
+                    <h5>{t(adminKey("cj_p_landedTitle"), { country: shippingCountry })}</h5>
                     <div className="cj-shipping-header-actions">
                       <button
                         type="button"
                         className="cj-overlay-action-btn"
                         onClick={() => setIsShippingExpanded(!isShippingExpanded)}
-                        title={isShippingExpanded ? "Reduce to side panel" : "Expand over full modal"}
+                        title={isShippingExpanded ? t(adminKey("cj_p_reduceTitle")) : t(adminKey("cj_p_expandTitle"))}
                       >
-                        {isShippingExpanded ? "⤡ Reduce" : "⤢ Expand"}
+                        {isShippingExpanded ? t(adminKey("cj_p_reduce")) : t(adminKey("cj_p_expand"))}
                       </button>
                       <button
                         type="button"
@@ -3086,9 +3077,9 @@ export const SettingsClient = () => {
                           setIsShippingOpen(false);
                           setIsShippingExpanded(false);
                         }}
-                        title="Close shipping calculator"
+                        title={t(adminKey("cj_p_closeCalcTitle"))}
                       >
-                        ✕ Close
+                        {t(adminKey("cj_p_close"))}
                       </button>
                     </div>
                   </div>
@@ -3096,9 +3087,9 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="shippingCountry"
                     name="shippingCountry"
-                    label="Destination Country"
+                    label={t(adminKey("cj_p_destination"))}
                     value={shippingCountry}
-                    options={allShippingCountries}
+                    options={shippingCountryOptions}
                     onChange={(opt: any) => {
                       const val = typeof opt === "string" ? opt : opt?.value || "US";
                       setShippingCountry(val);
@@ -3108,7 +3099,7 @@ export const SettingsClient = () => {
 
                   {loadingShipping ? (
                     <div className="cj-shipping-loading">
-                      Calculating live freight rates from CJ...
+                      {t(adminKey("cj_p_calcLive"))}
                     </div>
                   ) : shippingRates && shippingRates.length > 0 ? (
                     <>
@@ -3116,10 +3107,10 @@ export const SettingsClient = () => {
                         <table className="cj-shipping-rates-table">
                           <thead>
                             <tr>
-                              <th>Courier</th>
-                              <th>Delivery Time</th>
-                              <th>Cost</th>
-                              <th>Tracking</th>
+                              <th>{t(adminKey("cj_p_courier"))}</th>
+                              <th>{t(adminKey("cj_p_deliveryTime"))}</th>
+                              <th>{t(adminKey("cj_p_cost"))}</th>
+                              <th>{t(adminKey("cj_p_tracking"))}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -3127,10 +3118,10 @@ export const SettingsClient = () => {
                               <tr key={idx}>
                                 <td className="rate-method">
                                   {rate.name}
-                                  {rate.origin ? ` (from ${rate.origin})` : ""}
+                                  {rate.origin ? t(adminKey("cj_p_fromOrigin"), { origin: rate.origin }) : ""}
                                 </td>
                                 <td className="rate-time">{rate.aging}</td>
-                                <td className="rate-cost">{rate.price === 0 ? "Free" : `$${rate.price.toFixed(2)}`}</td>
+                                <td className="rate-cost">{rate.price === 0 ? t(adminKey("cj_p_free")) : `$${rate.price.toFixed(2)}`}</td>
                                 <td className="rate-track">{rate.trackingType}</td>
                               </tr>
                             ))}
@@ -3150,19 +3141,19 @@ export const SettingsClient = () => {
                         return (
                           <div className="cj-landed-cost-summary">
                             <div className="cj-landed-row">
-                              <span>Product Cost (Wholesale):</span>
+                              <span>{t(adminKey("cj_p_productCost"))}</span>
                               <span>${productCost.toFixed(2)}</span>
                             </div>
                             <div className="cj-landed-row">
-                              <span>Estimated Shipping ({shippingRates[0]?.name}):</span>
-                              <span>{cheapestRate === 0 ? "Free" : `+$${cheapestRate.toFixed(2)}`}</span>
+                              <span>{t(adminKey("cj_p_estShipping"), { name: shippingRates[0]?.name })}</span>
+                              <span>{cheapestRate === 0 ? t(adminKey("cj_p_free")) : `+$${cheapestRate.toFixed(2)}`}</span>
                             </div>
                             <div className="cj-landed-row total">
-                              <span>Total Landed Cost:</span>
+                              <span>{t(adminKey("cj_p_totalLanded"))}</span>
                               <span className="highlight">${landedCost.toFixed(2)}</span>
                             </div>
                             <div className="cj-landed-row suggested">
-                              <span>Suggested Retail ({markupType === "multiplier" ? `${markupValue}x Markup` : "Store Markup"}):</span>
+                              <span>{t(adminKey("cj_p_suggested"), { markup: markupType === "multiplier" ? t(adminKey("cj_p_xMarkup"), { n: markupValue }) : t(adminKey("cj_p_storeMarkup")) })}</span>
                               <span style={{ textAlign: "right" }}>
                                 {channelCurrency.code !== "USD" && (
                                   <small style={{ display: "block", fontSize: "0.75rem", color: "var(--theme-elevation-500)", fontWeight: "normal", marginBottom: "0.15rem" }}>
@@ -3177,12 +3168,12 @@ export const SettingsClient = () => {
                               className="cj-apply-landed-btn"
                               onClick={() => {
                                 setCustomPrice(suggestedRetail);
-                                toast.success(`Retail price set to ${channelCurrency.symbol} ${suggestedRetail.toFixed(2)} (covering shipping + markup)`);
+                                toast.success(t(adminKey("cj_p_priceSet"), { price: `${channelCurrency.symbol} ${suggestedRetail.toFixed(2)}` }));
                                 setIsShippingOpen(false);
                                 setIsShippingExpanded(false);
                               }}
                             >
-                              Apply {channelCurrency.symbol} {suggestedRetail.toFixed(2)} to Retail Price & Return
+                              {t(adminKey("cj_p_applyPrice"), { price: `${channelCurrency.symbol} ${suggestedRetail.toFixed(2)}` })}
                             </button>
                           </div>
                         );
@@ -3190,7 +3181,7 @@ export const SettingsClient = () => {
                     </>
                   ) : (
                     <div className="cj-shipping-empty">
-                      No shipping rates returned for {shippingCountry}.
+                      {t(adminKey("cj_p_noRates"), { country: shippingCountry })}
                     </div>
                   )}
 
@@ -3202,7 +3193,7 @@ export const SettingsClient = () => {
                         setIsShippingExpanded(false);
                       }}
                     >
-                      ← Back to Product Details
+                      {t(adminKey("cj_p_backToDetails"))}
                     </Button>
                   </div>
                 </div>
@@ -3216,14 +3207,14 @@ export const SettingsClient = () => {
                 className={`cj-modal-tab-btn ${modalBottomTab === "variants" ? "active" : ""}`}
                 onClick={() => setModalBottomTab("variants")}
               >
-                Product Variants ({selectedVids.length} of {previewProduct.variants?.length || 0} selected)
+                {t(adminKey("cj_p_variantsTab"), { n: selectedVids.length, total: previewProduct.variants?.length || 0 })}
               </button>
               <button
                 type="button"
                 className={`cj-modal-tab-btn ${modalBottomTab === "description" ? "active" : ""}`}
                 onClick={() => setModalBottomTab("description")}
               >
-                Supplier Description & Specs
+                {t(adminKey("cj_p_descriptionTab"))}
               </button>
             </div>
 
@@ -3233,7 +3224,7 @@ export const SettingsClient = () => {
                 <div className="cj-variant-section">
                   <div className="cj-variant-header-row">
                     <h4 className="cj-variant-title">
-                      Variant List ({selectedVids.length} of {previewProduct.variants.length} selected)
+                      {t(adminKey("cj_p_variantList"), { n: selectedVids.length, total: previewProduct.variants.length })}
                     </h4>
                     <div className="cj-variant-actions">
                       <button
@@ -3241,7 +3232,7 @@ export const SettingsClient = () => {
                         className="cj-btn-link"
                         onClick={() => setSelectedVids(previewProduct.variants.map((v) => v.vid))}
                       >
-                        Select All
+                        {t(adminKey("cj_p_selectAll"))}
                       </button>
                       <span>•</span>
                       <button
@@ -3249,7 +3240,7 @@ export const SettingsClient = () => {
                         className="cj-btn-link"
                         onClick={() => setSelectedVids([])}
                       >
-                        Deselect All
+                        {t(adminKey("cj_p_deselectAll"))}
                       </button>
                     </div>
                   </div>
@@ -3272,13 +3263,13 @@ export const SettingsClient = () => {
                                   setSelectedVids([]);
                                 }
                               }}
-                              title="Select / Deselect all variants"
+                              title={t(adminKey("cj_p_selectAllVariants"))}
                             />
                           </th>
-                          <th>Variant</th>
+                          <th>{t(adminKey("cj_p_colVariant"))}</th>
                           <th>SKU</th>
-                          <th>Wholesale Cost {channelCurrency.code !== "USD" ? `(${channelCurrency.code})` : "(USD)"}</th>
-                          <th>Calculated Retail ({channelCurrency.code})</th>
+                          <th>{t(adminKey("cj_p_colWholesale"), { code: channelCurrency.code !== "USD" ? channelCurrency.code : "USD" })}</th>
+                          <th>{t(adminKey("cj_p_colCalculated"), { code: channelCurrency.code })}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -3325,7 +3316,7 @@ export const SettingsClient = () => {
                                     />
                                   )}
                                   <span className="cj-variant-name">
-                                    {v.variantKey || v.variantNameEn || v.variantName || v.variantProperty || "Standard"}
+                                    {v.variantKey || v.variantNameEn || v.variantName || v.variantProperty || t(adminKey("cj_p_standard"))}
                                   </span>
                                 </div>
                               </td>
@@ -3359,7 +3350,7 @@ export const SettingsClient = () => {
                 </div>
               ) : (
                 <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--theme-elevation-500)" }}>
-                  This product is a single-variant item without separate variations.
+                  {t(adminKey("cj_p_singleVariant"))}
                 </div>
               )
             ) : (
@@ -3372,9 +3363,9 @@ export const SettingsClient = () => {
                   />
                 ) : (
                   <div className="cj-description-empty">
-                    <p>No text description was provided by the CJ supplier for this item.</p>
+                    <p>{t(adminKey("cj_p_noDescription"))}</p>
                     <p className="subtext">
-                      You can write, customize, or generate a description in Amerta after importing.
+                      {t(adminKey("cj_p_writeLater"))}
                     </p>
                   </div>
                 )}
@@ -3391,7 +3382,7 @@ export const SettingsClient = () => {
             type="button"
             className="cj-lightbox-close"
             onClick={() => setIsLightboxOpen(false)}
-            title="Close Fullscreen View (Esc)"
+            title={t(adminKey("cj_p_closeFullscreen"))}
           >
             ✕
           </button>
@@ -3406,7 +3397,7 @@ export const SettingsClient = () => {
                   e.stopPropagation();
                   setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : previewImages.length - 1));
                 }}
-                title="Previous image (Left Arrow)"
+                title={t(adminKey("cj_p_prevArrow"))}
               >
                 ‹
               </button>
@@ -3417,7 +3408,7 @@ export const SettingsClient = () => {
                   e.stopPropagation();
                   setActiveImageIndex((prev) => (prev < previewImages.length - 1 ? prev + 1 : 0));
                 }}
-                title="Next image (Right Arrow)"
+                title={t(adminKey("cj_p_nextArrow"))}
               >
                 ›
               </button>
@@ -3460,8 +3451,8 @@ export const SettingsClient = () => {
           <div className="cj-modal-content cj-export-modal" onClick={(e) => e.stopPropagation()}>
             <div className="cj-modal-header">
               <div>
-                <h2>Selected Products ({selectionExport.count})</h2>
-                <p className="cj-bulk-modal-subtitle">Pricing snapshot to paste into a chat or doc.</p>
+                <h2>{t(adminKey("cj_x_title"), { n: selectionExport.count })}</h2>
+                <p className="cj-bulk-modal-subtitle">{t(adminKey("cj_x_subtitle"))}</p>
               </div>
               <button type="button" className="cj-modal-close-btn" onClick={() => setIsExportOpen(false)}>
                 ×
@@ -3486,10 +3477,10 @@ export const SettingsClient = () => {
               </div>
               <div className="cj-export-actions">
                 <Button buttonStyle="secondary" size="small" onClick={handleDownloadExport}>
-                  Download .{exportFormat}
+                  {t(adminKey("cj_x_download"), { ext: exportFormat })}
                 </Button>
                 <Button buttonStyle="primary" size="small" onClick={handleCopyExport}>
-                  Copy
+                  {t(adminKey("cj_x_copy"))}
                 </Button>
               </div>
             </div>
@@ -3504,14 +3495,14 @@ export const SettingsClient = () => {
           <div className="cj-modal-content cj-reimport-modal" onClick={(e) => e.stopPropagation()}>
             <div className="cj-modal-header">
               <div>
-                <h2>Update from CJ</h2>
+                <h2>{t(adminKey("cj_r_title"))}</h2>
                 <p className="cj-bulk-modal-subtitle">{reimportTarget.title}</p>
               </div>
               <button type="button" className="cj-modal-close-btn" onClick={() => setReimportTarget(null)}>
                 ×
               </button>
             </div>
-            <p className="cj-reimport-note">Already in your store. Only what you tick is replaced; everything else stays as you edited it.</p>
+            <p className="cj-reimport-note">{t(adminKey("cj_r_note"))}</p>
             <div className="cj-reimport-fields">
               {CJ_REPLACE_FIELDS.map((f) => (
                 <label key={f.value} className="cj-reimport-field">
@@ -3523,15 +3514,15 @@ export const SettingsClient = () => {
                     }
                   />
                   <span>
-                    <strong>{f.label}</strong>
-                    <small>{f.hint}</small>
+                    <strong>{t(adminKey(`cj_rf_${f.value}` as AdminKey))}</strong>
+                    <small>{t(adminKey(`cj_rf_${f.value}Hint` as AdminKey))}</small>
                   </span>
                 </label>
               ))}
             </div>
             <div className="cj-reimport-footer">
               <Button buttonStyle="secondary" onClick={() => setReimportTarget(null)}>
-                Cancel
+                {t(adminKey("cj_r_cancel"))}
               </Button>
               <Button
                 buttonStyle="primary"
@@ -3542,7 +3533,7 @@ export const SettingsClient = () => {
                   await handleImportProduct(target.pid, { replaceFields: reimportFields });
                 }}
               >
-                {reimportFields.length ? `Update ${reimportFields.length} item${reimportFields.length > 1 ? "s" : ""}` : "Choose what to update"}
+                {reimportFields.length ? (reimportFields.length > 1 ? t(adminKey("cj_r_updateN"), { n: reimportFields.length }) : t(adminKey("cj_r_update1"))) : t(adminKey("cj_r_choose"))}
               </Button>
             </div>
           </div>
@@ -3555,9 +3546,9 @@ export const SettingsClient = () => {
           <div className="cj-modal-content cj-bulk-modal">
             <div className="cj-modal-header">
               <div>
-                <h2>Bulk Import ({bulkItems.length} Products)</h2>
+                <h2>{t(adminKey("cj_b_title"), { n: bulkItems.length })}</h2>
                 <p className="cj-bulk-modal-subtitle">
-                  Import selected CJ Dropshipping products directly into your Amerta catalog.
+                  {t(adminKey("cj_b_subtitle"))}
                 </p>
               </div>
               <button
@@ -3579,7 +3570,7 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="bulkCollectionId"
                     name="bulkCollectionId"
-                    label="Assign to Collection (Category)"
+                    label={t(adminKey("cj_p_assignCollection"))}
                     value={bulkCollectionId}
                     readOnly={isBulkImporting}
                     onChange={(opt: any) =>
@@ -3589,10 +3580,10 @@ export const SettingsClient = () => {
                       {
                         label:
                           categoryMappingMode === "auto_create"
-                            ? "Auto-Create / Match from CJ (Per Product)"
+                            ? t(adminKey("cj_b_autoPerProduct"))
                             : storeCollections.find((c) => c.value === defaultCollectionId)?.label
-                            ? `Store Default ("${storeCollections.find((c) => c.value === defaultCollectionId)?.label}")`
-                            : "Auto-Create / Match from CJ (Per Product)",
+                            ? t(adminKey("cj_p_storeDefault"), { name: storeCollections.find((c) => c.value === defaultCollectionId)?.label })
+                            : t(adminKey("cj_b_autoPerProduct")),
                         value: "__auto__",
                       },
                       ...storeCollections,
@@ -3603,7 +3594,7 @@ export const SettingsClient = () => {
                   <SelectInput
                     path="bulkPublishStatus"
                     name="bulkPublishStatus"
-                    label="Publishing Status"
+                    label={t(adminKey("cj_b_publishing"))}
                     value={bulkPublishStatus}
                     readOnly={isBulkImporting}
                     onChange={(opt: any) =>
@@ -3612,8 +3603,8 @@ export const SettingsClient = () => {
                       )
                     }
                     options={[
-                      { label: "Publish Immediately (Live)", value: "published" },
-                      { label: "Save as Draft (Review Later)", value: "draft" },
+                      { label: t(adminKey("cj_b_publishNow")), value: "published" },
+                      { label: t(adminKey("cj_b_saveDraft")), value: "draft" },
                     ]}
                   />
                 </div>
@@ -3625,7 +3616,7 @@ export const SettingsClient = () => {
                   disabled={isBulkImporting}
                   onChange={(e) => setBulkIgnoreRules(e.target.checked)}
                 />
-                Ignore shipping rules (also import products the rules block)
+                {t(adminKey("cj_b_ignoreRules"))}
               </label>
             </div>
 
@@ -3636,12 +3627,11 @@ export const SettingsClient = () => {
                   <div className="cj-bulk-progress-text">
                     {isBulkImporting ? (
                       <span>
-                        Importing <strong>{bulkProgress.current}</strong> of <strong>{bulkProgress.total}</strong> products...
+                        {t(adminKey("cj_b_importingProgress"), { current: bulkProgress.current, total: bulkProgress.total })}
                       </span>
                     ) : (
                       <span>
-                        Import Complete: <strong>{bulkProgress.successCount}</strong> succeeded,{" "}
-                        <strong>{bulkProgress.failCount}</strong> failed
+                        {t(adminKey("cj_b_complete"), { ok: bulkProgress.successCount, failed: bulkProgress.failCount })}
                       </span>
                     )}
                   </div>
@@ -3655,10 +3645,10 @@ export const SettingsClient = () => {
                   value={bulkProgress.current}
                 />
                 <div className="cj-bulk-progress-stats">
-                  <span className="stat-success">✓ {bulkProgress.successCount} Successful</span>
-                  <span className="stat-fail">✕ {bulkProgress.failCount} Failed</span>
+                  <span className="stat-success">{t(adminKey("cj_b_successful"), { n: bulkProgress.successCount })}</span>
+                  <span className="stat-fail">{t(adminKey("cj_b_failed"), { n: bulkProgress.failCount })}</span>
                   <span className="stat-remaining">
-                    ⏳ {Math.max(0, bulkProgress.total - bulkProgress.current)} Remaining
+                    {t(adminKey("cj_b_remaining"), { n: Math.max(0, bulkProgress.total - bulkProgress.current) })}
                   </span>
                 </div>
               </div>
@@ -3667,9 +3657,9 @@ export const SettingsClient = () => {
             {/* Selected Products List */}
             <div className="cj-bulk-items-list-container">
               <div className="cj-bulk-items-header">
-                <span>Selected Queue ({bulkItems.length})</span>
+                <span>{t(adminKey("cj_b_queue"), { n: bulkItems.length })}</span>
                 {!isBulkImporting && bulkProgress.current === 0 && (
-                  <span className="cj-bulk-tip">Each product imports all variants, images, and description</span>
+                  <span className="cj-bulk-tip">{t(adminKey("cj_b_tip"))}</span>
                 )}
               </div>
               <div className="cj-bulk-items-scroll">
@@ -3681,9 +3671,9 @@ export const SettingsClient = () => {
                     <div className="cj-bulk-item-info">
                       <div className="cj-bulk-item-title">{item.title}</div>
                       <div className="cj-bulk-item-meta">
-                        <span>Cost: ${item.cost} USD</span>
-                        <span>Est. Retail: {channelCurrency.symbol} {item.retailPrice?.toFixed(2)}</span>
-                        {item.categoryName && <span>Cat: {item.categoryName}</span>}
+                        <span>{t(adminKey("cj_b_cost"), { cost: item.cost })}</span>
+                        <span>{t(adminKey("cj_b_estRetail"), { price: `${channelCurrency.symbol} ${item.retailPrice?.toFixed(2)}` })}</span>
+                        {item.categoryName && <span>{t(adminKey("cj_b_cat"), { name: item.categoryName })}</span>}
                       </div>
                       {item.message && (
                         <div className={`cj-bulk-item-msg ${item.status}`}>
@@ -3694,10 +3684,10 @@ export const SettingsClient = () => {
                               <button
                                 type="button"
                                 className="cj-import-anyway"
-                                title="Import this product even though a shipping rule blocks it"
+                                title={t(adminKey("cj_b_importAnywayTitle"))}
                                 onClick={() => queueImportAnyway([item.pid])}
                               >
-                                Import anyway
+                                {t(adminKey("cj_s_importAnyway"))}
                               </button>
                             </>
                           )}
@@ -3705,20 +3695,20 @@ export const SettingsClient = () => {
                       )}
                     </div>
                     <div className="cj-bulk-item-status">
-                      {item.status === "pending" && <span className="badge-pending">Pending</span>}
+                      {item.status === "pending" && <span className="badge-pending">{t(adminKey("cj_b_pending"))}</span>}
                       {item.status === "importing" && (
                         <span className="badge-importing">
-                          <span className="cj-mini-spinner" /> Importing...
+                          <span className="cj-mini-spinner" /> {t(adminKey("cj_b_importing"))}
                         </span>
                       )}
-                      {item.status === "success" && <span className="badge-success">✓ Imported</span>}
-                      {item.status === "failed" && <span className="badge-failed">✕ Failed</span>}
+                      {item.status === "success" && <span className="badge-success">{t(adminKey("cj_b_imported"))}</span>}
+                      {item.status === "failed" && <span className="badge-failed">{t(adminKey("cj_b_failedBadge"))}</span>}
 
                       {!isBulkImporting && bulkProgress.current === 0 && (
                         <button
                           type="button"
                           className="cj-bulk-remove-item"
-                          title="Remove from queue"
+                          title={t(adminKey("cj_b_removeFromQueue"))}
                           onClick={() => handleRemoveFromBulkQueue(item.pid)}
                         >
                           ×
@@ -3737,7 +3727,7 @@ export const SettingsClient = () => {
                   buttonStyle="secondary"
                   onClick={handleAbortBulkImport}
                 >
-                  Stop Import
+                  {t(adminKey("cj_b_stop"))}
                 </Button>
               ) : bulkProgress.current > 0 ? (
                 <div className="cj-bulk-footer-done-actions">
@@ -3745,14 +3735,14 @@ export const SettingsClient = () => {
                     buttonStyle="secondary"
                     onClick={() => setIsBulkModalOpen(false)}
                   >
-                    Close
+                    {t(adminKey("cj_b_close"))}
                   </Button>
                   {bulkItems.some((it) => it.status === "failed") && (
                     <Button
                       buttonStyle="secondary"
                       onClick={() => queueImportAnyway(bulkItems.filter((it) => it.status === "failed").map((it) => it.pid))}
                     >
-                      Import {bulkItems.filter((it) => it.status === "failed").length} failed anyway
+                      {t(adminKey("cj_b_importFailedAnyway"), { n: bulkItems.filter((it) => it.status === "failed").length })}
                     </Button>
                   )}
                   <Button
@@ -3762,7 +3752,7 @@ export const SettingsClient = () => {
                       setActiveTab("imported");
                     }}
                   >
-                    View in Imported Products →
+                    {t(adminKey("cj_b_viewImported"))}
                   </Button>
                 </div>
               ) : (
@@ -3771,14 +3761,14 @@ export const SettingsClient = () => {
                     buttonStyle="secondary"
                     onClick={() => setIsBulkModalOpen(false)}
                   >
-                    Cancel
+                    {t(adminKey("cj_r_cancel"))}
                   </Button>
                   <Button
                     buttonStyle="primary"
                     disabled={bulkItems.length === 0}
                     onClick={handleStartBulkImport}
                   >
-                    Start Bulk Import ({bulkItems.length} Products)
+                    {t(adminKey("cj_b_start"), { n: bulkItems.length })}
                   </Button>
                 </div>
               )}
@@ -3796,7 +3786,7 @@ export const SettingsClient = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="cj-modal-header">
-              <h2>{editingRuleId ? "Edit Protection Rule" : "Add Shipping & Import Protection Rule"}</h2>
+              <h2>{editingRuleId ? t(adminKey("cj_m_edit")) : t(adminKey("cj_m_add"))}</h2>
               <button
                 type="button"
                 className="cj-modal-close-btn"
@@ -3810,10 +3800,10 @@ export const SettingsClient = () => {
               <div>
                 <TextInput
                   path="ruleFormName"
-                  label="Rule Name (Optional - auto-generated if blank)"
+                  label={t(adminKey("cj_m_name"))}
                   value={ruleFormName}
                   onChange={(e: any) => setRuleFormName(e.target.value)}
-                  placeholder="e.g. Block bulky products over 500g, or Block missing weight"
+                  placeholder={t(adminKey("cj_m_namePlaceholder"))}
                 />
               </div>
 
@@ -3821,18 +3811,18 @@ export const SettingsClient = () => {
                 <SelectInput
                   path="ruleFormField"
                   name="ruleFormField"
-                  label="Condition Field / Criteria"
+                  label={t(adminKey("cj_m_field"))}
                   value={ruleFormField}
                   onChange={(val: any) => {
                     const v = typeof val === "string" ? val : val?.value || "weight";
                     setRuleFormField(v as CJRuleField);
                   }}
                   options={[
-                    { label: "Product Weight (grams)", value: "weight" },
-                    { label: "Weight is Not Set (0g or missing)", value: "weight_not_set" },
-                    { label: "Supplier Cost ($ USD)", value: "cost" },
-                    { label: "Variants Count", value: "variants_count" },
-                    { label: "All Products (Default / Catch-all)", value: "all" },
+                    { label: t(adminKey("cj_m_fieldWeight")), value: "weight" },
+                    { label: t(adminKey("cj_m_fieldWeightNotSet")), value: "weight_not_set" },
+                    { label: t(adminKey("cj_m_fieldCost")), value: "cost" },
+                    { label: t(adminKey("cj_m_fieldVariants")), value: "variants_count" },
+                    { label: t(adminKey("cj_s_critAll")), value: "all" },
                   ]}
                 />
               </div>
@@ -3843,16 +3833,16 @@ export const SettingsClient = () => {
                     <SelectInput
                       path="ruleFormOperator"
                       name="ruleFormOperator"
-                      label="Operator"
+                      label={t(adminKey("cj_m_operator"))}
                       value={ruleFormOperator}
                       onChange={(val: any) => {
                         const v = typeof val === "string" ? val : val?.value || "less_than";
                         setRuleFormOperator(v as CJRuleOperator);
                       }}
                       options={[
-                        { label: "Less than (<)", value: "less_than" },
-                        { label: "Greater than (>)", value: "greater_than" },
-                        { label: "Equal to (==)", value: "equals" },
+                        { label: t(adminKey("cj_m_less")), value: "less_than" },
+                        { label: t(adminKey("cj_m_greater")), value: "greater_than" },
+                        { label: t(adminKey("cj_m_equal")), value: "equals" },
                       ]}
                     />
                   </div>
@@ -3861,14 +3851,14 @@ export const SettingsClient = () => {
                       path="ruleFormValue"
                       label={
                         ruleFormField === "weight"
-                          ? "Threshold (grams)"
+                          ? t(adminKey("cj_m_thresholdGrams"))
                           : ruleFormField === "cost"
-                          ? "Threshold ($ USD)"
-                          : "Variants Count"
+                          ? t(adminKey("cj_m_thresholdUsd"))
+                          : t(adminKey("cj_m_fieldVariants"))
                       }
                       value={ruleFormValue}
                       onChange={(e: any) => setRuleFormValue(e.target.value)}
-                      placeholder="e.g. 500"
+                      placeholder={t(adminKey("cj_m_valuePlaceholder"))}
                     />
                   </div>
                 </div>
@@ -3878,15 +3868,15 @@ export const SettingsClient = () => {
                 <SelectInput
                   path="ruleFormAction"
                   name="ruleFormAction"
-                  label="Import Permission"
+                  label={t(adminKey("cj_s_colPermission"))}
                   value={ruleFormAction}
                   onChange={(val: any) => {
                     const v = typeof val === "string" ? val : val?.value || "allow";
                     setRuleFormAction(v as CJRuleAction);
                   }}
                   options={[
-                    { label: "✓ Allow Import", value: "allow" },
-                    { label: "🚫 Block Import (Do Not Import)", value: "block" },
+                    { label: t(adminKey("cj_s_allowImport")), value: "allow" },
+                    { label: t(adminKey("cj_m_blockOption")), value: "block" },
                   ]}
                 />
               </div>
@@ -3895,13 +3885,13 @@ export const SettingsClient = () => {
                 <div>
                   <TextInput
                     path="ruleFormBufferUSD"
-                    label="Shipping Buffer Cushion ($ USD)"
+                    label={t(adminKey("cj_m_buffer"))}
                     value={ruleFormBufferUSD}
                     onChange={(e: any) => setRuleFormBufferUSD(e.target.value)}
-                    placeholder="e.g. 3.00"
+                    placeholder={t(adminKey("cj_m_bufferPlaceholder"))}
                   />
                   <div style={{ fontSize: "0.8rem", color: "var(--theme-elevation-500)", marginTop: "0.25rem" }}>
-                    Cushion amount in USD ($) added directly to product cost before retail markup is calculated. Leave 0.00 for no buffer.
+                    {t(adminKey("cj_m_bufferHelp"))}
                   </div>
                 </div>
               )}
@@ -3911,12 +3901,12 @@ export const SettingsClient = () => {
                   buttonStyle="secondary"
                   onClick={() => setIsRuleModalOpen(false)}
                 >
-                  Cancel
+                  {t(adminKey("cj_r_cancel"))}
                 </Button>
                 <Button
                   onClick={handleSaveRuleModal}
                 >
-                  {editingRuleId ? "Save Changes" : "Add Shipping Rule"}
+                  {editingRuleId ? t(adminKey("cj_m_save")) : t(adminKey("cj_m_addBtn"))}
                 </Button>
               </div>
             </div>

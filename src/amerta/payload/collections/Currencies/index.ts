@@ -6,6 +6,7 @@
 
 import type { CollectionConfig } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const Currencies: CollectionConfig = {
   slug: "currency",
   labels: {
@@ -16,13 +17,17 @@ export const Currencies: CollectionConfig = {
     // hidden: true,
     group: "Ecommerce",
     useAsTitle: "name",
+    // Enabled ones first ("1" before "0"), then by name
+    defaultColumns: ["name", "code", "symbol", "symbolNative", "enabled"],
   },
+  defaultSort: ["-enabled", "name"],
   access: {
     read: () => true,
   },
   fields: [
     {
       name: "name",
+      label: L("cron_name"),
       type: "text",
     },
     {
@@ -30,14 +35,17 @@ export const Currencies: CollectionConfig = {
       fields: [
         {
           name: "code",
+          label: L("label_code"),
           type: "text",
         },
         {
           name: "symbol",
+          label: L("label_symbol"),
           type: "text",
         },
         {
           name: "symbolNative",
+          label: L("label_symbolNative"),
           type: "text",
         },
       ],
@@ -47,10 +55,12 @@ export const Currencies: CollectionConfig = {
       fields: [
         {
           name: "decimalDigits",
+          label: L("label_decimalDigits"),
           type: "number",
         },
         {
           name: "rounding",
+          label: L("label_rounding"),
           type: "number",
         },
       ],
@@ -58,15 +68,18 @@ export const Currencies: CollectionConfig = {
 
     {
       name: "raw_rounding",
+      label: L("label_rawRounding"),
       type: "json",
     },
     {
       name: "format",
+      label: L("label_format"),
       type: "text",
-      admin: { description: "Use {{amount}} as a placeholder for the amount. E.g. {{amount}} USD" },
+      admin: { description: L("currencies_useAmountAsAPlaceholderFor") },
     },
     {
       name: "enabled",
+      label: L("label_enabled"),
       type: "select",
       admin: {
         position: "sidebar",
@@ -74,18 +87,18 @@ export const Currencies: CollectionConfig = {
       required: true,
       options: [
         {
-          label: "Enabled",
+          label: L("label_enabled"),
           value: "1",
         },
         {
-          label: "Disabled",
+          label: L("label_disabled"),
           value: "0",
         },
       ],
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -104,7 +117,7 @@ export const Currencies: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,

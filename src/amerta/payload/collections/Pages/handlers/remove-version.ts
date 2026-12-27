@@ -5,12 +5,13 @@
  */
 
 import { PayloadRequest } from "payload";
+import { at } from "@/amerta/i18n/admin";
 
 export const removeVersion = async (req: PayloadRequest) => {
   const versionId: string = req.routeParams?.versionId as string;
 
   if (!versionId) {
-    return Response.json({ message: "Missing version ID" }, { status: 400 });
+    return Response.json({ message: at("pages_missingVersionId", null, req) }, { status: 400 });
   }
 
   try {
@@ -35,9 +36,9 @@ export const removeVersion = async (req: PayloadRequest) => {
       },
     });
 
-    return Response.json({ message: "Version deleted successfully" }, { status: 200 });
+    return Response.json({ message: at("pages_versionDeleted", null, req) }, { status: 200 });
   } catch (error: any) {
     req.payload.logger.error({ msg: "Error deleting page version", error });
-    return Response.json({ message: "Internal server error: " + error.message }, { status: 500 });
+    return Response.json({ message: at("pages_versionDeleteFailed", { error: error.message }, req) }, { status: 500 });
   }
 };

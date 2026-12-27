@@ -5,6 +5,7 @@ import type { RichTextField } from "payload";
 import { LexicalFieldAdminClientProps } from "@payloadcms/richtext-lexical/dist/types";
 import deepmerge from "deepmerge";
 
+import { L } from "@/amerta/i18n/admin";
 type RichText = (overrides?: Partial<RichTextField> & { admin?: LexicalFieldAdminClientProps }) => RichTextField;
 
 const richText: RichText = (overrides) => {
@@ -19,6 +20,7 @@ const richText: RichText = (overrides) => {
   return deepmerge<RichTextField, Partial<RichTextField>>(
     {
       name: "richText",
+      label: L("label_richText"),
       type: "richText",
       required: true,
       editor: lexicalEditor({

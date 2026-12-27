@@ -1,9 +1,10 @@
 import { mongooseAdapter } from "@payloadcms/db-mongodb";
 import { migrations } from "./migrations";
 import { mcpPlugin } from "@payloadcms/plugin-mcp";
+import { en as adminEn, L, S, type AdminKey } from "@/amerta/i18n/admin";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "path";
-import { buildConfig, type Config } from "payload";
+import { buildConfig, type CollectionConfig, type Config, type Field } from "payload";
 import { fileURLToPath } from "url";
 import sharp from "sharp";
 import { z } from "zod/v3"; // the MCP plugin expects zod v3 schemas
@@ -227,6 +228,66 @@ const hideSecretsInAnswer = (response: MCPAnswer): MCPAnswer => ({
   ...response,
   content: response.content.map((part) => (typeof part.text === "string" ? { ...part, text: hideSecretsInText(part.text) } : part)),
 });
+/**
+ * The MCP Keys page as a table: one row per collection or setting, its Find / Create / Update / Delete in fixed
+ * columns (styled in src/app/(payload)/custom.scss), split into tabs instead of one long column of boxes. Only the
+ * layout changes: every permission keeps its name, so saved keys and the plugin's checks work as before.
+ */
+const OPERATION_LABELS: Record<string, AdminKey> = { find: "mcpKeys_find", create: "mcpKeys_create", update: "mcpKeys_update", delete: "mcpKeys_delete" };
+const humanize = (name: string) => {
+  const words = String(name).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[-_]/g, " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+// The header row of a tab's table: tick a whole column (or every tool) at once; stores nothing
+const columnSelectAll = (kind: string, groups: string[], tools = false): Field =>
+  ({ name: `selectAll_${kind}`, type: "ui", admin: { custom: { groups, tools }, components: { Field: "@/amerta/components/McpKeys#ColumnSelectAll" } } }) as Field;
+// A row's name: the collection's or setting's own name from the dictionary (collection_<…>, global_<…>)
+const rowName = (kind: "collection" | "global", name: string, fallback?: string) => {
+  const key = `${kind}_${name}`;
+  return key in adminEn ? L(key as AdminKey) : humanize(fallback || name);
+};
+const compactMcpKeys = (collection: CollectionConfig): CollectionConfig => {
+  const rows: Record<"collection" | "global" | "tool", Field[]> = { collection: [], global: [], tool: [] };
+  const main: Field[] = [];
+  for (const field of collection.fields as any[]) {
+    if (field.type !== "collapsible" || field.admin?.position !== "sidebar") {
+      if (field.name === "user") main.push({ ...field, label: L("mcpKeys_user"), admin: { ...field.admin, description: L("mcpKeys_userDescription") } });
+      else if (field.name === "label") main.push({ ...field, label: L("mcpKeys_label"), admin: { ...field.admin, description: undefined, width: "40%" } });
+      else if (field.name === "description") main.push({ ...field, label: L("mcpKeys_description"), admin: { ...field.admin, description: undefined, width: "60%" } });
+      else main.push(field);
+      continue;
+    }
+    const group = field.fields?.[0];
+    if (!group || group.type !== "group") continue;
+    if (group.name === "payload-mcp-tool") {
+      // One row per tool: its name and one checkbox
+      rows.tool.push({ ...group, label: false, admin: { ...group.admin, hideGutter: true, className: "mcp-tools" }, fields: group.fields.map((f: any) => ({ ...f, label: humanize(f.label || f.name) })) });
+      continue;
+    }
+    const kind = group.label === "global" ? "global" : "collection";
+    rows[kind].push({
+      ...group,
+      label: rowName(kind, group.name, field.label),
+      admin: { ...group.admin, hideGutter: true, className: "mcp-perm" },
+      fields: group.fields.map((f: any) => ({ ...f, label: f.name in OPERATION_LABELS ? L(OPERATION_LABELS[f.name] as AdminKey) : f.label, admin: { ...f.admin, description: undefined, className: `mcp-op mcp-op--${f.name}` } })),
+    });
+  }
+  const labelRow = main.filter((f: any) => f.name === "label" || f.name === "description");
+  const rest = main.filter((f: any) => f.name !== "label" && f.name !== "description");
+  const names = (list: Field[]) => list.map((f: any) => f.name as string);
+  const tabs = [
+    { label: L("mcpKeys_tabCollections"), fields: rows.collection.length ? [columnSelectAll("collections", names(rows.collection)), ...rows.collection] : [] },
+    { label: L("mcpKeys_tabSettings"), fields: rows.global.length ? [columnSelectAll("settings", names(rows.global)), ...rows.global] : [] },
+    { label: L("mcpKeys_tabTools"), fields: rows.tool.length ? [columnSelectAll("tools", names(rows.tool), true), ...rows.tool] : [] },
+  ].filter((tab) => tab.fields.length);
+  return {
+    ...collection,
+    labels: { singular: L("mcpKeys_singular"), plural: L("mcpKeys_plural") },
+    admin: { ...collection.admin, group: S("nav_manage"), description: L("mcpKeys_pageDescription") },
+    fields: [...rest, { type: "row", fields: labelRow }, { type: "tabs", tabs }] as Field[],
+  };
+};
+
 const quiet = <T extends Record<string, Record<string, unknown>>>(entries: T): T =>
   Object.fromEntries(Object.entries(entries).map(([slug, entry]) => [slug, { ...entry, overrideResponse: hideSecretsInAnswer }])) as unknown as T;
 
@@ -431,6 +492,8 @@ export default buildConfig(
         const themeCollections = fromTheme(incoming.collections);
         const themeGlobals = fromTheme(incoming.globals);
         return mcpPlugin({
+        // MCP Keys: in Manage, laid out as a table (see compactMcpKeys)
+        overrideApiKeyCollection: compactMcpKeys,
         // Delete is intentionally not exposed, except for redirects; payment-method and integrations (API keys/secrets) are not exposed.
         // Saved keys inside what is exposed (mail password, AI key, sign-in secrets, app keys) are answered as "[hidden]".
         collections: quiet({

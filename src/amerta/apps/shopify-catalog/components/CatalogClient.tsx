@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Gutter, toast, Button, TextInput } from "@payloadcms/ui";
+import { Gutter, toast, Button, TextInput, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { formatMoney } from "./money";
 import { ProductModal } from "./ProductModal";
 import "./index.scss";
@@ -9,6 +10,8 @@ import "./index.scss";
 const SETTINGS_KEY = "shopify-catalog";
 
 export const CatalogClient = () => {
+  const { t, i18n } = useTranslation();
+  const numberLocale = i18n.language === "ar" ? "ar-u-nu-latn" : i18n.language;
   const [tab, setTab] = useState<"search" | "settings">("search");
 
   // Settings
@@ -75,8 +78,8 @@ export const CatalogClient = () => {
           },
         }),
       });
-      if (!res.ok) throw new Error("Failed to save settings");
-      toast.success("Settings saved.");
+      if (!res.ok) throw new Error(t(adminKey("shopifyCatalog_saveFailed")));
+      toast.success(t(adminKey("shopifyCatalog_saved")));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -96,7 +99,7 @@ export const CatalogClient = () => {
     } else {
       params = { query, country, currency, minPrice, maxPrice, shipsTo, shops, useCatalog, ...overrides };
       if (!String(params.query).trim() && !String(params.shops).trim()) {
-        toast.error("Enter a search term, or limit the search to some shops.");
+        toast.error(t(adminKey("shopifyCatalog_needQuery")));
         return;
       }
       lastParamsRef.current = params;
@@ -112,7 +115,7 @@ export const CatalogClient = () => {
       });
       const data = await res.json();
       if (requestId !== requestIdRef.current) return; // a newer search started meanwhile
-      if (!res.ok) throw new Error(res.status === 401 ? "You're logged out of this admin. Refresh the page and log in again." : data.error || "Search failed");
+      if (!res.ok) throw new Error(res.status === 401 ? t(adminKey("shopifyCatalog_loggedOut")) : data.error || t(adminKey("shopifyCatalog_searchFailed")));
       // Later pages can repeat products Shopify already returned; keep the first one
       setProducts((prev) => {
         const seen = new Set<string>();
@@ -121,7 +124,7 @@ export const CatalogClient = () => {
       setMessages(data.messages || []);
       setPagination(data.pagination || null);
       setMeta({ authenticated: data.authenticated, catalogId: data.catalogId });
-      if (!cursor && !data.products?.length) toast.info("No products found.");
+      if (!cursor && !data.products?.length) toast.info(t(adminKey("shopifyCatalog_noProducts")));
     } catch (e: any) {
       toast.error(e.message);
     } finally {
@@ -177,36 +180,35 @@ export const CatalogClient = () => {
       <div className="sc-header">
         <div>
           <h1>Shopify Catalog</h1>
-          <p>Search products from Shopify merchants worldwide. Promoted items earn commission when a buyer purchases through their link.</p>
+          <p>{t(adminKey("shopifyCatalog_intro"))}</p>
         </div>
-        <span className={`sc-pill ${clientId && clientSecret ? "on" : "off"}`}>{clientId && clientSecret ? "API key set" : "Keyless (testing only)"}</span>
+        <span className={`sc-pill ${clientId && clientSecret ? "on" : "off"}`}>{clientId && clientSecret ? t(adminKey("shopifyCatalog_keySet")) : t(adminKey("shopifyCatalog_keyless"))}</span>
       </div>
 
       <div className="sc-tabs">
         <button className={tab === "search" ? "active" : ""} onClick={() => setTab("search")}>
-          Search
+          {t(adminKey("shopifyCatalog_tabSearch"))}
         </button>
         <button className={tab === "settings" ? "active" : ""} onClick={() => setTab("settings")}>
-          Settings
+          {t(adminKey("shopifyCatalog_tabSettings"))}
         </button>
       </div>
 
       {tab === "settings" && (
         <div className="sc-card sc-settings">
           <p className="sc-help">
-            In the Shopify Dev Dashboard open <strong>Catalogs</strong>, create an API key, and copy its Client ID and secret. Save a catalog with <strong>Earn commission</strong> on and paste its catalog ID. Without a key, search still works for testing but shares a
-            low rate limit with everyone.
+            {t(adminKey("shopifyCatalog_help1"))}
           </p>
-          <TextInput path="clientId" label="Client ID" value={clientId} onChange={(e: any) => setClientId(e.target.value)} />
-          <TextInput path="clientSecret" label="Client secret" value={clientSecret} onChange={(e: any) => setClientSecret(e.target.value)} />
-          <TextInput path="catalogId" label="Catalog ID" value={catalogId} onChange={(e: any) => setCatalogId(e.target.value)} description="Needed for commission. Searches without it return organic results only." />
+          <TextInput path="clientId" label={t(adminKey("shopifyCatalog_clientId"))} value={clientId} onChange={(e: any) => setClientId(e.target.value)} />
+          <TextInput path="clientSecret" label={t(adminKey("shopifyCatalog_clientSecret"))} value={clientSecret} onChange={(e: any) => setClientSecret(e.target.value)} />
+          <TextInput path="catalogId" label={t(adminKey("shopifyCatalog_catalogId"))} value={catalogId} onChange={(e: any) => setCatalogId(e.target.value)} description={t(adminKey("shopifyCatalog_catalogIdHelp"))} />
           <div className="sc-row">
-            <TextInput path="defaultCountry" label="Default buyer country" placeholder="AE" value={defaultCountry} onChange={(e: any) => setDefaultCountry(e.target.value)} />
-            <TextInput path="defaultCurrency" label="Default currency" placeholder="AED" value={defaultCurrency} onChange={(e: any) => setDefaultCurrency(e.target.value)} />
+            <TextInput path="defaultCountry" label={t(adminKey("shopifyCatalog_defaultCountry"))} placeholder="AE" value={defaultCountry} onChange={(e: any) => setDefaultCountry(e.target.value)} />
+            <TextInput path="defaultCurrency" label={t(adminKey("shopifyCatalog_defaultCurrency"))} placeholder="AED" value={defaultCurrency} onChange={(e: any) => setDefaultCurrency(e.target.value)} />
           </div>
-          <TextInput path="agentProfileUrl" label="Agent profile URL (optional)" placeholder="Shopify's example profile" value={agentProfileUrl} onChange={(e: any) => setAgentProfileUrl(e.target.value)} />
+          <TextInput path="agentProfileUrl" label={t(adminKey("shopifyCatalog_agentProfile"))} placeholder={t(adminKey("shopifyCatalog_agentProfilePlaceholder"))} value={agentProfileUrl} onChange={(e: any) => setAgentProfileUrl(e.target.value)} />
           <Button onClick={saveSettings} disabled={saving}>
-            {saving ? "Saving..." : "Save settings"}
+            {saving ? t(adminKey("shopifyCatalog_saving")) : t(adminKey("shopifyCatalog_saveSettings"))}
           </Button>
         </div>
       )}
@@ -221,39 +223,39 @@ export const CatalogClient = () => {
             }}
           >
             <div className="sc-query">
-              <input className="sc-input sc-input-lg" placeholder="What are you looking for? e.g. kopi luwak coffee beans" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input className="sc-input sc-input-lg" placeholder={t(adminKey("shopifyCatalog_queryPlaceholder"))} value={query} onChange={(e) => setQuery(e.target.value)} />
               <Button type="submit" disabled={loading} buttonStyle="primary">
-                {loading ? "Searching..." : "Search"}
+                {loading ? t(adminKey("shopifyCatalog_searching")) : t(adminKey("shopifyCatalog_tabSearch"))}
               </Button>
             </div>
             <div className="sc-filters">
               <label>
-                Buyer country
+                {t(adminKey("shopifyCatalog_buyerCountry"))}
                 <input className="sc-input" placeholder="AE" value={country} onChange={(e) => setCountry(e.target.value)} maxLength={2} />
               </label>
               <label>
-                Currency
+                {t(adminKey("shopifyCatalog_currency"))}
                 <input className="sc-input" placeholder="AED" value={currency} onChange={(e) => setCurrency(e.target.value)} maxLength={3} />
               </label>
               <label>
-                Min price
+                {t(adminKey("shopifyCatalog_minPrice"))}
                 <input className="sc-input" type="number" min="0" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} />
               </label>
               <label>
-                Max price
+                {t(adminKey("shopifyCatalog_maxPrice"))}
                 <input className="sc-input" type="number" min="0" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} />
               </label>
               <label>
-                Ships to
+                {t(adminKey("shopifyCatalog_shipsTo"))}
                 <input className="sc-input" placeholder="AE" value={shipsTo} onChange={(e) => setShipsTo(e.target.value)} maxLength={2} />
               </label>
               <label className="sc-wide">
-                Only these shops
-                <input className="sc-input" placeholder="shop domains, comma separated" value={shops} onChange={(e) => setShops(e.target.value)} />
+                {t(adminKey("shopifyCatalog_onlyShops"))}
+                <input className="sc-input" placeholder={t(adminKey("shopifyCatalog_shopsPlaceholder"))} value={shops} onChange={(e) => setShops(e.target.value)} />
               </label>
               {catalogId && (
                 <label className="sc-check">
-                  <input type="checkbox" checked={useCatalog} onChange={(e) => setUseCatalog(e.target.checked)} /> Use my catalog ({catalogId})
+                  <input type="checkbox" checked={useCatalog} onChange={(e) => setUseCatalog(e.target.checked)} /> {t(adminKey("shopifyCatalog_useMyCatalog"), { id: catalogId })}
                 </label>
               )}
             </div>
@@ -262,14 +264,14 @@ export const CatalogClient = () => {
           {meta && (
             <div className="sc-summary">
               <span>
-                {pagination?.total_count !== undefined ? `About ${pagination.total_count.toLocaleString()} results` : `${products.length} results`} · showing {products.length}
+                {pagination?.total_count !== undefined ? t(adminKey("shopifyCatalog_aboutResults"), { n: pagination.total_count.toLocaleString(numberLocale) }) : t(adminKey("shopifyCatalog_results"), { n: products.length })} · {t(adminKey("shopifyCatalog_showing"), { n: products.length })}
               </span>
-              <span>{meta.authenticated ? "Authenticated" : "Keyless"}</span>
-              <span>{meta.catalogId ? `Catalog ${meta.catalogId}` : "No catalog: organic results only, no commission"}</span>
-              <span>{promotedCount} promoted</span>
+              <span>{meta.authenticated ? t(adminKey("shopifyCatalog_authenticated")) : t(adminKey("shopifyCatalog_keylessShort"))}</span>
+              <span>{meta.catalogId ? t(adminKey("shopifyCatalog_catalogN"), { id: meta.catalogId }) : t(adminKey("shopifyCatalog_noCatalog"))}</span>
+              <span>{t(adminKey("shopifyCatalog_promotedN"), { n: promotedCount })}</span>
               {shopList.length > 0 && (
                 <button type="button" className="sc-link" onClick={() => setShowShops(!showShops)}>
-                  from {shopList.length} shop{shopList.length === 1 ? "" : "s"} {showShops ? "▴" : "▾"}
+                  {shopList.length === 1 ? t(adminKey("shopifyCatalog_fromShop")) : t(adminKey("shopifyCatalog_fromShops"), { n: shopList.length })} {showShops ? "▴" : "▾"}
                 </button>
               )}
             </div>
@@ -278,18 +280,18 @@ export const CatalogClient = () => {
           {showShops && shopList.length > 0 && (
             <div className="sc-card sc-shops">
               <p className="sc-help">
-                Shops in the {products.length} results loaded so far. Shopify doesn&apos;t say how many shops match in total; scrolling loads more. Click a shop to search only its products.
+                {t(adminKey("shopifyCatalog_shopsHelp"), { n: products.length })}
               </p>
               <div className="sc-shop-list">
                 {shopList.map((shop) => (
                   <div key={shop.host + shop.name} className="sc-shop">
-                    <button type="button" onClick={() => browseShop(shop.host)} title={`Search only ${shop.host}`}>
+                    <button type="button" onClick={() => browseShop(shop.host)} title={t(adminKey("shopifyCatalog_searchOnly"), { host: shop.host })}>
                       <strong>{shop.name}</strong>
                       <span>{shop.host}</span>
                     </button>
                     <em>{shop.count}</em>
                     {shop.url && (
-                      <a href={shop.url} target="_blank" rel="noopener" title="Open store">
+                      <a href={shop.url} target="_blank" rel="noopener" title={t(adminKey("shopifyCatalog_openStore"))}>
                         ↗
                       </a>
                     )}
@@ -317,11 +319,11 @@ export const CatalogClient = () => {
               return (
                 <div key={p.id} className={`sc-product ${promoted ? "promoted" : ""}`}>
                   <div className="sc-image" onClick={() => setSelected(p)}>
-                    {image?.url ? <img src={image.url} alt={image.alt_text || p.title} loading="lazy" /> : <span>No image</span>}
-                    {promoted && <span className="sc-badge">Promoted · {promoted.placement?.commission?.percentage?.value ?? "?"}%</span>}
+                    {image?.url ? <img src={image.url} alt={image.alt_text || p.title} loading="lazy" /> : <span>{t(adminKey("shopifyCatalog_noImage"))}</span>}
+                    {promoted && <span className="sc-badge">{t(adminKey("shopifyCatalog_promotedBadge"), { n: promoted.placement?.commission?.percentage?.value ?? "?" })}</span>}
                   </div>
                   <div className="sc-body">
-                    <div className="sc-seller">{v.seller?.name || v.seller?.domain || "Unknown seller"}</div>
+                    <div className="sc-seller">{v.seller?.name || v.seller?.domain || t(adminKey("shopifyCatalog_unknownSeller"))}</div>
                     <h3 onClick={() => setSelected(p)}>{p.title}</h3>
                     <div className="sc-price">
                       {p.price_range && p.price_range.min?.amount !== p.price_range.max?.amount
@@ -335,22 +337,22 @@ export const CatalogClient = () => {
                       </div>
                     ) : null}
                     <div className="sc-meta">
-                      {p.variants?.length || 0} variant{p.variants?.length === 1 ? "" : "s"}
-                      {v.availability?.available === false && " · unavailable"}
+                      {p.variants?.length === 1 ? t(adminKey("shopifyCatalog_variant1")) : t(adminKey("shopifyCatalog_variantsN"), { n: p.variants?.length || 0 })}
+                      {v.availability?.available === false && t(adminKey("shopifyCatalog_unavailableSuffix"))}
                     </div>
                     <div className="sc-actions">
                       {v.url && (
                         <a href={v.url} target="_blank" rel="noopener">
-                          View product
+                          {t(adminKey("shopifyCatalog_viewProduct"))}
                         </a>
                       )}
                       {v.checkout_url && (
                         <a href={v.checkout_url} target="_blank" rel="noopener">
-                          Checkout
+                          {t(adminKey("shopifyCatalog_checkout"))}
                         </a>
                       )}
                       <button type="button" onClick={() => setSelected(p)}>
-                        Details
+                        {t(adminKey("shopifyCatalog_details"))}
                       </button>
                     </div>
                   </div>
@@ -364,7 +366,7 @@ export const CatalogClient = () => {
           {pagination?.has_next_page && products.length > 0 && (
             <div className="sc-more" ref={sentinelRef}>
               <Button buttonStyle="secondary" disabled={loading} onClick={() => search(pagination.cursor)}>
-                {loading ? "Loading..." : "Load more"}
+                {loading ? t(adminKey("shopifyCatalog_loading")) : t(adminKey("shopifyCatalog_loadMore"))}
               </Button>
             </div>
           )}

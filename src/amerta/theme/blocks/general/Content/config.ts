@@ -4,9 +4,11 @@ import { FixedToolbarFeature, HeadingFeature, InlineToolbarFeature, lexicalEdito
 
 import { link } from "@/amerta/fields/link/link";
 
+import { L } from "@/amerta/i18n/admin";
 const columnFields: Field[] = [
   {
     name: "size",
+    label: L("label_size"),
     type: "select",
     defaultValue: "12",
     options: [
@@ -59,11 +61,11 @@ const columnFields: Field[] = [
         value: "12",
       },
       {
-        label: "Full",
+        label: L("label_full"),
         value: "full",
       },
       {
-        label: "twoThirds",
+        label: L("label_twoThirds"),
         value: "twoThirds",
       },
     ],
@@ -84,6 +86,7 @@ const columnFields: Field[] = [
     fields: [
       {
         name: "enableLink",
+        label: L("label_enableLink"),
         type: "checkbox",
         admin: {
           width: "50%",
@@ -91,12 +94,12 @@ const columnFields: Field[] = [
       },
       {
         name: "className",
-        label: "Class Name",
+        label: L("label_className"),
         type: "text",
         required: false,
         admin: {
           width: "50%",
-          description: "Custom CSS classes for this column",
+          description: L("blocks_customCssClassesForThisColumn"),
         },
       },
     ],
@@ -116,6 +119,7 @@ export const ThemeShopContentBlock: Block = {
   fields: [
     {
       name: "columns",
+      label: L("label_columns"),
       type: "array",
       admin: {
         initCollapsed: true,
@@ -124,6 +128,7 @@ export const ThemeShopContentBlock: Block = {
     },
     {
       name: "removeContainer",
+      label: L("label_removeContainer"),
       type: "checkbox",
     },
   ],

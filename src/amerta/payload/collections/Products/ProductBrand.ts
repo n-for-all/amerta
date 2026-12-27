@@ -7,6 +7,7 @@
 import { slugField } from "@/amerta/fields/slug";
 import { CollectionConfig } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const ProductBrand: CollectionConfig = {
   slug: "product-brands",
   admin: {
@@ -24,6 +25,7 @@ export const ProductBrand: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       required: true,
       localized: true,
@@ -31,17 +33,18 @@ export const ProductBrand: CollectionConfig = {
     ...slugField(),
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "textarea",
       localized: true,
     },
     {
       name: "logo",
-      label: "Logo",
+      label: L("label_logo"),
       type: "upload",
       relationTo: "product-media",
     },
     {
-      label: "Sales Channels",
+      label: L("collection_salesChannel"),
       name: "salesChannels",
       type: "relationship",
       relationTo: "sales-channel",
@@ -62,13 +65,13 @@ export const ProductBrand: CollectionConfig = {
       },
       admin: {
         position: "sidebar",
-        description: "This brand will only be available in the selected sales channels.",
+        description: L("products_thisBrandWillOnlyBeAvailable"),
       },
       required: true,
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -87,7 +90,7 @@ export const ProductBrand: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,

@@ -15,6 +15,7 @@ import { admins } from "@/amerta/access/admins";
 import { keepIndexNowKey } from "@/amerta/utilities/indexNow";
 import { loadOnboarding, saveOnboarding } from "./handlers/onboarding";
 import { googleOptions, googleReport, hideGoogleKey, keepGoogleKey } from "./handlers/google-reports";
+import { L, S } from "@/amerta/i18n/admin";
 
 export const Settings: GlobalConfig = {
   slug: "settings",
@@ -23,7 +24,7 @@ export const Settings: GlobalConfig = {
     plural: "General",
   },
   admin: {
-    group: "Settings",
+    group: S("nav_manage"),
   },
   typescript: {
     interface: "Settings",
@@ -51,35 +52,35 @@ export const Settings: GlobalConfig = {
       type: "tabs",
       tabs: [
         {
-          label: "General",
+          label: L("label_general"),
           fields: GeneralFields,
         },
         {
-          label: "SEO",
+          label: L("label_seo"),
           fields: SEOFields,
         },
         {
-          label: "Emails",
+          label: L("label_emails"),
           fields: EmailFields,
         },
         {
-          label: "Localization",
+          label: L("label_localization"),
           fields: LocalizationFields,
         },
         {
-          label: "Notifications",
+          label: L("label_notifications"),
           fields: NotificationsFields,
         },
         {
-          label: "Authentication",
+          label: L("label_authentication"),
           fields: AuthenticationFields,
         },
         {
-          label: "Social Media",
+          label: L("label_socialMedia"),
           fields: SocialMediaFields,
         },
         {
-          label: "AI Settings",
+          label: L("label_aiSettings"),
           fields: AIFields,
         },
         {
@@ -87,7 +88,7 @@ export const Settings: GlobalConfig = {
           fields: GTagFields,
         },
         {
-          label: "Manifest",
+          label: L("label_manifest"),
           fields: ManifestFields,
         },
       ],
@@ -95,6 +96,7 @@ export const Settings: GlobalConfig = {
     {
       // When the store's first setup (the admin's Set up your store page) was finished or skipped
       name: "onboarding",
+      label: L("label_onboarding"),
       type: "group",
       admin: { hidden: true },
       fields: [

@@ -3,6 +3,7 @@ import { admins } from "@/amerta/access/admins";
 import { withGuard } from "@/amerta/utilities/withGuard";
 import { testN8N } from "./handlers/test-n8n";
 
+import { L, S } from "@/amerta/i18n/admin";
 export const Integrations: GlobalConfig = {
   slug: "integrations",
   label: "Integrations",
@@ -23,30 +24,31 @@ export const Integrations: GlobalConfig = {
       type: "tabs",
       tabs: [
         {
-          label: "n8n Automation",
+          label: L("label_n8nAutomation"),
           fields: [
-            { name: "enabled", type: "checkbox", label: "Enable Automation", defaultValue: false },
+            { name: "enabled", type: "checkbox", label: L("label_enableAutomation"), defaultValue: false },
             {
               type: "row",
               fields: [
-                { name: "webhookUrl", type: "text", label: "Webhook URL", required: true },
+                { name: "webhookUrl", type: "text", label: L("label_webhookUrl"), required: true },
                 {
                   name: "environment",
+                  label: L("label_environment"),
                   type: "select",
                   options: [
-                    { label: "Prod", value: "prod" },
-                    { label: "Dev", value: "dev" },
+                    { label: L("label_prod"), value: "prod" },
+                    { label: L("label_dev"), value: "dev" },
                   ],
                 },
               ],
             },
-            { name: "secretToken", type: "text", label: "Secret Token" },
+            { name: "secretToken", type: "text", label: L("label_secretToken") },
             {
               name: "testOrder",
               type: "relationship",
               relationTo: "orders",
-              label: "Select Order for Testing",
-              admin: { description: "Choose an order to send as a test payload to n8n." },
+              label: L("integrations_selectOrderForTesting"),
+              admin: { description: L("integrations_chooseAnOrderToSendAs") },
             },
             {
               name: "testTrigger",

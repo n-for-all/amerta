@@ -1,13 +1,16 @@
 "use client";
 import React from "react";
 import type { Currency, Order } from "@/payload-types";
-import { useDocumentInfo, useFormFields } from "@payloadcms/ui"; // Import useFormFields
+import { useDocumentInfo, useFormFields, useTranslation } from "@payloadcms/ui";
+import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
 import styles from "./index.module.scss";
 import { formatPrice } from "@/amerta/core/utilities/format-price";
 
 export const OrderItems: React.FC<{ currency?: Currency }> = ({ currency }) => {
   // 1. Get the base saved data (good for ID, status, readonly fields)
   const { data: savedData } = useDocumentInfo();
+  const { t } = useTranslation();
+  const tr = (key: AdminKey) => t(adminKey(key)) as string;
 
   // 2. Get the live form fields (flat object structure)
   // We subscribe to 'items' specifically to trigger re-renders when rows are added/removed/changed
@@ -49,10 +52,10 @@ export const OrderItems: React.FC<{ currency?: Currency }> = ({ currency }) => {
   return (
     <div className={styles.wrapper}>
       <div className={styles.header}>
-        <div className={styles.headerItem}>Item</div>
-        <div className={styles.headerPrice}>Price</div>
-        <div className={styles.headerQty}>Qty</div>
-        <div className={styles.headerTotal}>Total</div>
+        <div className={styles.headerItem}>{tr("orderView_item")}</div>
+        <div className={styles.headerPrice}>{tr("label_price")}</div>
+        <div className={styles.headerQty}>{tr("orderView_qty")}</div>
+        <div className={styles.headerTotal}>{tr("label_total")}</div>
       </div>
 
       {liveItems.map((item: any, idx) => {
@@ -67,7 +70,7 @@ export const OrderItems: React.FC<{ currency?: Currency }> = ({ currency }) => {
             <div className={styles.lineMain}>
               <div className={styles.productInfo}>
                 <div>
-                  <div className={styles.productTitle}>{item.productName || metaData?.title || product?.title || "Product"}</div>
+                  <div className={styles.productTitle}>{item.productName || metaData?.title || product?.title || tr("label_product")}</div>
                   {item.variantText && <div className={styles.productSubTitle}>{item.variantText}</div>}
                   {metaData?.subtitle && <div className={styles.productSubTitle}>{metaData?.subtitle}</div>}
                   <div className={styles.metaRow}>
@@ -90,8 +93,8 @@ export const OrderItems: React.FC<{ currency?: Currency }> = ({ currency }) => {
         <div className={styles.shippingIcon}>🚚</div>
         <div className={styles.shippingInfo}>
           <div className={styles.shippingTitle}>
-            {getValue("shippingMethodName") ?? "Shipping"}
-            {isFreeShipping && <span className={styles.freeTag}>FREE</span>}
+            {getValue("shippingMethodName") ?? tr("orderView_shipping")}
+            {isFreeShipping && <span className={styles.freeTag}>{tr("orderView_free")}</span>}
           </div>
         </div>
         <div className={styles.shippingAmount}>{isFreeShipping ? <span className={styles.strikethrough}>{formatPrice(Number(shippingTotal), currency!, 1)}</span> : <span>{formatPrice(Number(shippingTotal), currency!, 1)}</span>}</div>
@@ -100,25 +103,25 @@ export const OrderItems: React.FC<{ currency?: Currency }> = ({ currency }) => {
       {/* Totals */}
       <div className={styles.totals}>
         <div className={styles.totalsRow}>
-          <span>Items Subtotal:</span>
+          <span>{tr("orderView_itemsSubtotal")}:</span>
           <span>{formatPrice(subtotal, currency!, 1)}</span>
         </div>
         {discountTotal > 0 && (
           <div className={styles.totalsRow}>
             <span>
-              Discount
+              {tr("label_discount")}
               {couponCode && <span className={styles.couponCode}> ({couponCode})</span>}:
             </span>
             <span className={styles.discount}>-{formatPrice(discountTotal, currency!, 1)}</span>
           </div>
         )}
         <div className={styles.totalsRow}>
-          <span>Shipping:</span>
+          <span>{tr("orderView_shipping")}:</span>
           <span>
             {isFreeShipping ? (
               <>
                 <span className={styles.strikethrough}>{formatPrice(Number(shippingTotal), currency!, 1)}</span>
-                <span className={styles.freeText}> FREE</span>
+                <span className={styles.freeText}> {tr("orderView_free")}</span>
               </>
             ) : (
               <span>{formatPrice(Number(shippingTotal), currency!, 1)}</span>
@@ -126,13 +129,13 @@ export const OrderItems: React.FC<{ currency?: Currency }> = ({ currency }) => {
           </span>
         </div>
         <div className={styles.totalsRow}>
-          <span>Taxes:</span>
+          <span>{tr("orderView_taxes")}:</span>
           <span>
             <span>{formatPrice(Number(taxTotal), currency!, 1)}</span>
           </span>
         </div>
         <div className={styles.totalsRow}>
-          <span>Order Total:</span>
+          <span>{tr("orderView_orderTotal")}:</span>
           <span className={styles.bold}>{formatPrice(total, currency!, 1)}</span>
         </div>
       </div>

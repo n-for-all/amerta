@@ -1,12 +1,13 @@
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const LocalizationFields: Field[] = [
   {
     name: "locales",
     type: "json",
-    label: "Available Locales",
+    label: L("label_availableLocales"),
     admin: {
-      description: "Configure which locales are enabled on your site. These locales are loaded from your payload.config.ts file.",
+      description: L("settings_configureWhichLocalesAreEnabledOn"),
       components: {
         Field: "@/amerta/fields/localeSelector/index#LocaleSelector",
       },

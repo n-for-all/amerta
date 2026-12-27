@@ -1,17 +1,19 @@
 import { Field } from "payload";
 
+import { L, S } from "@/amerta/i18n/admin";
 export const phoneField: Field = {
   type: "collapsible",
-  label: "Phone Number",
+  label: L("label_phoneNumber"),
   fields: [
     {
       type: "row",
       fields: [
         {
           name: "phoneCountryCode",
+          label: L("label_phoneCountryCode"),
           type: "text",
           admin: {
-            description: "Country code (e.g., +1)",
+            description: L("fields_countryCodeEG1"),
             components: {
               Field: "@/amerta/fields/phone/PhoneFieldComponent",
             },
@@ -23,7 +25,7 @@ export const phoneField: Field = {
           name: "phone",
           type: "number",
           admin: {
-            placeholder: "Enter phone number",
+            placeholder: S("label_enterPhoneNumber"),
           },
         },
       ],

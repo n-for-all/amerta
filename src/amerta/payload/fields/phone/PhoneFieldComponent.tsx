@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Button, TextInput, useField } from "@payloadcms/ui";
+import { Button, TextInput, useField, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { Search } from "lucide-react";
 import "./index.scss";
 import { TextFieldClientProps } from "payload";
@@ -69,6 +70,7 @@ const PhoneFieldComponent: React.FC<PhoneFieldProps> = ({ path, field, onChange 
   const [searchQuery, setSearchQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const { value: fieldValue, setValue } = useField<string>({ path: path || field.name });
+  const { t } = useTranslation();
 
   // Get unique countries
   const uniqueCountriesByCode = useMemo(() => {
@@ -119,7 +121,7 @@ const PhoneFieldComponent: React.FC<PhoneFieldProps> = ({ path, field, onChange 
             <div className="PhoneFieldComponent__search-wrapper">
               <div className="PhoneFieldComponent__search-container">
                 <Search className="PhoneFieldComponent__search-icon" />
-                <input type="text" placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="PhoneFieldComponent__search-input" onClick={(e) => e.stopPropagation()} />
+                <input type="text" placeholder={t(adminKey("phone_search"))} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="PhoneFieldComponent__search-input" onClick={(e) => e.stopPropagation()} />
               </div>
             </div>
 
@@ -134,7 +136,7 @@ const PhoneFieldComponent: React.FC<PhoneFieldProps> = ({ path, field, onChange 
                   </button>
                 ))
               ) : (
-                <div className="PhoneFieldComponent__no-results">No countries found</div>
+                <div className="PhoneFieldComponent__no-results">{t(adminKey("phone_noCountries"))}</div>
               )}
             </div>
           </div>

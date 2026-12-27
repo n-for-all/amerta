@@ -7,6 +7,7 @@
 import { CollectionConfig } from "payload";
 import { productOptionDelete } from "./hooks/productOptionDelete";
 
+import { L } from "@/amerta/i18n/admin";
 export const ProductOptions: CollectionConfig = {
   slug: "product-options",
   trash: true,
@@ -28,38 +29,41 @@ export const ProductOptions: CollectionConfig = {
       fields: [
         {
           name: "label",
+          label: L("mcpKeys_label"),
           type: "text",
           required: true,
           localized: true,
         },
         {
           name: "name",
+          label: L("cron_name"),
           type: "text",
           required: true,
         },
         {
           name: "type",
+          label: L("label_type"),
           type: "select",
           required: true,
           options: [
             {
-              label: "Text",
+              label: L("label_text"),
               value: "text",
             },
             {
-              label: "Image",
+              label: L("label_image"),
               value: "image",
             },
             {
-              label: "Dropdown",
+              label: L("label_dropdown"),
               value: "dropdown",
             },
             {
-              label: "Radio",
+              label: L("label_radio"),
               value: "radio",
             },
             {
-              label: "Color",
+              label: L("label_color"),
               value: "color",
             },
           ],
@@ -71,6 +75,7 @@ export const ProductOptions: CollectionConfig = {
       fields: [
         {
           name: "showInFilter",
+          label: L("label_showInFilter"),
           defaultValue: true,
           type: "checkbox",
           admin: {
@@ -82,6 +87,7 @@ export const ProductOptions: CollectionConfig = {
         },
         {
           name: "showInSearch",
+          label: L("label_showInSearch"),
           defaultValue: true,
           type: "checkbox",
           admin: {
@@ -95,7 +101,7 @@ export const ProductOptions: CollectionConfig = {
     },
     {
       name: "images",
-      label: "Images",
+      label: L("label_images"),
       type: "array",
       admin: {
         condition: (data) => {
@@ -107,18 +113,20 @@ export const ProductOptions: CollectionConfig = {
         },
       },
       labels: {
-        singular: "Image",
-        plural: "Images",
+        singular: L("label_image"),
+        plural: L("label_images"),
       },
       fields: [
         {
           name: "label",
+          label: L("mcpKeys_label"),
           type: "text",
           required: true,
           localized: true,
         },
         {
           name: "image",
+          label: L("label_image"),
           type: "upload",
           relationTo: "product-media",
           required: true,
@@ -127,7 +135,7 @@ export const ProductOptions: CollectionConfig = {
     },
     {
       name: "colors",
-      label: "Colors",
+      label: L("label_colors"),
       type: "array",
       admin: {
         condition: (data) => {
@@ -139,8 +147,8 @@ export const ProductOptions: CollectionConfig = {
         },
       },
       labels: {
-        singular: "Color",
-        plural: "Colors",
+        singular: L("label_color"),
+        plural: L("label_colors"),
       },
       fields: [
         {
@@ -148,12 +156,14 @@ export const ProductOptions: CollectionConfig = {
           fields: [
             {
               name: "label",
+              label: L("mcpKeys_label"),
               type: "text",
               required: true,
               localized: true,
             },
             {
               name: "color",
+              label: L("label_color"),
               type: "text",
               required: true,
               admin: {
@@ -168,7 +178,7 @@ export const ProductOptions: CollectionConfig = {
     },
     {
       name: "options",
-      label: "Options",
+      label: L("label_options"),
       type: "array",
       admin: {
         condition: (data) => {
@@ -180,17 +190,19 @@ export const ProductOptions: CollectionConfig = {
         },
       },
       labels: {
-        singular: "Option",
-        plural: "Options",
+        singular: L("label_option"),
+        plural: L("label_options"),
       },
       fields: [
         {
           name: "option",
+          label: L("label_option"),
           type: "text",
           required: true,
         },
         {
           name: "label",
+          label: L("mcpKeys_label"),
           type: "text",
           required: false,
           localized: true,
@@ -199,7 +211,7 @@ export const ProductOptions: CollectionConfig = {
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -218,7 +230,7 @@ export const ProductOptions: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,

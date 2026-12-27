@@ -3,6 +3,7 @@ import { Store } from "lucide-react";
 import styles from "./skeleton.module.scss";
 import Link from "next/link";
 import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
+import { useAdminText } from "./Dashboard";
 
 export const DashboardSkeleton = () => {
   return (
@@ -37,6 +38,7 @@ export const DashboardSkeleton = () => {
 };
 
 export const DashboardEmptyState = () => {
+  const { tr } = useAdminText();
   return (
     <div style={{ position: "relative", minHeight: "600px" }}>
       {/* Blurred Background */}
@@ -68,12 +70,10 @@ export const DashboardEmptyState = () => {
           <div className={styles.iconCircle}>
             <Store />
           </div>
-          <h3>Setup Required</h3>
-          <p>
-            You need to create a <strong>Sales Channel</strong> before you can view your store analytics.
-          </p>
+          <h3>{tr("dash_setupRequired")}</h3>
+          <p>{tr("dash_setupText")}</p>
           <Link href={getAdminRelativeURL("/collections/sales-channel")} className={styles.ctaButton}>
-            Go To Sales Channel
+            {tr("dash_goToSalesChannel")}
           </Link>
         </div>
       </div>

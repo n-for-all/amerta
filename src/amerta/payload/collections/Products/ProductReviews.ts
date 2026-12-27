@@ -8,6 +8,7 @@ import type { CollectionConfig, PayloadRequest } from "payload";
 import { submitReview } from "./handlers/submit-review";
 import { admins } from "@/amerta/access/admins";
 
+import { L, S } from "@/amerta/i18n/admin";
 const productIds = (value: unknown): string[] =>
   (Array.isArray(value) ? value : value ? [value] : []).map((p: any) => String(typeof p === "object" ? p?.id : p)).filter((id) => id && id !== "undefined");
 
@@ -65,13 +66,14 @@ const ProductReviews: CollectionConfig = {
   fields: [
     {
       name: "product",
+      label: L("label_product"),
       type: "relationship",
       relationTo: "products",
       hasMany: true,
       required: true,
       admin: {
         position: "sidebar",
-        description: "The review shows on every product selected here.",
+        description: L("products_theReviewShowsOnEveryProduct"),
       },
       hooks: {
         // Reviews saved before this field allowed several products hold a single id
@@ -82,21 +84,23 @@ const ProductReviews: CollectionConfig = {
       type: "tabs",
       tabs: [
         {
-          label: "Review Details",
+          label: L("label_reviewDetails"),
           fields: [
             {
               type: "row",
               fields: [
                 {
                   name: "author",
+                  label: L("label_author"),
                   type: "text",
                   required: true,
                   admin: {
-                    placeholder: "Reviewer name",
+                    placeholder: S("label_reviewerName"),
                   },
                 },
                 {
                   name: "email",
+                  label: L("label_email"),
                   type: "email",
                   admin: {
                     placeholder: "reviewer@example.com",
@@ -108,7 +112,7 @@ const ProductReviews: CollectionConfig = {
               name: "rating",
               type: "number",
               required: true,
-              label: "Rating (1-5)",
+              label: L("label_rating15"),
               min: 1,
               max: 5,
               admin: {
@@ -117,39 +121,42 @@ const ProductReviews: CollectionConfig = {
             },
             {
               name: "title",
+              label: L("label_title"),
               type: "text",
             },
             {
               name: "content",
+              label: L("nav_content"),
               type: "textarea",
               required: true,
             },
             {
               name: "verified",
               type: "checkbox",
-              label: "Verified Purchase",
+              label: L("label_verifiedPurchase"),
               defaultValue: false,
             },
           ],
         },
         {
-          label: "Review Status",
+          label: L("label_reviewStatus"),
           fields: [
             {
               name: "status",
+              label: L("cron_status"),
               type: "select",
               required: true,
               options: [
                 {
-                  label: "Pending",
+                  label: L("orderStatus_pending"),
                   value: "pending",
                 },
                 {
-                  label: "Approved",
+                  label: L("label_approved"),
                   value: "approved",
                 },
                 {
-                  label: "Rejected",
+                  label: L("label_rejected"),
                   value: "rejected",
                 },
               ],
@@ -160,10 +167,11 @@ const ProductReviews: CollectionConfig = {
             },
             {
               name: "rejectionReason",
+              label: L("label_rejectionReason"),
               type: "text",
               admin: {
                 condition: (data) => data?.status === "rejected",
-                placeholder: "Reason for rejection (if applicable)",
+                placeholder: S("products_reasonForRejectionIfApplicable"),
               },
             },
           ],
@@ -172,6 +180,7 @@ const ProductReviews: CollectionConfig = {
     },
     {
       name: "createdAt",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,

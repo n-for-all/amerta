@@ -2,6 +2,7 @@ import { Field, Validate } from "payload";
 import { phoneField } from "./phoneField";
 import { addressCountryErrors } from "@/amerta/core/utilities/address-rules";
 
+import { L } from "@/amerta/i18n/admin";
 /** ISO-2 of the address's country (cached per request) */
 async function countryIso(req: any, country: any): Promise<string | null> {
   if (!country) return null;
@@ -32,24 +33,24 @@ export const addressField: Field = {
         {
           name: "title",
           type: "text",
-          label: "Address Title e.g Home or Work",
+          label: L("fields_addressTitleEGHomeOrWork"),
         },
         {
           name: "type",
           type: "select",
-          label: "Type",
+          label: L("label_type"),
           defaultValue: "2",
           options: [
             {
-              label: "Shipping & Billing",
+              label: L("label_shippingBilling"),
               value: "2",
             },
             {
-              label: "Shipping Only",
+              label: L("label_shippingOnly"),
               value: "0",
             },
             {
-              label: "Billing Only",
+              label: L("label_billingOnly"),
               value: "1",
             },
           ],
@@ -61,11 +62,13 @@ export const addressField: Field = {
       fields: [
         {
           name: "firstName",
+          label: L("label_firstName"),
           type: "text",
           required: true,
         },
         {
           name: "lastName",
+          label: L("label_lastName"),
           type: "text",
           required: true,
         },
@@ -76,6 +79,7 @@ export const addressField: Field = {
       fields: [
         {
           name: "country",
+          label: L("label_country"),
           type: "relationship",
           relationTo: "country",
           required: true,
@@ -83,7 +87,7 @@ export const addressField: Field = {
         {
           name: "city",
           type: "text",
-          label: "City",
+          label: L("label_city"),
           required: true,
         },
       ],
@@ -91,13 +95,13 @@ export const addressField: Field = {
     {
       name: "address",
       type: "textarea",
-      label: "Address (Area/Landmark)",
+      label: L("label_addressAreaLandmark"),
       validate: byCountry("address"),
     },
     {
       name: "street",
       type: "text",
-      label: "Street",
+      label: L("label_street"),
       required: true,
     },
     {
@@ -106,18 +110,18 @@ export const addressField: Field = {
         {
           name: "apartment",
           type: "text",
-          label: "Apartment/Villa No.",
+          label: L("label_apartmentVillaNo"),
           validate: byCountry("apartment"),
         },
         {
           name: "building",
           type: "text",
-          label: "Building",
+          label: L("label_building"),
         },
         {
           name: "floor",
           type: "text",
-          label: "Floor",
+          label: L("label_floor"),
         },
       ],
     },
@@ -127,13 +131,13 @@ export const addressField: Field = {
         {
           name: "state",
           type: "text",
-          label: "State / Province",
+          label: L("label_stateProvince"),
           validate: byCountry("state"),
         },
         {
           name: "postalCode",
           type: "text",
-          label: "Postal code",
+          label: L("label_postalCode"),
           validate: byCountry("postalCode"),
         },
       ],
@@ -145,12 +149,12 @@ export const addressField: Field = {
         {
           name: "lat",
           type: "number",
-          label: "Latitude",
+          label: L("label_latitude"),
         },
         {
           name: "lng",
           type: "number",
-          label: "Longitude",
+          label: L("label_longitude"),
         },
       ],
     },
@@ -160,7 +164,7 @@ export const addressField: Field = {
         {
           name: "isDefaultShipping",
           type: "checkbox",
-          label: "Is Default Shipping",
+          label: L("label_isDefaultShipping"),
           hooks: {
             beforeChange: [
               ({ data }) => {
@@ -178,7 +182,7 @@ export const addressField: Field = {
         {
           name: "isDefaultBilling",
           type: "checkbox",
-          label: "Is Default Billing",
+          label: L("label_isDefaultBilling"),
           hooks: {
             beforeChange: [
               ({data }) => {

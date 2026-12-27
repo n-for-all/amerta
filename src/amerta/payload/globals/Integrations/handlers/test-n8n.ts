@@ -1,11 +1,12 @@
 import { Integrations } from "@/payload-types";
+import { at } from "@/amerta/i18n/admin";
 
 export const testN8N = async (req) => {
   const { orderId } = await req.json!();
   const settings: Integrations = await req.payload.findGlobal({ slug: "integrations" });
 
   if (!settings.enabled || !settings.webhookUrl) {
-    return Response.json({ error: "n8n is disabled or URL is missing" }, { status: 400 });
+    return Response.json({ error: at("integrations_n8nOffOrNoUrl", null, req) }, { status: 400 });
   }
 
   const order = await req.payload.findByID({
@@ -26,6 +27,6 @@ export const testN8N = async (req) => {
     return Response.json({ success: response.ok, output: await response.text() });
   } catch (e: any) {
     console.error("Error sending to n8n:", e);
-    return Response.json({ error: "Failed to send to n8n: " + e.message }, { status: 500 });
+    return Response.json({ error: at("integrations_n8nSendFailed", { error: e.message }, req) }, { status: 500 });
   }
 };

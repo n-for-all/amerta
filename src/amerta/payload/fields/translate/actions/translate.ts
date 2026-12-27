@@ -1,5 +1,6 @@
 "use server";
 
+import { at } from "@/amerta/i18n/admin";
 import { translateRichTextJSON, translateString } from "@/amerta/core/utilities/ai-translate";
 import { headers } from "next/headers";
 import { getPayload } from "payload";
@@ -14,7 +15,7 @@ export async function translateFieldsAction(fields: Record<string, any>, targetL
   const { user } = await payload.auth({ headers: requestHeaders });
 
   if (!user || !checkRole(["admin"], user as User)) {
-    throw new Error("Unauthorized: You must be logged in to use AI features.");
+    throw new Error(at("ai_mustBeLoggedIn"));
   }
 
   const results: Record<string, any> = {};

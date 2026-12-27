@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { callCatalog, getCatalogSettings } from "../services/catalog";
 
 // Full product: every image, all variants with their own links, description and highlights
@@ -9,7 +10,7 @@ export const productDetailsEndpoint: Endpoint = {
   handler: withGuard(async (req: PayloadRequest) => {
     try {
       const body: any = (await req.json?.()) || {};
-      if (!body.id) return Response.json({ error: "Missing product id" }, { status: 400 });
+      if (!body.id) return Response.json({ error: at("shopifyCatalog_missingId", null, req) }, { status: 400 });
       const settings = await getCatalogSettings(req.payload);
 
       const country = (body.country || settings.country || "").toUpperCase() || undefined;
@@ -21,10 +22,10 @@ export const productDetailsEndpoint: Endpoint = {
         ...(settings.catalogId && body.useCatalog !== false && { catalog_id: settings.catalogId }),
         context: { ...(country && { address_country: country }), ...(currency && { currency }) },
       });
-      if (!result.product) return Response.json({ error: result.messages?.[0]?.content || "Product not found" }, { status: 404 });
+      if (!result.product) return Response.json({ error: result.messages?.[0]?.content || at("shopifyCatalog_notFound", null, req) }, { status: 404 });
       return Response.json(result);
     } catch (error: any) {
-      return Response.json({ error: error.message || "Failed to load product" }, { status: 500 });
+      return Response.json({ error: error.message || at("shopifyCatalog_loadProductFailed", null, req) }, { status: 500 });
     }
   }),
 };

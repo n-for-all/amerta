@@ -4,7 +4,8 @@
 // or skipped, and at any time from the setup icon in the header. What it shows and saves goes through
 // /api/globals/settings/onboarding (src/amerta/payload/globals/Settings/handlers/onboarding.ts).
 import React, { useCallback, useEffect, useState } from "react";
-import { Banner, Button, CheckboxInput, SelectInput, TextareaInput, TextInput, useAuth, useConfig } from "@payloadcms/ui";
+import { Banner, Button, CheckboxInput, SelectInput, TextareaInput, TextInput, useAuth, useConfig, useTranslation } from "@payloadcms/ui";
+import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
 import { ArrowUpRight, BookOpen, Check, CreditCard, Download, FolderTree, KeyRound, Package, Truck } from "lucide-react";
 
 type Option = { label: string; value: string };
@@ -20,11 +21,11 @@ const OPEN = "amerta:setup";
 const HELP = "https://help.amerta.io";
 // Each step of the wizard saves these parts of the settings
 const STEPS = [
-  { key: "store", title: "Your store", saves: ["store", "region"] },
-  { key: "customers", title: "Customers", saves: ["emails", "signin", "whatsapp"] },
-  { key: "extras", title: "AI, search and analytics", saves: ["ai", "search", "analytics"] },
-  { key: "done", title: "Next steps", saves: [] },
-] as const;
+  { key: "store", title: "onboarding_stepStore", saves: ["store", "region"] },
+  { key: "customers", title: "onboarding_stepCustomers", saves: ["emails", "signin", "whatsapp"] },
+  { key: "extras", title: "onboarding_stepExtras", saves: ["ai", "search", "analytics"] },
+  { key: "done", title: "onboarding_stepDone", saves: [] },
+] as const satisfies readonly { key: string; title: AdminKey; saves: readonly string[] }[];
 
 /** Amerta's full logo, as on amerta.io; its letters follow the admin's text colour. */
 const AmertaLogo = () => (
@@ -51,7 +52,7 @@ export const OnboardingGate: React.FC<{ children?: React.ReactNode }> = ({ child
   const [setup, setSetup] = useState<Setup | null>(null);
   const [open, setOpen] = useState(false);
   const isAdmin = !!user && (user as any).collection === "users" && ((user as any).roles || []).includes("admin");
-  const api = `${config.serverURL || ""}${config.routes.api}`;
+  const api = config.routes.api;
 
   const load = useCallback(
     async (always: boolean) => {
@@ -86,6 +87,7 @@ export const OnboardingGate: React.FC<{ children?: React.ReactNode }> = ({ child
 
 function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; adminRoute: string; close: () => void }) {
   const { lists, storeURL } = setup;
+  const { t } = useTranslation();
   const [at, setAt] = useState(0);
   const [values, setValues] = useState<Values>({ ...setup.initial, geminiKey: "" });
   const [saving, setSaving] = useState(false);
@@ -134,7 +136,7 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
       body: JSON.stringify({ step: key, data: dataFor(key) }),
     });
     const answer = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(answer.message || "That could not be saved. Please try again.");
+    if (!response.ok) throw new Error(answer.message || t(adminKey("onboarding_saveFailed")));
   };
 
   const run = async (work: () => Promise<void>) => {
@@ -152,7 +154,7 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
   const next = () =>
     run(async () => {
       if (step.key === "store" && (!String(values.siteTitle).trim() || !String(values.siteDescription).trim())) {
-        throw new Error("Give the store a name and a short description.");
+        throw new Error(t(adminKey("onboarding_nameRequired")));
       }
       for (const key of step.saves) await save(key);
       if (STEPS[at + 1]?.key === "done") await save("finish");
@@ -173,32 +175,32 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: 16, background: "rgba(0,0,0,0.35)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}>
-      <div role="dialog" aria-modal="true" aria-label="Set up your store" style={{ width: "100%", maxWidth: 680, maxHeight: "min(92vh, 860px)", display: "flex", flexDirection: "column", background: "var(--theme-elevation-0)", color: "var(--theme-text)", border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", boxShadow: "0 24px 60px rgba(0,0,0,0.3)", overflow: "hidden" }}>
+      <div role="dialog" aria-modal="true" aria-label={t(adminKey("onboarding_title"))} style={{ width: "100%", maxWidth: 680, maxHeight: "min(92vh, 860px)", display: "flex", flexDirection: "column", background: "var(--theme-elevation-0)", color: "var(--theme-text)", border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", boxShadow: "0 24px 60px rgba(0,0,0,0.3)", overflow: "hidden" }}>
         <header style={{ padding: "calc(var(--base) * 1.2) calc(var(--base) * 1.5) var(--base)", borderBottom: "1px solid var(--theme-elevation-100)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: "var(--base)" }}>
             <AmertaLogo />
             <a href={HELP} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--theme-elevation-500)", textDecoration: "none", fontSize: "0.9em" }}>
               <BookOpen size={14} aria-hidden />
-              Documentation
+              {t(adminKey("onboarding_documentation"))}
               <ArrowUpRight size={12} aria-hidden />
             </a>
           </div>
-          <h2 style={{ margin: "0 0 4px" }}>Set up your store</h2>
-          <p style={{ ...muted, marginBottom: "var(--base)" }}>A few things every store needs. You can change any of them later in Settings.</p>
+          <h2 style={{ margin: "0 0 4px" }}>{t(adminKey("onboarding_title"))}</h2>
+          <p style={{ ...muted, marginBottom: "var(--base)" }}>{t(adminKey("onboarding_intro"))}</p>
           <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", gap: 8 }}>
             {STEPS.map((each, index) => (
               <li key={each.key} style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ height: 3, borderRadius: 2, marginBottom: 6, background: index <= at ? "var(--theme-elevation-800)" : "var(--theme-elevation-150)" }} />
                 <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontWeight: index === at ? 600 : 400, color: index <= at ? "var(--theme-elevation-800)" : "var(--theme-elevation-500)" }}>
                   {index < at ? <Check size={13} aria-hidden /> : <span aria-hidden>{index + 1}</span>}
-                  {each.title}
+                  {t(adminKey(each.title))}
                 </span>
               </li>
             ))}
           </ol>
         </header>
 
-        <div style={{ flex: 1, overflowY: "auto", padding: "calc(var(--base) * 1.2) calc(var(--base) * 1.5)" }}>
+        <div className="amerta-scroll" style={{ flex: 1, overflowY: "auto", padding: "calc(var(--base) * 1.2) calc(var(--base) * 1.5)" }}>
           {error && (
             <div style={gap}>
               <Banner type="error">{error}</Banner>
@@ -208,24 +210,24 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
           {step.key === "store" && (
             <>
               <div style={gap}>
-                <TextInput path="siteTitle" label="Store name" required value={values.siteTitle} onChange={(e: any) => set("siteTitle", e.target.value)} placeholder="Kopi Luwak Coffee" description="Shown in the browser tab, in search results, and as the sender of your emails." />
+                <TextInput path="siteTitle" label={t(adminKey("onboarding_storeName"))} required value={values.siteTitle} onChange={(e: any) => set("siteTitle", e.target.value)} placeholder={t(adminKey("onboarding_storeNamePlaceholder"))} description={t(adminKey("onboarding_storeNameHint"))} />
               </div>
               <div style={gap}>
-                <TextareaInput path="siteDescription" label="Description" required rows={2} value={values.siteDescription} onChange={(e) => set("siteDescription", e.target.value)} description="One or two sentences about what you sell. Search engines and social media show it under your store's name." />
+                <TextareaInput path="siteDescription" label={t(adminKey("onboarding_description"))} required rows={2} value={values.siteDescription} onChange={(e) => set("siteDescription", e.target.value)} description={t(adminKey("onboarding_descriptionHint"))} />
               </div>
               <div style={gap}>
-                <SelectInput path="currency" name="currency" label="Main currency" options={lists.currencies} value={values.currency} onChange={(option: any) => set("currency", option?.value || "")} description="The currency you enter product prices in, and the one customers pay in. You can add more currencies later in Settings → Sales channels." />
+                <SelectInput path="currency" name="currency" label={t(adminKey("onboarding_currency"))} options={lists.currencies} value={values.currency} onChange={(option: any) => set("currency", option?.value || "")} description={t(adminKey("onboarding_currencyHint"))} />
               </div>
               <div style={gap}>
-                <SelectInput path="defaultPhoneCountryCode" name="defaultPhoneCountryCode" label="Country code for phone numbers" options={lists.phoneCodes} value={values.defaultPhoneCountryCode} onChange={(option: any) => set("defaultPhoneCountryCode", option?.value || "")} description="When a customer types their phone number at checkout or sign-up, this country code is already chosen for them. Pick the country most of your customers are in." />
+                <SelectInput path="defaultPhoneCountryCode" name="defaultPhoneCountryCode" label={t(adminKey("onboarding_phoneCode"))} options={lists.phoneCodes} value={values.defaultPhoneCountryCode} onChange={(option: any) => set("defaultPhoneCountryCode", option?.value || "")} description={t(adminKey("onboarding_phoneCodeHint"))} />
               </div>
-              <Part title="Languages" text="The store is shown in these languages. Each product and page can then be translated.">
+              <Part title={t(adminKey("onboarding_languages"))} text={t(adminKey("onboarding_languagesText"))}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "calc(var(--base) * 0.4)" }}>
                   {lists.locales.map((locale) => (
                     <CheckboxInput
                       key={locale.value}
                       id={`setup-locale-${locale.value}`}
-                      label={locale.value === lists.defaultLocale ? `${locale.label} (main)` : locale.label}
+                      label={locale.value === lists.defaultLocale ? t(adminKey("onboarding_mainLanguage"), { name: locale.label }) : locale.label}
                       checked={(values.locales || []).includes(locale.value)}
                       readOnly={locale.value === lists.defaultLocale}
                       onToggle={() => toggleLocale(locale.value)}
@@ -238,43 +240,43 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
 
           {step.key === "customers" && (
             <>
-              <Part first title="Emails" text="How your store's emails to customers are signed, and where their replies go.">
+              <Part first title={t(adminKey("onboarding_emails"))} text={t(adminKey("onboarding_emailsText"))}>
                 <div style={gap}>
-                  <TextInput path="fromName" label="Sender name" value={values.fromName} onChange={(e: any) => set("fromName", e.target.value)} placeholder={values.siteTitle || "Your store"} description="The name customers see as the sender of order confirmations and other store emails." />
+                  <TextInput path="fromName" label={t(adminKey("onboarding_senderName"))} value={values.fromName} onChange={(e: any) => set("fromName", e.target.value)} placeholder={values.siteTitle || t(adminKey("onboarding_senderNamePlaceholder"))} description={t(adminKey("onboarding_senderNameHint"))} />
                 </div>
                 <div style={gap}>
-                  <TextInput path="fromEmail" label="Contact email" value={values.fromEmail} onChange={(e: any) => set("fromEmail", e.target.value)} placeholder="hello@yourshop.com" description="Replies to store emails come here. It is also shown at the foot of your emails." />
+                  <TextInput path="fromEmail" label={t(adminKey("onboarding_contactEmail"))} value={values.fromEmail} onChange={(e: any) => set("fromEmail", e.target.value)} placeholder="hello@yourshop.com" description={t(adminKey("onboarding_contactEmailHint"))} />
                 </div>
                 <div style={gap}>
-                  <TextInput path="phone" label="Contact phone (optional)" value={values.phone} onChange={(e: any) => set("phone", e.target.value)} placeholder="+971 4 123 4567" description="Shown at the foot of your emails, so customers can call you about an order." />
+                  <TextInput path="phone" label={t(adminKey("onboarding_contactPhone"))} value={values.phone} onChange={(e: any) => set("phone", e.target.value)} placeholder="+971 4 123 4567" description={t(adminKey("onboarding_contactPhoneHint"))} />
                 </div>
               </Part>
-              <Part title="Sign-in" text="How customers sign in to their account.">
+              <Part title={t(adminKey("onboarding_signIn"))} text={t(adminKey("onboarding_signInText"))}>
                 <div style={gap}>
-                  <CheckboxInput id="setup-emailCode" label="Email code (recommended)" checked={values.emailCode} onToggle={() => set("emailCode", !values.emailCode)} />
-                  <p style={{ ...muted, marginTop: 4 }}>Customers enter their email and get a 6-digit code: no password to remember. Signing in with a password stays one click away.</p>
+                  <CheckboxInput id="setup-emailCode" label={t(adminKey("onboarding_emailCode"))} checked={values.emailCode} onToggle={() => set("emailCode", !values.emailCode)} />
+                  <p style={{ ...muted, marginTop: 4 }}>{t(adminKey("onboarding_emailCodeText"))}</p>
                 </div>
                 <div style={gap}>
-                  <CheckboxInput id="setup-passkeys" label="Passkeys" checked={values.passkeys} onToggle={() => set("passkeys", !values.passkeys)} />
-                  <p style={{ ...muted, marginTop: 4 }}>Customers sign in with Face ID, a fingerprint or their device's PIN.</p>
+                  <CheckboxInput id="setup-passkeys" label={t(adminKey("onboarding_passkeys"))} checked={values.passkeys} onToggle={() => set("passkeys", !values.passkeys)} />
+                  <p style={{ ...muted, marginTop: 4 }}>{t(adminKey("onboarding_passkeysText"))}</p>
                 </div>
                 {lists.keyedSignIns.length > 0 && (
                   <div style={gap}>
                     <Banner type="info">
-                      <KeyRound size={14} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />
-                      {lists.keyedSignIns.join(", ")} sign-in need keys from those companies. You can turn them on later in <a href={admin("/globals/settings")}>Settings → Authentication</a>.
+                      <KeyRound size={14} aria-hidden style={{ verticalAlign: "-2px", marginInlineEnd: 6 }} />
+                      {t(adminKey("onboarding_keyedSignIns"), { names: lists.keyedSignIns.join(", ") })} <a href={admin("/globals/settings")}>{t(adminKey("onboarding_keyedSignInsLink"))}</a>.
                     </Banner>
                   </div>
                 )}
               </Part>
-              <Part title="WhatsApp chat" text="A WhatsApp button on every page, so customers can message you.">
+              <Part title={t(adminKey("onboarding_whatsapp"))} text={t(adminKey("onboarding_whatsappText"))}>
                 <div style={gap}>
-                  <CheckboxInput id="setup-whatsapp" label="Show a WhatsApp chat button" checked={values.whatsapp} onToggle={() => set("whatsapp", !values.whatsapp)} />
-                  <p style={{ ...muted, marginTop: 4 }}>A round WhatsApp button sits in the corner of every page of the store. Tapping it opens a chat with you.</p>
+                  <CheckboxInput id="setup-whatsapp" label={t(adminKey("onboarding_whatsappShow"))} checked={values.whatsapp} onToggle={() => set("whatsapp", !values.whatsapp)} />
+                  <p style={{ ...muted, marginTop: 4 }}>{t(adminKey("onboarding_whatsappShowText"))}</p>
                 </div>
                 {values.whatsapp && (
                   <div style={gap}>
-                    <TextInput path="whatsappNumber" label="WhatsApp number" required value={values.whatsappNumber} onChange={(e: any) => set("whatsappNumber", e.target.value)} placeholder="+971 50 123 4567" description="With the country code. Chats from the button arrive on this number." />
+                    <TextInput path="whatsappNumber" label={t(adminKey("onboarding_whatsappNumber"))} required value={values.whatsappNumber} onChange={(e: any) => set("whatsappNumber", e.target.value)} placeholder="+971 50 123 4567" description={t(adminKey("onboarding_whatsappNumberHint"))} />
                   </div>
                 )}
               </Part>
@@ -283,37 +285,37 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
 
           {step.key === "extras" && (
             <>
-              <Part first title="AI">
+              <Part first title={t(adminKey("onboarding_ai"))}>
                 <div style={{ ...gap, marginTop: "calc(var(--base) * 0.6)" }}>
-                  <CheckboxInput id="setup-agentDiscovery" label="Let AI assistants find and browse the store" checked={values.agentDiscovery} onToggle={() => set("agentDiscovery", !values.agentDiscovery)} />
-                  <p style={{ ...muted, marginTop: 4 }}>Assistants like ChatGPT and Claude can read your products and prices when shoppers ask them. They never see customers, orders or settings.</p>
+                  <CheckboxInput id="setup-agentDiscovery" label={t(adminKey("onboarding_agentDiscovery"))} checked={values.agentDiscovery} onToggle={() => set("agentDiscovery", !values.agentDiscovery)} />
+                  <p style={{ ...muted, marginTop: 4 }}>{t(adminKey("onboarding_agentDiscoveryText"))}</p>
                 </div>
                 <div style={gap}>
-                  <TextInput path="geminiKey" label="Gemini API key (optional)" value={values.geminiKey} onChange={(e: any) => set("geminiKey", e.target.value)} placeholder={values.hasGeminiKey ? "Saved. Enter a new one to replace it" : "Paste the key from Google AI Studio"} description="Turns on the admin's AI buttons, which write and translate product and page texts for you. The key is free to create in Google AI Studio." htmlAttributes={{ autoComplete: "off" }} />
+                  <TextInput path="geminiKey" label={t(adminKey("onboarding_geminiKey"))} value={values.geminiKey} onChange={(e: any) => set("geminiKey", e.target.value)} placeholder={values.hasGeminiKey ? t(adminKey("onboarding_geminiSaved")) : t(adminKey("onboarding_geminiPaste"))} description={t(adminKey("onboarding_geminiHint"))} htmlAttributes={{ autoComplete: "off" }} />
                 </div>
                 <div style={{ ...gap, padding: "var(--base)", borderRadius: "var(--style-radius-s)", background: "var(--theme-elevation-50)" }}>
-                  <p style={{ margin: "0 0 6px", fontWeight: 500 }}>Manage the store from your AI assistant</p>
-                  <p style={{ ...muted, marginBottom: 10 }}>Connect Claude or another assistant that supports MCP, and ask it to add products, write pages or check orders. Use this address with a key of your own:</p>
+                  <p style={{ margin: "0 0 6px", fontWeight: 500 }}>{t(adminKey("onboarding_mcpTitle"))}</p>
+                  <p style={{ ...muted, marginBottom: 10 }}>{t(adminKey("onboarding_mcpText"))}</p>
                   <code style={{ display: "block", padding: "6px 10px", borderRadius: "var(--style-radius-s)", background: "var(--theme-elevation-100)", marginBottom: 10, overflowWrap: "anywhere" }}>{`${storeURL}/api/mcp`}</code>
                   <Button el="anchor" url={admin("/collections/payload-mcp-api-keys/create")} buttonStyle="secondary" size="small" margin={false} newTab>
-                    Create an MCP key
+                    {t(adminKey("onboarding_mcpCreate"))}
                   </Button>
                 </div>
               </Part>
-              <Part title="Search engines" text="Help search engines find new and changed pages sooner.">
+              <Part title={t(adminKey("onboarding_searchEngines"))} text={t(adminKey("onboarding_searchEnginesText"))}>
                 <div style={gap}>
-                  <CheckboxInput id="setup-indexNow" label="Tell search engines about changes right away (IndexNow)" checked={values.indexNow} onToggle={() => set("indexNow", !values.indexNow)} />
-                  <p style={{ ...muted, marginTop: 4 }}>When you publish, change or delete a product or page, Bing and the other engines that use IndexNow hear about it within seconds. Nothing to sign up for: the store makes its own key. Google reads your sitemap instead.</p>
+                  <CheckboxInput id="setup-indexNow" label={t(adminKey("onboarding_indexNow"))} checked={values.indexNow} onToggle={() => set("indexNow", !values.indexNow)} />
+                  <p style={{ ...muted, marginTop: 4 }}>{t(adminKey("onboarding_indexNowText"))}</p>
                 </div>
               </Part>
-              <Part title="Analytics" text="Measure visits and sales with Google Analytics.">
+              <Part title={t(adminKey("onboarding_analytics"))} text={t(adminKey("onboarding_analyticsText"))}>
                 <div style={gap}>
-                  <CheckboxInput id="setup-gtag" label="Use Google Analytics" checked={values.gtag} onToggle={() => set("gtag", !values.gtag)} />
-                  <p style={{ ...muted, marginTop: 4 }}>Shows you how many people visit, where they come from and what they buy. You need a free Google Analytics account.</p>
+                  <CheckboxInput id="setup-gtag" label={t(adminKey("onboarding_gtag"))} checked={values.gtag} onToggle={() => set("gtag", !values.gtag)} />
+                  <p style={{ ...muted, marginTop: 4 }}>{t(adminKey("onboarding_gtagText"))}</p>
                 </div>
                 {values.gtag && (
                   <div style={gap}>
-                    <TextInput path="gtagId" label="Google tag ID" required value={values.gtagId} onChange={(e: any) => set("gtagId", e.target.value)} placeholder="G-ABC123XYZ" description="In Google Analytics: Admin → Data streams → your website → Measurement ID." />
+                    <TextInput path="gtagId" label={t(adminKey("onboarding_gtagId"))} required value={values.gtagId} onChange={(e: any) => set("gtagId", e.target.value)} placeholder="G-ABC123XYZ" description={t(adminKey("onboarding_gtagIdHint"))} />
                   </div>
                 )}
               </Part>
@@ -322,39 +324,39 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
 
           {step.key === "done" && (
             <>
-              <p style={{ ...muted, ...gap }}>Your store is set up. Here is what to add next.</p>
+              <p style={{ ...muted, ...gap }}>{t(adminKey("onboarding_doneText"))}</p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "calc(var(--base) * 0.8)", ...gap }}>
                 {[
-                  { icon: Package, title: "Add your products", text: "Pictures, prices, variants and stock.", href: admin("/collections/products/create"), help: `${HELP}/products/products-and-variants/` },
-                  { icon: Download, title: "Import your data", text: "Sample data to try the store, or your products from WooCommerce or Shopify.", href: admin("/globals/ecommerce-settings"), help: `${HELP}/products/importing-products/` },
-                  { icon: FolderTree, title: "Group them in collections", text: "The categories customers browse.", href: admin("/collections/collections"), help: `${HELP}/products/collections-brands-and-tags/` },
-                  { icon: Truck, title: "Set up shipping", text: "Where you deliver, what it costs and how long it takes.", href: admin("/collections/shipping"), help: `${HELP}/selling/shipping/` },
-                  { icon: CreditCard, title: "Take payments", text: "Connect a payment provider, or cash on delivery.", href: admin("/collections/payments"), help: `${HELP}/selling/payments/` },
+                  { icon: Package, title: t(adminKey("onboarding_nextProducts")), text: t(adminKey("onboarding_nextProductsText")), href: admin("/collections/products/create"), help: `${HELP}/products/products-and-variants/` },
+                  { icon: Download, title: t(adminKey("onboarding_nextImport")), text: t(adminKey("onboarding_nextImportText")), href: admin("/globals/ecommerce-settings"), help: `${HELP}/products/importing-products/` },
+                  { icon: FolderTree, title: t(adminKey("onboarding_nextCollections")), text: t(adminKey("onboarding_nextCollectionsText")), href: admin("/collections/collections"), help: `${HELP}/products/collections-brands-and-tags/` },
+                  { icon: Truck, title: t(adminKey("onboarding_nextShipping")), text: t(adminKey("onboarding_nextShippingText")), href: admin("/collections/shipping"), help: `${HELP}/selling/shipping/` },
+                  { icon: CreditCard, title: t(adminKey("onboarding_nextPayments")), text: t(adminKey("onboarding_nextPaymentsText")), href: admin("/collections/payments"), help: `${HELP}/selling/payments/` },
                 ].map(({ icon: Icon, title, text, href, help }) => (
-                  <div key={title} style={{ border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", padding: "var(--base)", display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div key={href} style={{ border: "1px solid var(--theme-elevation-150)", borderRadius: "var(--style-radius-m)", padding: "var(--base)", display: "flex", flexDirection: "column", gap: 6 }}>
                     <Icon size={20} aria-hidden style={{ color: "var(--theme-elevation-500)" }} />
                     <strong>{title}</strong>
                     <span style={muted}>{text}</span>
                     <div style={{ display: "flex", gap: 12, alignItems: "center", marginTop: "auto", paddingTop: 6 }}>
                       <Button el="anchor" url={href} buttonStyle="secondary" size="small" margin={false}>
-                        Open
+                        {t("general:open")}
                       </Button>
                       <a href={help} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--theme-elevation-500)" }}>
-                        How to <ArrowUpRight size={12} aria-hidden />
+                        {t(adminKey("onboarding_howTo"))} <ArrowUpRight size={12} aria-hidden />
                       </a>
                     </div>
                   </div>
                 ))}
               </div>
               <Banner type="info">
-                <BookOpen size={14} aria-hidden style={{ verticalAlign: "-2px", marginRight: 6 }} />
-                Before you open, go through the{" "}
+                <BookOpen size={14} aria-hidden style={{ verticalAlign: "-2px", marginInlineEnd: 6 }} />
+                {t(adminKey("onboarding_launchBefore"))}{" "}
                 <a href={`${HELP}/getting-started/launch-checklist/`} target="_blank" rel="noopener noreferrer">
-                  launch checklist
+                  {t(adminKey("onboarding_launchChecklist"))}
                 </a>
-                . Everything else is in the{" "}
+                {t(adminKey("onboarding_launchElse"))}{" "}
                 <a href={HELP} target="_blank" rel="noopener noreferrer">
-                  help centre
+                  {t(adminKey("onboarding_helpCentre"))}
                 </a>
                 .
               </Banner>
@@ -366,27 +368,27 @@ function Wizard({ setup, api, adminRoute, close }: { setup: Setup; api: string; 
           {step.key === "done" ? (
             <>
               <Button el="anchor" url={storeURL} buttonStyle="secondary" margin={false} newTab>
-                Visit store
+                {t(adminKey("common_visitStore"))}
               </Button>
-              <span style={{ marginLeft: "auto" }}>
+              <span style={{ marginInlineStart: "auto" }}>
                 <Button onClick={close} buttonStyle="primary" margin={false}>
-                  Done
+                  {t(adminKey("onboarding_done"))}
                 </Button>
               </span>
             </>
           ) : (
             <>
               <Button onClick={skip} buttonStyle="subtle" disabled={saving} margin={false}>
-                Skip for now
+                {t(adminKey("onboarding_skip"))}
               </Button>
-              <span style={{ marginLeft: "auto", display: "flex", gap: "calc(var(--base) * 0.6)" }}>
+              <span style={{ marginInlineStart: "auto", display: "flex", gap: "calc(var(--base) * 0.6)" }}>
                 {at > 0 && (
                   <Button onClick={() => { setError(null); setAt(at - 1); }} buttonStyle="secondary" disabled={saving} margin={false}>
-                    Back
+                    {t(adminKey("onboarding_back"))}
                   </Button>
                 )}
                 <Button onClick={next} buttonStyle="primary" disabled={saving} margin={false}>
-                  {saving ? "Saving…" : at === STEPS.length - 2 ? "Finish" : "Continue"}
+                  {saving ? t(adminKey("onboarding_saving")) : at === STEPS.length - 2 ? t(adminKey("onboarding_finish")) : t(adminKey("onboarding_continue"))}
                 </Button>
               </span>
             </>

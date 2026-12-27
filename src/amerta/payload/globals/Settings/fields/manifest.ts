@@ -1,14 +1,15 @@
 import { colorPickerField } from "@/amerta/fields/color";
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const ManifestFields: Field[] = [
   {
     name: "manifestIcon",
     type: "upload",
-    label: "Manifest Icon",
+    label: L("label_manifestIcon"),
     relationTo: "media",
     admin: {
-      description: "PWA icon image (must be exactly 512x512 pixels, SVG/PNG/WebP only)",
+      description: L("settings_pwaIconImageMustBeExactly"),
     },
     validate: async (value, { req }) => {
       if (!value) return true; // Optional field
@@ -42,10 +43,10 @@ export const ManifestFields: Field[] = [
   {
     name: "desktopScreenshot",
     type: "upload",
-    label: "Desktop Screenshot",
+    label: L("label_desktopScreenshot"),
     relationTo: "media",
     admin: {
-      description: "Desktop PWA screenshot (must be exactly 1920x1080 pixels, landscape)",
+      description: L("settings_desktopPwaScreenshotMustBeExactly"),
     },
     validate: async (value, { req }) => {
       if (!value) return true; // Optional field
@@ -70,10 +71,10 @@ export const ManifestFields: Field[] = [
   {
     name: "mobileScreenshot",
     type: "upload",
-    label: "Mobile Screenshot",
+    label: L("label_mobileScreenshot"),
     relationTo: "media",
     admin: {
-      description: "Mobile PWA screenshot (must be exactly 1080x1920 pixels, portrait)",
+      description: L("settings_mobilePwaScreenshotMustBeExactly"),
     },
     validate: async (value, { req }) => {
       if (!value) return true; // Optional field
@@ -97,61 +98,61 @@ export const ManifestFields: Field[] = [
   },
   colorPickerField({
     name: "themeColor",
-    label: "Theme Color",
+    label: L("label_themeColor"),
     admin: {
-      description: "Primary theme color for PWA (e.g., #000000)",
+      description: L("settings_primaryThemeColorForPwaEG"),
     },
   }),
   colorPickerField({
     name: "backgroundColor",
-    label: "Background Color",
+    label: L("label_backgroundColor"),
     admin: {
-      description: "Background color for PWA (e.g., #ffffff)",
+      description: L("settings_backgroundColorForPwaEGFfffff"),
     },
   }),
   {
     name: "scope",
     type: "text",
-    label: "PWA Scope",
+    label: L("label_pwaScope"),
     defaultValue: "/",
     admin: {
-      description: "Navigation scope for the PWA (default: /)",
+      description: L("settings_navigationScopeForThePwaDefault"),
     },
   },
   {
     name: "lang",
     type: "text",
-    label: "Language",
+    label: L("label_language"),
     defaultValue: "en",
     admin: {
-      description: "Primary language for the PWA (default: en)",
+      description: L("settings_primaryLanguageForThePwaDefault"),
     },
   },
   {
     name: "dir",
     type: "select",
-    label: "Text Direction",
+    label: L("label_textDirection"),
     defaultValue: "ltr",
     options: [
       {
-        label: "Left to Right (LTR)",
+        label: L("settings_leftToRightLtr"),
         value: "ltr",
       },
       {
-        label: "Right to Left (RTL)",
+        label: L("settings_rightToLeftRtl"),
         value: "rtl",
       },
     ],
     admin: {
-      description: "Text direction for the PWA",
+      description: L("settings_textDirectionForThePwa"),
     },
   },
   {
     name: "pwaId",
     type: "text",
-    label: "PWA ID",
+    label: L("label_pwaId"),
     admin: {
-      description: "Unique identifier for the PWA",
+      description: L("settings_uniqueIdentifierForThePwa"),
     },
   },
 ];

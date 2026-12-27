@@ -6,6 +6,7 @@
 
 import { revalidateCacheTags } from "@/amerta/utilities/revalidate";
 import type { CollectionConfig } from "payload";
+import { L } from "@/amerta/i18n/admin";
 
 export const Translations: CollectionConfig = {
   slug: "translations",
@@ -44,26 +45,29 @@ export const Translations: CollectionConfig = {
   fields: [
     {
       name: "key",
+      label: L("label_key"),
       type: "text",
       required: true,
       unique: true,
       index: true,
       admin: {
-        description: 'The unique ID used in code (e.g., "footer_copyright")',
+        description: L("translations_theUniqueIdUsedInCode"),
       },
     },
     {
       name: "value",
+      label: L("label_value"),
       type: "textarea",
       localized: true,
       required: false,
     },
     {
       name: "domain",
+      label: L("label_domain"),
       type: "text",
       required: false,
       admin: {
-        description: 'The domain or context for the translation (e.g., "theme", "default")',
+        description: L("translations_theDomainOrContextForThe"),
       },
       defaultValue: "default",
     },

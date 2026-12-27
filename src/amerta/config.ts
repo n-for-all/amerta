@@ -44,6 +44,10 @@ import { searchHandler } from "@/amerta/core/utilities/search-handler";
 import { adminSearchHandler } from "@/amerta/core/utilities/admin-search-handler";
 import { EmailTemplates } from "@/amerta/collections/EmailTemplates";
 import { EmailLogs } from "@/amerta/collections/EmailLogs";
+import { CronJobs, CronSettings } from "@/amerta/collections/CronJobs";
+import { adminTranslations, at, en as adminEn, L, S, type AdminKey } from "@/amerta/i18n/admin";
+import { CronJobRuns } from "@/amerta/collections/CronJobs/JobRuns";
+import { ensureJobs, startCronTimer } from "@/amerta/collections/CronJobs/runner";
 import { dynamicTransport } from "@/amerta/utilities/emails/dynamicEmailTransport";
 import { sendTestEmail } from "@/amerta/utilities/emails/sendTestEmail";
 import { importMediaStock } from "@/amerta/utilities/media-stock/import";
@@ -165,6 +169,66 @@ export const redirectPath = (address: string): string => {
   return path.toLowerCase();
 };
 
+
+/**
+ * Puts the admin dictionary's names on collections, settings and sidebar groups, plugin ones included (Forms,
+ * Redirects…): a collection uses collection_<slug in camelCase> (plural) and collection_<…>_one (singular), a setting
+ * global_<…>, a group nav_<…>. One without a key keeps its own name. Names already given with L() stay as they are.
+ */
+const camelSlug = (slug: string) => slug.replace(/[-_](\w)/g, (_, c: string) => c.toUpperCase());
+const hasKey = (key: string): key is AdminKey => key in adminEn;
+const translatedGroup = (group: unknown) => {
+  if (typeof group !== "string") return group;
+  const key = `nav_${camelSlug(group.toLowerCase().replace(/\s+/g, "-"))}`;
+  return hasKey(key) ? S(key) : group;
+};
+/** Staff: someone signed in to the admin (the users collection). Shop customers and visitors are not. */
+const staffOnly = ({ req }: { req: { user?: { collection?: string } | null } }) => req.user?.collection === "users";
+
+/**
+ * Staff only, unless a collection or global says otherwise. Payload's own default lets anyone signed in read and
+ * change a collection that sets no rule, and a signed-in shop customer counts. Every operation a collection or
+ * global (Amerta's, an app's or a plugin's) leaves unset gets the staff check instead.
+ */
+const staffOnlyByDefault = (config: Config): Config => ({
+  ...config,
+  collections: (config.collections || []).map((collection) => {
+    const access: Record<string, any> = { ...(collection.access || {}) };
+    for (const operation of ["read", "create", "update", "delete", "readVersions"]) {
+      if (!access[operation]) access[operation] = staffOnly;
+    }
+    return { ...collection, access };
+  }),
+  globals: (config.globals || []).map((global) => {
+    const access: Record<string, any> = { ...(global.access || {}) };
+    for (const operation of ["read", "update", "readVersions"]) {
+      if (!access[operation]) access[operation] = staffOnly;
+    }
+    return { ...global, access };
+  }),
+});
+
+const translateAdminNames = (config: Config): Config => ({
+  ...config,
+  collections: (config.collections || []).map((collection) => {
+    const key = `collection_${camelSlug(collection.slug)}`;
+    const one = `${key}_one`;
+    return {
+      ...collection,
+      labels: hasKey(key) && hasKey(one) ? { plural: L(key), singular: L(one) } : collection.labels,
+      admin: collection.admin ? { ...collection.admin, group: translatedGroup(collection.admin.group) as any } : collection.admin,
+    };
+  }),
+  globals: (config.globals || []).map((global) => {
+    const key = `global_${camelSlug(global.slug)}`;
+    return {
+      ...global,
+      label: hasKey(key) ? L(key) : global.label,
+      admin: global.admin ? { ...global.admin, group: translatedGroup(global.admin.group) as any } : global.admin,
+    };
+  }),
+});
+
 export function withAmerta(config: Config): Config {
   const UserCollectionOverrides = config.collections?.find((col) => col.slug === Users.slug);
   let FinalUsersCollection = Users;
@@ -178,7 +242,7 @@ export function withAmerta(config: Config): Config {
   const adminPath = getAdminPath();
   const { onInit: configOnInit, ...configWithoutOnInit } = config;
 
-  // The admin's screens are in the site's chosen language (`languages` in src/theme/extend.ts, read by next.config.js), whatever
+  // The admin starts in the site's chosen language (`languages` in src/theme/extend.ts, read by next.config.js), whatever
   // the browser asks for, so a shop can be run in English while its storefront is Arabic first, or the other way
   const adminLanguages = { en, ar };
   const adminLanguage = (process.env.ADMIN_LANGUAGE && process.env.ADMIN_LANGUAGE in adminLanguages ? process.env.ADMIN_LANGUAGE : "en") as keyof typeof adminLanguages;
@@ -186,7 +250,11 @@ export function withAmerta(config: Config): Config {
   const amertaConfig: Omit<Config, "secret" | "db"> = {
     i18n: {
       fallbackLanguage: adminLanguage,
-      supportedLanguages: { [adminLanguage]: adminLanguages[adminLanguage] },
+      // Each staff member can switch between them in their account (Language); src/proxy.ts makes the site's
+      // chosen language the default instead of the browser's
+      supportedLanguages: adminLanguages,
+      // Amerta's own admin text (src/amerta/payload/i18n/admin.ts); Payload's own buttons and screens come translated
+      translations: adminTranslations as any,
     },
     admin: {
       // The admin's pages name Amerta, never what it is built with: Payload's own title, description, icons and
@@ -246,19 +314,17 @@ export function withAmerta(config: Config): Config {
     },
     editor: defaultLexical,
     serverURL: getServerSideURL(),
-    globals: [EcommerceSettings, Settings, Header, Footer, Integrations, AppSettings],
+    globals: [EcommerceSettings, Settings, Header, Footer, Integrations, AppSettings, CronSettings],
     collections: [
       ...ProductsConfig,
       Pages,
       ...BlogConfig,
-      Translations,
       Store,
       SalesChannel,
       Orders,
       Customers,
       CustomerGroups,
       CustomerTags,
-      FinalUsersCollection,
       Menu,
       Media,
       Currencies,
@@ -271,7 +337,12 @@ export function withAmerta(config: Config): Config {
       Wishlist,
       Coupons,
       EmailTemplates,
+      // Manage: last in the sidebar (a group shows where its first collection is listed)
+      Translations,
+      FinalUsersCollection,
       EmailLogs,
+      CronJobs,
+      CronJobRuns,
     ],
     email: nodemailerAdapter({
       defaultFromAddress: process.env.EMAIL_FROM || "",
@@ -294,11 +365,11 @@ export function withAmerta(config: Config): Config {
       redirectsPlugin({
         collections: ["pages", "products", "collections", "posts"],
         redirectTypes: ["301", "302"],
-        redirectTypeFieldOverride: { defaultValue: "301", admin: { description: "301 for a move that stays; 302 for a short while." } },
+        redirectTypeFieldOverride: { defaultValue: "301", admin: { description: L("redirects_typeDescription") } },
         overrides: {
           admin: {
-            group: "Settings",
-            description: "Send visitors of an old address to a new one: a page, product, collection or post, or any address. The old address is written from the shop's root, like /old-page.",
+            group: S("nav_manage"),
+            description: L("redirects_description"),
           },
           access: {
             read: ({ req: { user } }) => user?.collection === "users",
@@ -366,7 +437,7 @@ export function withAmerta(config: Config): Config {
               path: "/export",
               method: "get",
               handler: withGuard(async (req) => {
-                if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: "Unauthorized" }, { status: 401 });
+                if (!req.user || !checkRole(["admin"], req.user as User)) return Response.json({ error: at("common_unauthorized", null, req) }, { status: 401 });
                 const where = ((req.query as any)?.where || {}) as any;
                 const found = await req.payload.find({ collection: "form-submissions", where, pagination: false, depth: 1, sort: "-createdAt", req, overrideAccess: false });
                 const columns: string[] = [];
@@ -377,7 +448,7 @@ export function withAmerta(config: Config): Config {
                   if (/^[=+\-@\t\r]/.test(text) && !/^[+-][\d\s().-]*$/.test(text)) text = "'" + text; // phone numbers stay as they are
                   return `"${text.replace(/"/g, '""')}"`;
                 };
-                const rows = [["Submitted", "Form", ...columns].map(cell).join(",")];
+                const rows = [[at("forms_exportSubmitted", null, req), at("forms_exportForm", null, req), ...columns].map(cell).join(",")];
                 for (const doc of found.docs as any[]) {
                   const values = Object.fromEntries((doc.submissionData || []).map((item: any) => [item?.field, item?.value]));
                   rows.push([doc.createdAt, typeof doc.form === "object" ? doc.form?.title : doc.form, ...columns.map((column) => values[column])].map(cell).join(","));
@@ -392,7 +463,7 @@ export function withAmerta(config: Config): Config {
         },
         formOverrides: {
           admin: {
-            group: "Settings",
+            group: S("nav_manage"),
           },
           fields: ({ defaultFields }: { defaultFields: Field[] }) => {
             return defaultFields.map((field) => {
@@ -406,7 +477,7 @@ export function withAmerta(config: Config): Config {
                   }
 
                   if (["text", "email", "tel", "url"].includes(block.slug)) {
-                    block.fields.push({ name: "placeholder", type: "text", localized: true, label: "Placeholder" });
+                    block.fields.push({ name: "placeholder", type: "text", localized: true, label: L("label_placeholder") });
                   }
                   return block;
                 });
@@ -433,8 +504,17 @@ export function withAmerta(config: Config): Config {
           },
         },
       }),
+      // Last: the sidebar's names (collections, settings, groups) from the admin dictionary, so they are translated
+      translateAdminNames,
     ],
     onInit: async (payload) => {
+      // Cron jobs: added if missing, and the built-in timer started (it does nothing when the server cron is chosen)
+      try {
+        await ensureJobs(payload);
+        startCronTimer(payload);
+      } catch (error) {
+        console.error("Could not start the cron jobs:", error);
+      }
       try {
         const stores = await payload.find({
           collection: "store",
@@ -661,6 +741,10 @@ export function withAmerta(config: Config): Config {
       finalConfig = app.extendConfig(finalConfig);
     }
   }
+
+  // The very last plugin, after the site's own (the MCP keys) and every other has added its collections:
+  // staff only wherever no access rule is set
+  finalConfig = { ...finalConfig, plugins: [...(finalConfig.plugins || []), staffOnlyByDefault] };
 
   return finalConfig;
 }

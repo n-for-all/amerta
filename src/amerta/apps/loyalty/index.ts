@@ -15,6 +15,7 @@ import {
   adminAdjustPointsEndpoint,
   adminUpdateCustomerEndpoint,
 } from "./endpoints/admin";
+import { S } from "@/amerta/i18n/admin";
 
 export const loyaltyApp: AmertaApp = {
   name: "Loyalty & VIP Circle",
@@ -23,7 +24,7 @@ export const loyaltyApp: AmertaApp = {
     "Complete loyalty rewards program with VIP tier ladder, checkout point redemption, customer account dashboard cards, and admin manager.",
   version: "1.0.0",
   adminNavigation: {
-    label: "Loyalty & VIP",
+    label: S("app_loyaltyNav"),
     path: "/admin/loyalty-settings",
   },
   hooks: {

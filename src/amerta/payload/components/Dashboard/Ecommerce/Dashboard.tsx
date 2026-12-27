@@ -4,6 +4,9 @@ import React, { useState, useEffect } from "react";
 import { Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, ComposedChart } from "recharts";
 import { ArrowDownRight, ArrowUpRight, Calendar, Loader2, ChevronDown, Store } from "lucide-react";
 import styles from "./index.module.scss";
+import { useTranslation } from "@payloadcms/ui";
+import { rtlLanguages } from "@payloadcms/translations";
+import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
 
 import { Currency, SalesChannel } from "@/payload-types";
 import { DashboardEmptyState } from "./DashboardEmpty";
@@ -11,20 +14,44 @@ import { TopProducts } from "./TopProducts";
 import { GrowthChart } from "./GrowthChart";
 import { GoogleListCards, dayLabel, searchOf, useGoogleReport, visitsOf } from "./GoogleReports";
 
+/** Money in the staff member's language: "AED 130.00" in English, "130.00 د.إ.‏" in Arabic (digits stay Latin). */
 export const formatPrice = (price: number, currency: Currency | null): string => {
   const finalPrice = price || 0;
+  const language = typeof document !== "undefined" ? document.documentElement.lang || "en" : "en";
+  if (currency?.code) {
+    try {
+      return new Intl.NumberFormat(language, { style: "currency", currency: currency.code, numberingSystem: "latn" }).format(finalPrice);
+    } catch {
+      /* a code the browser does not know: the stored symbol below */
+    }
+  }
   return (currency?.symbol || "$") + " " + finalPrice.toFixed(2);
 };
 export const formatNumber = (value: number) => (value || 0).toLocaleString("en-US", { maximumFractionDigits: 1 });
 
+/** The admin's text for a key, in the staff member's language: const tr = useAdminText(); tr("dash_today") */
+export const useAdminText = () => {
+  const { t, i18n } = useTranslation();
+  const tr = (key: AdminKey, values?: Record<string, unknown>) => t(adminKey(key), values as any) as string;
+  return { tr, language: i18n.language, rtl: (rtlLanguages as readonly string[]).includes(i18n.language) };
+};
+/** "Dec 1", or "1 ديسمبر" in Arabic (Western digits), from a YYYY-MM-DD day */
+export const shortDay = (day: string, language: string) => {
+  const [year, month, date] = String(day).split("-").map(Number);
+  if (!year || !month || !date) return day;
+  return new Date(year, month - 1, date).toLocaleDateString(language === "ar" ? "ar-u-nu-latn" : "en-US", { month: "short", day: "numeric" });
+};
+
 /** The change against the period before: an arrow and a percentage, green when better and red when worse. */
 export const Change: React.FC<{ now: number; before: number; lowerIsBetter?: boolean }> = ({ now, before, lowerIsBetter }) => {
+  const { tr } = useAdminText();
+  const title = tr("dash_comparedBefore");
   if (!before) return null;
   const ratio = (now - before) / Math.abs(before);
   const up = ratio >= 0;
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={(lowerIsBetter ? !up : up) ? styles.trendUp : styles.trendDown} title="Compared with the period before">
+    <span className={(lowerIsBetter ? !up : up) ? styles.trendUp : styles.trendDown} title={title}>
       <Icon size={13} />
       {Math.abs(Math.round(ratio * 100))}%
     </span>
@@ -32,6 +59,7 @@ export const Change: React.FC<{ now: number; before: number; lowerIsBetter?: boo
 };
 
 const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChannels }) => {
+  const { tr, language, rtl } = useAdminText();
   const [data, setData] = useState<any[]>([]);
   const [metrics, setMetrics] = useState({
     ordersCount: 0,
@@ -123,14 +151,14 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
   const conversion = visits && visits.totals.sessions.value ? paidOrders / visits.totals.sessions.value : 0;
   const conversionBefore = visits && visits.totals.sessions.previous ? (previous.paidOrders || 0) / visits.totals.sessions.previous : 0;
   const legendItem = (key: string, label: string, dot: React.ReactNode) => (
-    <button type="button" key={key} className={`${styles.legendItem} ${hidden.includes(key) ? styles.legendOff : ""}`} onClick={() => setHidden((now) => (now.includes(key) ? now.filter((item) => item !== key) : [...now, key]))} title="Show or hide on the chart">
+    <button type="button" key={key} className={`${styles.legendItem} ${hidden.includes(key) ? styles.legendOff : ""}`} onClick={() => setHidden((now) => (now.includes(key) ? now.filter((item) => item !== key) : [...now, key]))} title={tr("dash_showHide")}>
       {dot}
       {label}
     </button>
   );
 
   // Helper to get channel label
-  const activeChannelName = salesChannels.find((c) => c.id === activeChannelId)?.name || "All Channels";
+  const activeChannelName = salesChannels.find((c) => c.id === activeChannelId)?.name || tr("dash_allChannels");
 
   if (showEmptyState) {
     return (
@@ -144,7 +172,7 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
     <div className={styles.dashboardContainer}>
       <div className={styles.dashboardContainerInner}>
         <div className={styles.header}>
-          <h2 className={styles.title}>Analytics</h2>
+          <h2 className={styles.title}>{tr("dash_analytics")}</h2>
           <div className={styles.controls}>
             {/* --- Date Picker --- */}
             <div className={styles.dropdownWrapper}>
@@ -156,7 +184,7 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
                 }}
               >
                 <Calendar className={styles.iconSmall} />
-                {showDatePicker ? "Close" : "Date Range"}
+                {showDatePicker ? tr("dash_close") : tr("dash_dateRange")}
               </button>
 
               {showDatePicker && (
@@ -193,7 +221,7 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
                         setShowChannelPicker(false);
                       }}
                     >
-                      All Channels
+                      {tr("dash_allChannels")}
                     </button>
 
                     {salesChannels.map((channel) => (
@@ -219,39 +247,39 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
           {/* Total Orders */}
           <div className={styles.statCard}>
             <div className={styles.cardHeader}>
-              <span className={styles.cardTitle}>Total Orders</span>
+              <span className={styles.cardTitle}>{tr("dash_totalOrders")}</span>
             </div>
             <div className={styles.cardValue}>
               {isLoading ? <Loader2 className={styles.spinner} /> : metrics.ordersCount}
               {!isLoading && <Change now={metrics.ordersCount} before={previous.ordersCount || 0} />}
-              {!isLoading && metrics.unpaidCount > 0 && <span className={styles.trendUnpaid}>{metrics.unpaidCount} unpaid</span>}
+              {!isLoading && metrics.unpaidCount > 0 && <span className={styles.trendUnpaid}>{tr("dash_unpaidCount", { count: metrics.unpaidCount })}</span>}
             </div>
           </div>
 
           {/* Total Sales */}
           <div className={styles.statCard}>
             <div className={styles.cardHeader}>
-              <span className={styles.cardTitle}>Total Sales</span>
+              <span className={styles.cardTitle}>{tr("dash_totalSales")}</span>
             </div>
             <div className={styles.cardValue}>
               {isLoading ? <Loader2 className={styles.spinner} /> : formatPrice(metrics.grossSales, currency)}
               {!isLoading && <Change now={metrics.grossSales} before={previous.grossSales || 0} />}
-              {!isLoading && metrics.unpaidTotal > 0 && <span className={styles.trendUnpaid}>+ {formatPrice(metrics.unpaidTotal, currency)} unpaid</span>}
+              {!isLoading && metrics.unpaidTotal > 0 && <span className={styles.trendUnpaid}>{tr("dash_unpaidAmount", { amount: formatPrice(metrics.unpaidTotal, currency) })}</span>}
             </div>
             <div className={styles.subMetricsContainer} style={{ display: "none" }}>
               <div className={styles.subMetric}>
-                <span className={styles.subLabel}>Revenue</span>
+                <span className={styles.subLabel}>{tr("dash_revenue")}</span>
                 <span className={styles.subValue}>{formatPrice(metrics.netRevenue, currency)}</span>
               </div>
               <div className={styles.subMetric}>
-                <span className={styles.subLabel}>Gross</span>
+                <span className={styles.subLabel}>{tr("dash_gross")}</span>
                 <span className={styles.subValue}>{formatPrice(metrics.grossSales, currency)}</span>
               </div>
             </div>
           </div>
           <div className={styles.statCard}>
             <div className={styles.cardHeader}>
-              <span className={styles.cardTitle}>Average Order Value</span>
+              <span className={styles.cardTitle}>{tr("dash_averageOrderValue")}</span>
             </div>
             <div className={styles.cardValue}>
               {isLoading ? <Loader2 className={styles.spinner} /> : formatPrice((metrics as any).averageOrderValue, currency)}
@@ -260,7 +288,7 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
           </div>
           <div className={styles.statCard}>
             <div className={styles.cardHeader}>
-              <span className={styles.cardTitle}>Customers</span>
+              <span className={styles.cardTitle}>{tr("dash_customers")}</span>
             </div>
             <div className={styles.cardValue}>
               {isLoading ? <Loader2 className={styles.spinner} /> : metrics.customersCount}
@@ -270,8 +298,8 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
           {visits && (
             <div className={styles.statCard}>
               <div className={styles.cardHeader}>
-                <span className={styles.cardTitle} title="Sessions, from Google Analytics">
-                  Visits
+                <span className={styles.cardTitle} title={tr("dash_visitsTitle")}>
+                  {tr("dash_visits")}
                 </span>
               </div>
               <div className={styles.cardValue}>
@@ -283,8 +311,8 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
           {visits && (
             <div className={styles.statCard}>
               <div className={styles.cardHeader}>
-                <span className={styles.cardTitle} title="Paid orders out of visits">
-                  Conversion Rate
+                <span className={styles.cardTitle} title={tr("dash_conversionTitle")}>
+                  {tr("dash_conversionRate")}
                 </span>
               </div>
               <div className={styles.cardValue}>
@@ -295,8 +323,11 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
           )}
         </div>
         <div className={styles.chartContainer}>
-          <ResponsiveContainer width="100%" height={280}>
-            <ComposedChart data={chartData} margin={{ top: 20, right: visits || search ? 0 : 30, left: 0, bottom: 0 }}>
+          {/* The chart is drawn left to right even in Arabic (it is mirrored above by hand); right-to-left text
+              layout would push the axis numbers onto the plot */}
+          <ResponsiveContainer width="100%" height={280} style={{ direction: "ltr" }}>
+            {/* Right-to-left languages read the chart the other way: newest day on the left, money axis on the right */}
+            <ComposedChart data={chartData} margin={{ top: 20, ...(rtl ? { left: visits || search ? 0 : 30, right: 0 } : { right: visits || search ? 0 : 30, left: 0 }), bottom: 0 }}>
               <defs>
                 <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
@@ -305,32 +336,34 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
               </defs>
 
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E3E5" />
-              <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} dy={10} minTickGap={30} />
-              <YAxis yAxisId="sales" axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} tickFormatter={(value) => `${(value / 1000).toFixed(2)}k`} />
-              {/* Visits and search clicks are counts, not money: their own scale, on the right */}
-              {(visits || search) && <YAxis yAxisId="visits" orientation="right" axisLine={false} tickLine={false} allowDecimals={false} tick={{ fill: "#6D7175", fontSize: 12 }} />}
+              <XAxis dataKey="day" tickFormatter={(day) => shortDay(day, language)} axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} dy={10} minTickGap={30} reversed={rtl} />
+              <YAxis yAxisId="sales" orientation={rtl ? "right" : "left"} axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} tickFormatter={(value) => `${(value / 1000).toFixed(2)}k`} />
+              {/* Visits and search clicks are counts, not money: their own scale, on the other side */}
+              {(visits || search) && <YAxis yAxisId="visits" orientation={rtl ? "left" : "right"} axisLine={false} tickLine={false} allowDecimals={false} tick={{ fill: "#6D7175", fontSize: 12 }} />}
               <Tooltip
                 contentStyle={{
+                  direction: rtl ? "rtl" : "ltr",
                   borderRadius: "8px",
                   border: "none",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                 }}
-                formatter={(value: any, name: any) => [name === "Visits" || name === "Google Search Clicks" ? formatNumber(Number(value) || 0) : formatPrice(Number(value) || 0, currency), name]}
+                labelFormatter={(day: any) => shortDay(String(day), language)}
+                formatter={(value: any, name: any) => [name === tr("dash_visits") || name === tr("dash_searchClicks") ? formatNumber(Number(value) || 0) : formatPrice(Number(value) || 0, currency), name]}
               />
-              <Line yAxisId="sales" hide={hidden.includes("prev_sales")} type="monotone" dataKey="prev_sales" stroke="#8C9196" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} name="Period before" />
-              <Area yAxisId="sales" hide={hidden.includes("sales")} type="monotone" dataKey="sales" stroke="#3b82f6" fill="url(#colorSales)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 0 }} name="Paid Sales" />
-              <Line yAxisId="sales" hide={hidden.includes("unpaid")} type="monotone" dataKey="unpaid" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name="Unpaid Orders" />
-              {visits && <Line yAxisId="visits" hide={hidden.includes("sessions")} type="monotone" dataKey="sessions" stroke="#8b5cf6" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name="Visits" />}
-              {search && <Line yAxisId="visits" hide={hidden.includes("clicks")} type="monotone" dataKey="clicks" stroke="#10b981" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name="Google Search Clicks" />}
+              <Line yAxisId="sales" hide={hidden.includes("prev_sales")} type="monotone" dataKey="prev_sales" stroke="#8C9196" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} name={tr("dash_periodBefore")} />
+              <Area yAxisId="sales" hide={hidden.includes("sales")} type="monotone" dataKey="sales" stroke="#3b82f6" fill="url(#colorSales)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 0 }} name={tr("dash_paidSales")} />
+              <Line yAxisId="sales" hide={hidden.includes("unpaid")} type="monotone" dataKey="unpaid" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name={tr("dash_unpaidOrders")} />
+              {visits && <Line yAxisId="visits" hide={hidden.includes("sessions")} type="monotone" dataKey="sessions" stroke="#8b5cf6" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name={tr("dash_visits")} />}
+              {search && <Line yAxisId="visits" hide={hidden.includes("clicks")} type="monotone" dataKey="clicks" stroke="#10b981" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name={tr("dash_searchClicks")} />}
             </ComposedChart>
           </ResponsiveContainer>
 
           <div className={styles.chartLegend}>
-            {legendItem("sales", "Paid Sales", <span className={styles.dot} style={{ background: "#3b82f6" }}></span>)}
-            {legendItem("unpaid", "Unpaid Orders (pending, abandoned or declined)", <span className={styles.dot} style={{ background: "#f59e0b" }}></span>)}
-            {legendItem("prev_sales", "Sales in the period before", <span className={`${styles.dot} ${styles.dotPrevious}`}></span>)}
-            {visits && legendItem("sessions", `Visits (${formatNumber(visits.totals.sessions.value)})`, <span className={styles.dot} style={{ background: "#8b5cf6" }}></span>)}
-            {search && legendItem("clicks", `Google Search Clicks (${formatNumber(search.totals.clicks.value)})`, <span className={styles.dot} style={{ background: "#10b981" }}></span>)}
+            {legendItem("sales", tr("dash_paidSales"), <span className={styles.dot} style={{ background: "#3b82f6" }}></span>)}
+            {legendItem("unpaid", tr("dash_unpaidOrdersLegend"), <span className={styles.dot} style={{ background: "#f59e0b" }}></span>)}
+            {legendItem("prev_sales", tr("dash_salesPeriodBefore"), <span className={`${styles.dot} ${styles.dotPrevious}`}></span>)}
+            {visits && legendItem("sessions", `${tr("dash_visits")} (${formatNumber(visits.totals.sessions.value)})`, <span className={styles.dot} style={{ background: "#8b5cf6" }}></span>)}
+            {search && legendItem("clicks", `${tr("dash_searchClicks")} (${formatNumber(search.totals.clicks.value)})`, <span className={styles.dot} style={{ background: "#10b981" }}></span>)}
           </div>
         </div>
         <div className={styles.secondaryGrid}>
@@ -338,15 +371,15 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
           <GrowthChart data={data} currency={currency} />
           <div className={styles.statCard}>
             <div className={styles.cardHeader}>
-              <span className={styles.cardTitle}>Sales Breakdown</span>
+              <span className={styles.cardTitle}>{tr("dash_salesBreakdown")}</span>
             </div>
             <div className={styles.breakdown}>
               {[
-                { label: "Gross sales", now: (metrics as any).subtotal || 0, before: previous.subtotal || 0 },
-                { label: "Discounts", now: (metrics as any).discounts || 0, before: previous.discounts || 0, minus: true },
-                { label: "Shipping", now: (metrics as any).shipping || 0, before: previous.shipping || 0 },
-                { label: "Taxes", now: (metrics as any).taxes || 0, before: previous.taxes || 0 },
-                { label: "Total sales", now: metrics.grossSales || 0, before: previous.grossSales || 0, total: true },
+                { label: tr("dash_grossSales"), now: (metrics as any).subtotal || 0, before: previous.subtotal || 0 },
+                { label: tr("dash_discounts"), now: (metrics as any).discounts || 0, before: previous.discounts || 0, minus: true },
+                { label: tr("dash_shipping"), now: (metrics as any).shipping || 0, before: previous.shipping || 0 },
+                { label: tr("dash_taxes"), now: (metrics as any).taxes || 0, before: previous.taxes || 0 },
+                { label: tr("dash_totalSalesRow"), now: metrics.grossSales || 0, before: previous.grossSales || 0, total: true },
               ].map((row) => (
                 <div key={row.label} className={`${styles.breakdownRow} ${row.total ? styles.breakdownTotal : ""}`}>
                   <span>{row.label}</span>

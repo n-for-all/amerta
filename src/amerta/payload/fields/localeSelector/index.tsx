@@ -2,16 +2,20 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useField } from "@payloadcms/ui";
+import { useField, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { Label } from "@/amerta/theme/ui/label";
 import { DEFAULT_LOCALE, LOCALES } from "@/amerta/localization/locales";
 
 type Props = {
   path: string;
-  label: string;
+  label?: string;
+  field?: { label?: unknown };
 };
 
-export const LocaleSelector: React.FC<Props> = ({ path, label }) => {
+export const LocaleSelector: React.FC<Props> = ({ path, label, field }) => {
+  const { t } = useTranslation();
+  const shownLabel = label || (typeof field?.label === "string" ? field.label : "");
   const { value, setValue } = useField<string[]>({ path });
 
   const availableLocales = LOCALES;
@@ -52,7 +56,7 @@ export const LocaleSelector: React.FC<Props> = ({ path, label }) => {
     <div className="field-type locale-selector">
       {/* HEADER ROW: Label + Select All */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-        <Label htmlFor={path}>{label}</Label>
+        <Label htmlFor={path}>{shownLabel}</Label>
 
         <div
           onClick={handleSelectAll}
@@ -65,7 +69,7 @@ export const LocaleSelector: React.FC<Props> = ({ path, label }) => {
           }}
         >
           <input type="checkbox" checked={isAllSelected} readOnly style={{ marginRight: "8px", cursor: "pointer" }} />
-          <span>{isAllSelected ? "Deselect All" : "Select All"}</span>
+          <span>{isAllSelected ? t(adminKey("locales_deselectAll")) : t(adminKey("locales_selectAll"))}</span>
         </div>
       </div>
 
@@ -99,7 +103,7 @@ export const LocaleSelector: React.FC<Props> = ({ path, label }) => {
                 opacity: isLastItem || DEFAULT_LOCALE === code ? 0.5 : 1,
                 transition: "all 0.2s ease",
               }}
-              title={isLastItem ? "At least one language must be enabled" : ""}
+              title={isLastItem ? t(adminKey("locales_atLeastOne")) : ""}
             >
               <input
                 type="checkbox"
@@ -115,7 +119,7 @@ export const LocaleSelector: React.FC<Props> = ({ path, label }) => {
               <div style={{ display: "flex", flexDirection: "column" }}>
                 <span style={{ fontWeight: "bold" }}>{typeof localeLabel === "string" ? localeLabel : code}</span>
                 <span style={{ fontSize: "0.8em", opacity: 0.7 }}>
-                  Code: {code} {DEFAULT_LOCALE === code ? "(Default)" : ""}
+                  {t(adminKey("locales_code"), { code })} {DEFAULT_LOCALE === code ? t(adminKey("locales_default")) : ""}
                 </span>
               </div>
             </div>
@@ -135,11 +139,12 @@ export const LocaleSelector: React.FC<Props> = ({ path, label }) => {
         }}
       >
         <p style={{ margin: 0 }}>
-          <strong>Missing a language?</strong> New locales must be added to the server configuration manually.
+          <strong>{t(adminKey("locales_missingTitle"))}</strong> {t(adminKey("locales_missingText"))}
           <br />
-          Please edit <code>payload.config.ts</code> or <a href="https://payloadcms.com/docs/configuration/localization" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", color: "var(--theme-primary-500)" }} onMouseOver={(e) => (e.currentTarget.style.color = "var(--theme-primary-600)")} onMouseOut={(e) => (e.currentTarget.style.color = "var(--theme-primary-500)")}>
-            check the documentation
-          </a> for more details, Please note that default locale can only be changed from the server configuration (.env) file.
+          {t(adminKey("locales_pleaseEdit"))} <code>payload.config.ts</code> {t(adminKey("locales_or"))} <a href="https://payloadcms.com/docs/configuration/localization" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", color: "var(--theme-primary-500)" }} onMouseOver={(e) => (e.currentTarget.style.color = "var(--theme-primary-600)")} onMouseOut={(e) => (e.currentTarget.style.color = "var(--theme-primary-500)")}>
+            {t(adminKey("locales_checkDocs"))}
+          </a>{" "}
+          {t(adminKey("locales_defaultNote"))}
         </p>
       </div>
     </div>

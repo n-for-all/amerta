@@ -17,6 +17,7 @@ import { SlateToLexicalFeature } from "@payloadcms/richtext-lexical/migrate";
 import { anyone } from "../access/anyone";
 import { authenticated } from "../access/authenticated";
 
+import { L, at } from "@/amerta/i18n/admin";
 /**
  * Folder that holds uploaded files. The production server runs from `.next/standalone`, which every
  * `npm run build` deletes and recreates, so uploads are kept in the project's own `public/` folder instead.
@@ -104,10 +105,10 @@ export const compressUpload: CollectionBeforeOperationHook = async ({ args, oper
   const mime = file.mimetype || "";
   const size = file.size || file.data?.length || 0;
   if (mime.startsWith("image/") && size > MAX_PICTURE_BYTES) {
-    throw new APIError(`"${file.name}" is ${(size / 1024 / 1024).toFixed(1)} MB. Pictures can be at most 1.5 MB: make it smaller and upload it again.`, 413);
+    throw new APIError(at("media_pictureTooLarge", { name: file.name, size: (size / 1024 / 1024).toFixed(1) }, req), 413);
   }
   if (mime.startsWith("video/") && size > MAX_VIDEO_BYTES) {
-    throw new APIError(`"${file.name}" is ${Math.round(size / 1024 / 1024)} MB. Videos can be at most 100 MB.`, 413);
+    throw new APIError(at("media_videoTooLarge", { name: file.name, size: Math.round(size / 1024 / 1024) }, req), 413);
   }
   if (!file.data?.length) return args;
 
@@ -189,18 +190,21 @@ export const Media: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       localized: true,
       //required: true,
     },
     {
       name: "alt",
+      label: L("label_alt"),
       type: "text",
       localized: true,
       //required: true,
     },
     {
       name: "caption",
+      label: L("label_caption"),
       type: "richText",
       localized: true,
       editor: lexicalEditor({

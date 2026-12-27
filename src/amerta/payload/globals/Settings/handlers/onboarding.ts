@@ -1,4 +1,5 @@
 import { PayloadRequest } from "payload";
+import { at } from "@/amerta/i18n/admin";
 import { checkRole } from "@/amerta/access/checkRole";
 import type { User } from "@/payload-types";
 import { LOCALES } from "@/amerta/localization/locales";
@@ -45,7 +46,7 @@ async function setMainCurrency(req: PayloadRequest, currencyId: string) {
 
 export async function saveOnboarding(req: PayloadRequest) {
   if (!req.user || req.user.collection !== "users" || !checkRole(["admin"], req.user as User)) {
-    return json({ message: "Only an administrator can set up the store." }, 403);
+    return json({ message: at("onboarding_onlyAdmin", null, req) }, 403);
   }
   const body: any = req.json ? await req.json().catch(() => ({})) : {};
   const data = body?.data || {};
@@ -56,7 +57,7 @@ export async function saveOnboarding(req: PayloadRequest) {
       case "store": {
         const siteTitle = text(data.siteTitle, 120);
         const siteDescription = text(data.siteDescription, 500);
-        if (!siteTitle || !siteDescription) return json({ message: "Give the store a title and a short description." }, 400);
+        if (!siteTitle || !siteDescription) return json({ message: at("onboarding_needTitleAndDescription", null, req) }, 400);
         Object.assign(patch, { siteTitle, siteDescription });
         break;
       }
@@ -68,7 +69,7 @@ export async function saveOnboarding(req: PayloadRequest) {
       }
       case "emails": {
         const fromEmail = text(data.fromEmail, 254);
-        if (fromEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) return json({ message: "That email address does not look right." }, 400);
+        if (fromEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) return json({ message: at("onboarding_badEmail", null, req) }, 400);
         Object.assign(patch, { fromName: text(data.fromName, 120), fromEmail, emailFooterEmail: fromEmail, emailFooterPhone: text(data.phone, 40) });
         break;
       }
@@ -79,7 +80,7 @@ export async function saveOnboarding(req: PayloadRequest) {
       }
       case "whatsapp": {
         const link = whatsappLink(text(data.number, 40));
-        if (yes(data.enabled) && !link) return json({ message: "Enter the WhatsApp number with its country code, like +971 50 123 4567." }, 400);
+        if (yes(data.enabled) && !link) return json({ message: at("onboarding_needWhatsappNumber", null, req) }, 400);
         Object.assign(patch, { enableWhatsappChat: yes(data.enabled), whatsappChatLink: yes(data.enabled) ? link : "" });
         break;
       }
@@ -96,7 +97,7 @@ export async function saveOnboarding(req: PayloadRequest) {
       }
       case "analytics": {
         const gtagId = text(data.gtagId, 40).toUpperCase();
-        if (yes(data.enabled) && !/^(G|GT|AW|UA|DC)-[A-Z0-9-]+$/.test(gtagId)) return json({ message: "Enter the Google tag ID, like G-ABC123XYZ." }, 400);
+        if (yes(data.enabled) && !/^(G|GT|AW|UA|DC)-[A-Z0-9-]+$/.test(gtagId)) return json({ message: at("onboarding_needGtagId", null, req) }, 400);
         Object.assign(patch, { gtagEnabled: yes(data.enabled), ...(yes(data.enabled) ? { gtagId } : {}) });
         break;
       }
@@ -109,20 +110,20 @@ export async function saveOnboarding(req: PayloadRequest) {
         return json({ saved: true });
       }
       default:
-        return json({ message: "Unknown step." }, 400);
+        return json({ message: at("onboarding_unknownStep", null, req) }, 400);
     }
     if (Object.keys(patch).length) await req.payload.updateGlobal({ slug: "settings" as any, data: patch, depth: 0, req });
     return json({ saved: true });
   } catch (error: any) {
     req.payload.logger.error({ err: error }, "Onboarding step could not be saved");
-    return json({ message: error?.message || "That could not be saved. Please try again." }, 400);
+    return json({ message: error?.message || at("onboarding_couldNotSave", null, req) }, 400);
   }
 }
 
 /** What the wizard shows: whether the setup is done, the values so far, and the lists to choose from. */
 export async function loadOnboarding(req: PayloadRequest) {
   if (!req.user || req.user.collection !== "users" || !checkRole(["admin"], req.user as User)) {
-    return json({ message: "Only an administrator can set up the store." }, 403);
+    return json({ message: at("onboarding_onlyAdmin", null, req) }, 403);
   }
   const { payload } = req;
   const settings: any = await payload.findGlobal({ slug: "settings" as any, depth: 0, req });
@@ -159,7 +160,7 @@ export async function loadOnboarding(req: PayloadRequest) {
       phoneCodes: Array.from(new Map(COUNTRIES.map((country) => [`${country.code}|${country.name}`, { label: `${country.name} (${country.code})`, value: country.code }])).values()),
       defaultLocale: (payload.config.localization && payload.config.localization.defaultLocale) || "en",
       // Sign-in methods that need keys from another company are only named here; they are turned on in Settings
-      keyedSignIns: AUTH_PROVIDERS.filter((provider) => !["email-code", "webauthn"].includes(provider.slug)).map((provider) => (provider.slug === "phone-code" ? "Phone (WhatsApp through PubSub, SMS through Twilio)" : provider.label)),
+      keyedSignIns: AUTH_PROVIDERS.filter((provider) => !["email-code", "webauthn"].includes(provider.slug)).map((provider) => (provider.slug === "phone-code" ? at("onboarding_phoneSignIn", null, req) : provider.label)),
     },
   });
 }

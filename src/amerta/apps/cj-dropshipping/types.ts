@@ -147,6 +147,8 @@ export interface ImportProductOptions {
   ignoreRules?: boolean;
   /** Re-import of a product already in the store: only these parts are replaced (nothing when empty) */
   replaceFields?: CJReplaceField[];
+  /** The admin request, so messages come back in the staff member's admin language (English without it) */
+  req?: { i18n?: { language?: string } } | null;
 }
 
 export type CJReplaceField = "title" | "description" | "images" | "prices" | "stock" | "variants" | "collections";

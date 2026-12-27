@@ -1,6 +1,8 @@
 "use client";
 import { SelectInput, TextInput, usePayloadAPI } from "@payloadcms/ui";
-import { useField } from "@payloadcms/ui";
+import { useField, useTranslation } from "@payloadcms/ui";
+import { getTranslation } from "@payloadcms/translations";
+import { adminKey } from "@/amerta/i18n/admin";
 
 import "./index.css";
 import { ProductOption } from "@/payload-types";
@@ -15,17 +17,18 @@ export interface VariantSelection {
   [productOptionId: string]: VariantValue;
 }
 
-const VariantField = ({ field: { label, required = false }, path }: { field: { label: string; required?: boolean }; path: string }) => {
+const VariantField = ({ field: { label, required = false }, path }: { field: { label: any; required?: boolean }; path: string }) => {
   const { value, setValue } = useField<VariantSelection>({ path });
+  const { t, i18n } = useTranslation();
 
   const [{ data, isError, isLoading }, { setParams }] = usePayloadAPI("/api/product-options");
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <div>{t(adminKey("ui_loading"))}</div>;
   }
 
   if (isError) {
-    return <div>Error loading product options.</div>;
+    return <div>{t(adminKey("variants_errorLoading"))}</div>;
   }
   const existingOptionIds = new Set(data?.docs?.map((doc: any) => doc.id) || []);
   const ghostKeys = Object.keys(value || {}).filter((key) => !existingOptionIds.has(key));
@@ -147,19 +150,19 @@ const VariantField = ({ field: { label, required = false }, path }: { field: { l
     <div className={"variant-field"}>
       {label ? (
         <label className={"field-label"}>
-          {label} {required && <span className="required">*</span>}
+          {getTranslation(label, i18n)} {required && <span className="required">*</span>}
         </label>
       ) : null}
       {ghostKeys.length > 0 && (
         <div className="ghost-warning-container" style={{ marginBottom: "15px", border: "1px solid #ffba00", padding: "10px", borderRadius: "4px", background: "#fff9eb" }}>
-          <p style={{ color: "#856404", margin: "0 0 10px 0", fontSize: "13px", fontWeight: "bold" }}>⚠️ Unknown data detected! The following options were deleted or moved to trash:</p>
+          <p style={{ color: "#856404", margin: "0 0 10px 0", fontSize: "13px", fontWeight: "bold" }}>{t(adminKey("variants_unknownData"))}</p>
           {ghostKeys.map((key) => (
             <div key={key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#fff", padding: "5px 10px", marginBottom: "5px", borderRadius: "3px", border: "1px solid #eee" }}>
               <span style={{ fontSize: "12px", color: "#666" }}>
-                ID: {key} (Value: {value[key]?.value})
+                {t(adminKey("variants_ghostItem"), { id: key, value: value[key]?.value })}
               </span>
               <button type="button" onClick={() => removeGhostKey(key)} style={{ background: "#ff4d4d", color: "white", border: "none", borderRadius: "3px", padding: "2px 8px", cursor: "pointer", fontSize: "11px" }}>
-                Remove
+                {t("general:remove")}
               </button>
             </div>
           ))}

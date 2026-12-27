@@ -1,5 +1,6 @@
 "use server";
 
+import { at } from "@/amerta/i18n/admin";
 import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 import { getPayload } from "payload";
 import config from "@payload-config";
@@ -143,6 +144,6 @@ export async function applyTranslations(collectionSlug: string, approvedData: an
     return { success: true, count };
   } catch (error) {
     console.error("Bulk update failed:", error);
-    return { success: false, error: "Failed to save translations" };
+    return { success: false, error: at("ai_saveTranslationsFailed") };
   }
 }

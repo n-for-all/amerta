@@ -17,6 +17,10 @@ import { getAppSettings } from "@/amerta/core/utilities/get-app-settings";
 import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
 import { htmlToLexical } from "@/amerta/core/data/imports/import-woo-products";
 import { resolveColor } from "@/amerta/core/utilities/resolve-color";
+import { at, type AdminKey } from "@/amerta/i18n/admin";
+
+/** A message in the language of the admin request; English without one (the AI tools) */
+const say = (key: AdminKey, values?: Record<string, unknown> | null, req?: { i18n?: { language?: string } } | null) => at(key, values, req || { i18n: { language: "en" } });
 
 export class CJImporter {
   /**
@@ -112,7 +116,8 @@ export class CJImporter {
       weight?: any;
       weightPending?: boolean;
     },
-    rules?: CJShippingImportRule[]
+    rules?: CJShippingImportRule[],
+    req?: { i18n?: { language?: string } } | null
   ): {
     allowed: boolean;
     action: CJRuleAction;
@@ -129,7 +134,7 @@ export class CJImporter {
       return {
         allowed: false,
         action: "block",
-        reason: "No shipping rules configured. At least one active shipping rule is required to allow product imports.",
+        reason: say("cj_imp_noRules", null, req),
         bufferUSD: 0,
       };
     }
@@ -171,7 +176,7 @@ export class CJImporter {
           return {
             allowed: false,
             action: "block",
-            reason: rule.name || (rule.field === "weight_not_set" ? "Weight is not set (0g)" : `Blocked by shipping rule: ${rule.name}`),
+            reason: rule.name || (rule.field === "weight_not_set" ? say("cj_imp_weightNotSet", null, req) : say("cj_imp_blockedByRule", { name: rule.name }, req)),
             bufferUSD: 0,
             matchedRuleName: rule.name,
           };
@@ -578,7 +583,7 @@ export class CJImporter {
     // 1. Fetch complete product details from CJ
     const cjProduct: CJProductDetail = await CJClient.getProductDetails(options.pid);
     if (!cjProduct || !cjProduct.pid) {
-      throw new Error(`Product not found on CJ with PID: ${options.pid}`);
+      throw new Error(say("cj_imp_notFound", { pid: options.pid }, options.req));
     }
 
     // 2. Evaluate Shipping Rules (Must have at least 1 rule; controls both block/allow & shipping buffer)
@@ -591,11 +596,12 @@ export class CJImporter {
         variantsCount: cjProduct.variants?.length || 0,
         variants: cjProduct.variants,
       },
-      settings?.shippingImportRules
+      settings?.shippingImportRules,
+      options.req
     );
 
     if (!evaluation.allowed && !options.ignoreRules) {
-      throw new Error(`Import blocked by Shipping Rules: ${evaluation.reason}`);
+      throw new Error(say("cj_imp_blocked", { reason: evaluation.reason }, options.req));
     }
 
     const appliedShippingBufferUSD = evaluation.bufferUSD;
@@ -626,7 +632,7 @@ export class CJImporter {
     const replace = new Set(options.replaceFields || []);
     const want = (field: CJReplaceField) => !isUpdate || replace.has(field);
     if (isUpdate && replace.size === 0) {
-      throw new Error("This product is already in your store. Choose what to update (title, description, images, prices, stock, variants or categories).");
+      throw new Error(say("cj_imp_alreadyInStore", null, options.req));
     }
 
     const imageList = this.resolveImageList(cjProduct);
@@ -927,7 +933,7 @@ export class CJImporter {
       return {
         success: true,
         productId: finalProduct.id,
-        message: `Updated ${[...replace].join(", ")} on "${existingProduct.title || title}".`,
+        message: say("cj_imp_updatedParts", { parts: [...replace].map((part) => say(`cj_part_${part}` as AdminKey, null, options.req)).join(", "), title: existingProduct.title || title }, options.req),
       };
     } else {
       finalProduct = await payload.create({
@@ -939,7 +945,7 @@ export class CJImporter {
     return {
       success: true,
       productId: finalProduct.id,
-      message: `Successfully ${existingProduct ? "updated" : "imported"} "${title}" with ${variantsData.length} variant(s).`,
+      message: say(existingProduct ? "cj_imp_updated" : "cj_imp_imported", { title, n: variantsData.length }, options.req),
     };
   }
 

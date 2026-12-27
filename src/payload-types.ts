@@ -25,9 +25,6 @@ export type Address =
       floor?: string | null;
       state?: string | null;
       postalCode?: string | null;
-      /**
-       * Country code (e.g., +1)
-       */
       phoneCountryCode?: string | null;
       phone?: number | null;
       lat?: number | null;
@@ -111,14 +108,12 @@ export interface Config {
     posts: Post;
     categories: Category;
     tags: Tag;
-    translations: Translation;
     store: Store;
     'sales-channel': SalesChannel;
     orders: Order;
     customers: Customer;
     'customer-groups': CustomerGroup;
     'customer-tags': CustomerTag;
-    users: User;
     menu: Menu;
     media: Media;
     currency: Currency;
@@ -132,7 +127,11 @@ export interface Config {
     wishlist: Wishlist;
     coupons: Coupon;
     'email-templates': EmailTemplate;
+    translations: Translation;
+    users: User;
     'email-logs': EmailLog;
+    'cron-jobs': CronJob;
+    'cron-job-runs': CronJobRun;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -149,6 +148,9 @@ export interface Config {
       claimedOrders: 'orders';
       guestAccounts: 'customers';
     };
+    'cron-jobs': {
+      runs: 'cron-job-runs';
+    };
   };
   collectionsSelect: {
     products: ProductsSelect<false> | ProductsSelect<true>;
@@ -162,14 +164,12 @@ export interface Config {
     posts: PostsSelect<false> | PostsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
-    translations: TranslationsSelect<false> | TranslationsSelect<true>;
     store: StoreSelect<false> | StoreSelect<true>;
     'sales-channel': SalesChannelSelect<false> | SalesChannelSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     customers: CustomersSelect<false> | CustomersSelect<true>;
     'customer-groups': CustomerGroupsSelect<false> | CustomerGroupsSelect<true>;
     'customer-tags': CustomerTagsSelect<false> | CustomerTagsSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
     menu: MenuSelect<false> | MenuSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     currency: CurrencySelect<false> | CurrencySelect<true>;
@@ -183,7 +183,11 @@ export interface Config {
     wishlist: WishlistSelect<false> | WishlistSelect<true>;
     coupons: CouponsSelect<false> | CouponsSelect<true>;
     'email-templates': EmailTemplatesSelect<false> | EmailTemplatesSelect<true>;
+    translations: TranslationsSelect<false> | TranslationsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'email-logs': EmailLogsSelect<false> | EmailLogsSelect<true>;
+    'cron-jobs': CronJobsSelect<false> | CronJobsSelect<true>;
+    'cron-job-runs': CronJobRunsSelect<false> | CronJobRunsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -262,6 +266,7 @@ export interface Config {
     footer: Footer;
     integrations: Integrations;
     apps: App;
+    'cron-settings': CronSetting;
   };
   globalsSelect: {
     'ecommerce-settings': EcommerceSettingsSelect<false> | EcommerceSettingsSelect<true>;
@@ -270,6 +275,7 @@ export interface Config {
     footer: FooterSelect<false> | FooterSelect<true>;
     integrations: IntegrationsSelect<false> | IntegrationsSelect<true>;
     apps: AppsSelect<false> | AppsSelect<true>;
+    'cron-settings': CronSettingsSelect<false> | CronSettingsSelect<true>;
   };
   locale:
     | 'en'
@@ -373,23 +379,11 @@ export interface PayloadMcpApiKeyAuthOperations {
 export interface Product {
   id: string;
   title: string;
-  /**
-   * An optional callout to display on the product page (e.g. 'Free cream with this coffee')
-   */
   callout?: string | null;
   images?: (string | ProductMedia)[] | null;
   type?: ('simple' | 'variant' | 'bundle') | null;
-  /**
-   * What the bundle itself is, shown under its image, e.g. 7 Wonders Duel. The product title stays the bundle's name.
-   */
   bundleItemName?: string | null;
-  /**
-   * Optional second line, e.g. 2 players · 30 min.
-   */
   bundleItemDetail?: string | null;
-  /**
-   * Products that come with this bundle, e.g. 4 × Kopi Luwak 100g. The bundle itself is a normal product (its own price, images, SKU and stock, e.g. the game); it can be bought while it and every included product are in stock, and an order takes stock from all of them. Tick Main on the product to show first; otherwise the bundle's own image comes first.
-   */
   bundleItems?:
     | {
         product: string | Product;
@@ -399,9 +393,6 @@ export interface Product {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Let the customer pick one product per choice, e.g. Choose your game from several games. The chosen product's stock is checked and reduced like the included products. Products only sold this way can be marked Not sold separately.
-   */
   bundleChoices?:
     | {
         label: string;
@@ -458,9 +449,6 @@ export interface Product {
   salePrice?: number | null;
   sku?: string | null;
   barcode?: string | null;
-  /**
-   * Only sold as a choice inside a bundle (e.g. a game in Game Time). Its page says so and links to the bundle; it is hidden from the shop and can't be added to the cart alone.
-   */
   notSoldSeparately?: boolean | null;
   trackInventory?: boolean | null;
   stockStatus?: ('in_stock' | 'out_of_stock' | 'on_backorder') | null;
@@ -543,22 +531,13 @@ export interface Product {
   slug?: string | null;
   slugLock?: boolean | null;
   stores?: (string | Store)[] | null;
-  /**
-   * This product will only be available in the selected sales channels.
-   */
   salesChannels: (string | SalesChannel)[];
-  /**
-   * If set, this product will only be available to customers from the selected countries, this will only work if the theme supports it.
-   */
   countries?: (string | Country)[] | null;
   skipSync?: boolean | null;
   createdAt: string;
   updatedAt: string;
   rating?: number | null;
   reviewCount?: number | null;
-  /**
-   * Dropshipped from CJ Dropshipping
-   */
   cjProductId?: string | null;
   _status?: ('draft' | 'published') | null;
 }
@@ -644,27 +623,12 @@ export interface ProductMedia {
  * via the `definition` "ThemeShopHeroBlock".
  */
 export interface ThemeShopHeroBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * HEX color code (e.g., #ECFF9F)
-   */
   backgroundColor?: string | null;
-  /**
-   * Hero image displayed on the right side. Recommended size: 815x987px
-   */
   image?: (string | null) | Media;
   logoLink?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -691,28 +655,16 @@ export interface ThemeShopHeroBlock {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
   };
-  /**
-   * SVG recommended for best quality. PNG, JPG also supported.
-   */
   logo?: (string | null) | Media;
   topTitle?: string | null;
   title?: string | null;
   buttonPrimary?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -739,22 +691,13 @@ export interface ThemeShopHeroBlock {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
   };
   buttonSecondary?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -781,9 +724,6 @@ export interface ThemeShopHeroBlock {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
@@ -893,9 +833,6 @@ export interface Media {
  */
 export interface Page {
   id: string;
-  /**
-   * Title for the page
-   */
   title: string;
   publishedOn?: string | null;
   layout?:
@@ -943,9 +880,6 @@ export interface Page {
  * via the `definition` "ThemeShopHeroVideoBlock".
  */
 export interface ThemeShopHeroVideoBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   alignment?: ('left' | 'center' | 'right') | null;
   direction?: ('left' | 'center' | 'right') | null;
@@ -955,9 +889,6 @@ export interface ThemeShopHeroVideoBlock {
   blur?: number | null;
   bgVideoType?: ('upload' | 'url') | null;
   bgVideo?: (string | null) | Media;
-  /**
-   * Direct link to .mp4 file recommended.
-   */
   bgVideoUrl?: string | null;
   bgImage?: (string | null) | Media;
   bgOverlay?:
@@ -1025,14 +956,8 @@ export interface ThemeShopHeroVideoBlock {
         | {
             text?: string | null;
             type?: ('h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6') | null;
-            /**
-             * Choose a color for this text
-             */
             textColor?: string | null;
             strokeText?: boolean | null;
-            /**
-             * Choose a color for this stroke
-             */
             strokeColor?: string | null;
             fontWeight?: ('font-normal' | 'font-medium' | 'font-bold' | 'font-extrabold' | 'font-black') | null;
             fontSize?:
@@ -1054,13 +979,7 @@ export interface ThemeShopHeroVideoBlock {
         | {
             link?: {
               type?: ('reference' | 'custom') | null;
-              /**
-               * Choose how the link size.
-               */
               size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-              /**
-               * Choose how the link should be rendered.
-               */
               appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
               reference?:
                 | ({
@@ -1087,9 +1006,6 @@ export interface ThemeShopHeroVideoBlock {
                     relationTo: 'product-brands';
                     value: string | ProductBrand;
                   } | null);
-              /**
-               * use {locale} to insert the current locale code into the URL
-               */
               url?: string | null;
               newTab?: boolean | null;
               label?: string | null;
@@ -1112,13 +1028,7 @@ export interface ThemeShopHeroVideoBlock {
 export interface Post {
   id: string;
   title: string;
-  /**
-   * A short summary or excerpt of the blog post.
-   */
   excerpt?: string | null;
-  /**
-   * Mark this post as featured to highlight it in special sections.
-   */
   featured?: boolean | null;
   heroImage?: (string | null) | Media;
   relatedPosts?: (string | Post)[] | null;
@@ -1302,9 +1212,6 @@ export interface Collection {
   publishedOn?: string | null;
   slug?: string | null;
   slugLock?: boolean | null;
-  /**
-   * This collection will only be available in the selected sales channels.
-   */
   salesChannels: (string | SalesChannel)[];
   parent?: (string | null) | Collection;
   createdAt: string;
@@ -1317,9 +1224,6 @@ export interface Collection {
     image?: (string | null) | Media;
     description?: string | null;
   };
-  /**
-   * CJ categories that import into this collection, one per line (e.g. Bags & Shoes). Everything under them lands here instead of creating new collections.
-   */
   cjCategories?: string | null;
   breadcrumbs?:
     | {
@@ -1341,17 +1245,11 @@ export interface SalesChannel {
   enabled: '1' | '0';
   currencies: {
     currency?: (string | null) | Currency;
-    /**
-     * Exchange rate relative to USD (Important), it will automatically convert the price in the frontend. E.g., 1 USD = 0.85 EUR, so for EUR enter 0.85, for USD enter 1, for AED enter 3.67 etc...
-     */
     exchangeRate?: number | null;
     isDefault?: boolean | null;
     id?: string | null;
   }[];
   description?: string | null;
-  /**
-   * Only one sales channel can be marked as default
-   */
   isDefault?: boolean | null;
   createdAt: string;
   updatedAt: string;
@@ -1377,9 +1275,6 @@ export interface Currency {
     | number
     | boolean
     | null;
-  /**
-   * Use {{amount}} as a placeholder for the amount. E.g. {{amount}} USD
-   */
   format?: string | null;
   enabled: '1' | '0';
   createdAt: string;
@@ -1396,9 +1291,6 @@ export interface ProductBrand {
   slugLock?: boolean | null;
   description?: string | null;
   logo?: (string | null) | ProductMedia;
-  /**
-   * This brand will only be available in the selected sales channels.
-   */
   salesChannels: (string | SalesChannel)[];
   createdAt: string;
   updatedAt: string;
@@ -1409,25 +1301,10 @@ export interface ProductBrand {
  * via the `definition` "ThemeShopCollectionShowcaseBlock".
  */
 export interface ThemeShopCollectionShowcaseBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * Main heading for the collections showcase section
-   */
   title?: string | null;
-  /**
-   * Subtitle/description text displayed below title
-   */
   subtitle?: string | null;
-  /**
-   * Select product collections to display in the carousel
-   */
   collections?: (string | Collection)[] | null;
-  /**
-   * Additional CSS classes for custom styling
-   */
   className?: string | null;
   id?: string | null;
   blockName?: string | null;
@@ -1438,27 +1315,12 @@ export interface ThemeShopCollectionShowcaseBlock {
  * via the `definition` "ThemeShopCTAFeatureBlock".
  */
 export interface ThemeShopCTAFeatureBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * Main headline for the CTA section
-   */
   title?: string | null;
-  /**
-   * Detailed description text
-   */
   description?: string | null;
   link?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -1485,24 +1347,12 @@ export interface ThemeShopCTAFeatureBlock {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
   };
-  /**
-   * Main feature image on left side (recommended: 325x335px or similar 3:4 ratio)
-   */
   leftImage?: (string | null) | Media;
-  /**
-   * Large feature image on right side (recommended: 495x530px)
-   */
   rightImage?: (string | null) | Media;
-  /**
-   * Additional Tailwind classes for custom styling
-   */
   className?: string | null;
   backgroundColor?: ('white' | 'off-white' | 'light-gray') | null;
   id?: string | null;
@@ -1514,54 +1364,18 @@ export interface ThemeShopCTAFeatureBlock {
  * via the `definition` "ThemeShopGridShowcaseBlock".
  */
 export interface ThemeShopGridShowcaseBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * Main title for the left section
-   */
   leftTitle?: string | null;
-  /**
-   * Description text below title
-   */
   leftDescription?: string | null;
-  /**
-   * Decorative image (e.g., circle-line pattern)
-   */
   leftImage?: (string | null) | Media;
-  /**
-   * Hex color code for background
-   */
   leftBackgroundColor?: string | null;
-  /**
-   * Main hero image in center (square aspect ratio recommended)
-   */
   centerImage?: (string | null) | Media;
-  /**
-   * Top image on right side
-   */
   rightTopImage?: (string | null) | Media;
-  /**
-   * Title for the bottom right content
-   */
   rightBottomTitle?: string | null;
-  /**
-   * Description text for bottom right section
-   */
   rightBottomDescription?: string | null;
-  /**
-   * Optional button link for right section
-   */
   link: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: 'default' | null;
     reference?:
       | ({
@@ -1588,16 +1402,10 @@ export interface ThemeShopGridShowcaseBlock {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label: string;
   };
-  /**
-   * Additional Tailwind classes for custom styling
-   */
   className?: string | null;
   id?: string | null;
   blockName?: string | null;
@@ -1655,9 +1463,6 @@ export interface ThemeShopCodeBlock {
  * via the `definition` "ThemeShopCallToActionTextBlock".
  */
 export interface ThemeShopCallToActionTextBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   richText?: {
     root: {
@@ -1678,13 +1483,7 @@ export interface ThemeShopCallToActionTextBlock {
     | {
         link: {
           type?: ('reference' | 'custom') | null;
-          /**
-           * Choose how the link size.
-           */
           size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-          /**
-           * Choose how the link should be rendered.
-           */
           appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
           reference?:
             | ({
@@ -1711,9 +1510,6 @@ export interface ThemeShopCallToActionTextBlock {
                 relationTo: 'product-brands';
                 value: string | ProductBrand;
               } | null);
-          /**
-           * use {locale} to insert the current locale code into the URL
-           */
           url?: string | null;
           newTab?: boolean | null;
           label: string;
@@ -1730,9 +1526,6 @@ export interface ThemeShopCallToActionTextBlock {
  * via the `definition` "ThemeShopNewsletterBlock".
  */
 export interface ThemeShopNewsletterBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   headline: {
     root: {
@@ -1752,9 +1545,6 @@ export interface ThemeShopNewsletterBlock {
   baseForm?: {
     form?: (string | null) | Form;
     title?: string | null;
-    /**
-     * Optional description text above the form
-     */
     description?: string | null;
   };
   formText?: {
@@ -1948,23 +1738,11 @@ export interface Form {
  * via the `definition` "ThemeShopCollectionArchiveBlock".
  */
 export interface ThemeShopCollectionArchiveBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * Select the collection to display products from
-   */
   collectionObj?: (string | null) | Collection;
   buttonPrimary?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -1991,16 +1769,10 @@ export interface ThemeShopCollectionArchiveBlock {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
   };
-  /**
-   * Use Bold for 'Dimmed' text and Italic for 'Serif' text.
-   */
   title?: {
     root: {
       type: string;
@@ -2017,9 +1789,6 @@ export interface ThemeShopCollectionArchiveBlock {
     [k: string]: unknown;
   } | null;
   description?: string | null;
-  /**
-   * Number of products to show
-   */
   limit?: number | null;
   id?: string | null;
   blockName?: string | null;
@@ -2030,17 +1799,8 @@ export interface ThemeShopCollectionArchiveBlock {
  * via the `definition` "ThemeShopFeaturesBlock".
  */
 export interface ThemeShopFeaturesBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * Image displayed on the left side. Recommended aspect ratio: 1:1 or 4:5.
-   */
   image?: (string | null) | Media;
-  /**
-   * Use Bold for 'Dimmed' text and Italic for 'Serif' text.
-   */
   headline?: {
     root: {
       type: string;
@@ -2084,9 +1844,6 @@ export interface ThemeShopFeaturesBlock {
  * via the `definition` "ThemeShopBenefitsBlock".
  */
 export interface ThemeShopBenefitsBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   items?:
     | {
@@ -2105,27 +1862,12 @@ export interface ThemeShopBenefitsBlock {
  * via the `definition` "ThemeShopBlogPostsBlock".
  */
 export interface ThemeShopBlogPostsBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * Select the category to limit posts from
-   */
   category?: (string | null) | Category;
-  /**
-   * Choose to display featured posts or the latest posts
-   */
   type?: ('featured' | 'latest') | null;
   buttonPrimary?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -2152,16 +1894,10 @@ export interface ThemeShopBlogPostsBlock {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
   };
-  /**
-   * Use Bold for 'Dimmed' text and Italic for 'Serif' text.
-   */
   title: {
     root: {
       type: string;
@@ -2178,9 +1914,6 @@ export interface ThemeShopBlogPostsBlock {
     [k: string]: unknown;
   };
   description?: string | null;
-  /**
-   * Number of posts to show
-   */
   limit?: number | null;
   id?: string | null;
   blockName?: string | null;
@@ -2191,9 +1924,6 @@ export interface ThemeShopBlogPostsBlock {
  * via the `definition` "ThemeShopContactUsBlock".
  */
 export interface ThemeShopContactUsBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   titlePrefix: string;
   titleSuffix: string;
@@ -2210,9 +1940,6 @@ export interface ThemeShopContactUsBlock {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Select the form to display in the contact section
-   */
   form?: (string | null) | Form;
   id?: string | null;
   blockName?: string | null;
@@ -2223,9 +1950,6 @@ export interface ThemeShopContactUsBlock {
  * via the `definition` "ThemeShopContentBlock".
  */
 export interface ThemeShopContentBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   columns?:
     | {
@@ -2246,19 +1970,10 @@ export interface ThemeShopContentBlock {
           [k: string]: unknown;
         } | null;
         enableLink?: boolean | null;
-        /**
-         * Custom CSS classes for this column
-         */
         className?: string | null;
         link?: {
           type?: ('reference' | 'custom') | null;
-          /**
-           * Choose how the link size.
-           */
           size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-          /**
-           * Choose how the link should be rendered.
-           */
           appearance?: ('default' | 'outline' | 'secondary' | 'destructive' | 'ghost' | 'link') | null;
           reference?:
             | ({
@@ -2285,9 +2000,6 @@ export interface ThemeShopContentBlock {
                 relationTo: 'product-brands';
                 value: string | ProductBrand;
               } | null);
-          /**
-           * use {locale} to insert the current locale code into the URL
-           */
           url?: string | null;
           newTab?: boolean | null;
           label: string;
@@ -2305,9 +2017,6 @@ export interface ThemeShopContentBlock {
  * via the `definition` "ThemeShopImageBlock".
  */
 export interface ThemeShopImageBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   image?: (string | null) | Media;
   enableParallax?: boolean | null;
@@ -2340,14 +2049,8 @@ export interface ThemeShopImageBlock {
  * via the `definition` "ThemeShopSpacerBlock".
  */
 export interface ThemeShopSpacerBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   size: 'small' | 'medium' | 'large' | 'xlarge';
-  /**
-   * Leave blank to inherit the Desktop Size behavior.
-   */
   responsive?: {
     tabletSize?: ('hidden' | 'small' | 'medium' | 'large') | null;
     mobileSize?: ('hidden' | 'small' | 'medium' | 'large') | null;
@@ -2361,9 +2064,6 @@ export interface ThemeShopSpacerBlock {
  * via the `definition` "ThemeShopIntegrationGridBlock".
  */
 export interface ThemeShopIntegrationGridBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
   heading: string;
   subtext?: string | null;
@@ -2383,21 +2083,12 @@ export interface ThemeShopIntegrationGridBlock {
  * via the `definition` "ThemeShopReviewsBlock".
  */
 export interface ThemeShopReviewsBlock {
-  /**
-   * Toggle to hide this section from the live website.
-   */
   hideOnFrontend?: boolean | null;
-  /**
-   * Small label above the heading
-   */
   eyebrow?: string | null;
   heading?: string | null;
   description?: string | null;
   source: 'all' | 'products';
   products?: (string | Product)[] | null;
-  /**
-   * Most recent first
-   */
   limit?: number | null;
   showSummary?: boolean | null;
   id?: string | null;
@@ -2500,9 +2191,6 @@ export interface ProductOption {
  */
 export interface ProductReview {
   id: string;
-  /**
-   * The review shows on every product selected here.
-   */
   product: (string | Product)[];
   author: string;
   email?: string | null;
@@ -2518,109 +2206,39 @@ export interface ProductReview {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "translations".
- */
-export interface Translation {
-  id: string;
-  /**
-   * The unique ID used in code (e.g., "footer_copyright")
-   */
-  key: string;
-  value?: string | null;
-  /**
-   * The domain or context for the translation (e.g., "theme", "default")
-   */
-  domain?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
  */
 export interface Order {
   id: string;
-  /**
-   * Automatically generated order ID
-   */
   orderId?: string | null;
   orderCounter?: number | null;
   orderedBy: string | Customer;
-  /**
-   * Placed as a guest; the verified account with the same email.
-   */
   claimedBy?: (string | null) | Customer;
+  lastReminderAt?: string | null;
+  remindersSent?: number | null;
   salesChannel: string | SalesChannel;
-  /**
-   * Where the order came from, e.g. catalog. Empty means the regular website.
-   */
   source?: string | null;
   status?: ('pending' | 'processing' | 'shipped' | 'completed' | 'cancelled' | 'refunded' | 'on-hold') | null;
-  /**
-   * Placed by a test customer and paid via the gateway sandbox. Runs every live-order function; delete it to revert.
-   */
   isTest?: boolean | null;
   stockReduced?: boolean | null;
-  /**
-   * Customer's notes or special instructions for this order
-   */
   orderNote?: string | null;
-  /**
-   * Automatically calculated from items
-   */
   subtotal: number;
   shippingTotal: number;
-  /**
-   * Discount amount applied to this order
-   */
   discountTotal?: number | null;
-  /**
-   * Coupon code used for discount
-   */
   couponCode?: string | null;
-  /**
-   * Whether free shipping was applied to this order
-   */
   isFreeShipping?: boolean | null;
-  /**
-   * Offers (cart rules) applied to this order
-   */
   appliedRules?: (string | CartRule)[] | null;
-  /**
-   * Part of the discount that comes from offers (the rest is the coupon)
-   */
   rulesDiscount?: number | null;
-  /**
-   * Automatically calculated: subtotal - discount + shipping
-   */
   total: number;
-  /**
-   * Taxes applied to this order
-   */
   tax: number;
-  /**
-   * Amount shown to user (e.g. 100.00)
-   */
   customerTotal: number;
-  /**
-   * Currency shown to user (e.g. USD)
-   */
   customerCurrency: string | Currency;
-  /**
-   * Exchange rate from sales channel currency to customer currency at the time of order
-   */
   exchangeRate: number;
   shippingMethod: string | Shipping;
   paymentMethod: string | PaymentMethod;
   shippingMethodName?: string | null;
   paymentMethodName?: string | null;
-  /**
-   * Shipping tracking number for this order
-   */
   shippingTrackingNumber?: string | null;
-  /**
-   * Shipping carrier for this order (e.g. UPS, FedEx)
-   */
   shippingCarrier?: string | null;
   paidAt?: string | null;
   items?:
@@ -2628,9 +2246,6 @@ export interface Order {
         product: string | Product;
         variant?: string | null;
         image?: (string | null) | ProductMedia;
-        /**
-         * Metadata for the products.
-         */
         metaData?:
           | {
               [k: string]: unknown;
@@ -2642,9 +2257,6 @@ export interface Order {
           | null;
         productName?: string | null;
         productSKU?: string | null;
-        /**
-         * Products the customer chose for a bundle
-         */
         bundleChoices?:
           | {
               group: string;
@@ -2652,15 +2264,9 @@ export interface Order {
               id?: string | null;
             }[]
           | null;
-        /**
-         * Human readable variant options (e.g., 'Color: Red, Size: Large')
-         */
         variantText?: string | null;
         price: number;
         quantity?: number | null;
-        /**
-         * Added for free by an offer
-         */
         isGift?: boolean | null;
         id?: string | null;
       }[]
@@ -2679,9 +2285,6 @@ export interface Order {
     floor?: string | null;
     state?: string | null;
     postalCode?: string | null;
-    /**
-     * Country code (e.g., +1)
-     */
     phoneCountryCode?: string | null;
     phone?: number | null;
     lat?: number | null;
@@ -2704,9 +2307,6 @@ export interface Order {
     floor?: string | null;
     state?: string | null;
     postalCode?: string | null;
-    /**
-     * Country code (e.g., +1)
-     */
     phoneCountryCode?: string | null;
     phone?: number | null;
     lat?: number | null;
@@ -2715,6 +2315,15 @@ export interface Order {
     isDefaultBilling?: boolean | null;
     countryName?: string | null;
   };
+  activity?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   cjOrder?:
     | {
         [k: string]: unknown;
@@ -2738,9 +2347,6 @@ export interface Customer {
   displayName?: string | null;
   contact_email?: string | null;
   email: string;
-  /**
-   * Country code (e.g., +1)
-   */
   phoneCountryCode?: string | null;
   phone?: number | null;
   address?: {
@@ -2753,9 +2359,6 @@ export interface Customer {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  /**
-   * Orders placed as a guest with this email. They stay on their guest record and show here once the customer has verified the email and signed in.
-   */
   claimedOrders?: {
     docs?: (string | Order)[];
     hasNextPage?: boolean;
@@ -2766,22 +2369,10 @@ export interface Customer {
     hasNextPage?: boolean;
     totalDocs?: number;
   };
-  /**
-   * Plugin metadata and custom attributes
-   */
   metafields?:
     | {
-        /**
-         * Namespace (e.g. LoyaltyCircle)
-         */
         namespace: string;
-        /**
-         * Metafield key (e.g. account)
-         */
         key: string;
-        /**
-         * JSON value
-         */
         value:
           | {
               [k: string]: unknown;
@@ -2795,18 +2386,10 @@ export interface Customer {
       }[]
     | null;
   createdAt: string;
-  /**
-   * Orders by this customer are paid through the payment gateway's sandbox and marked as TEST. Everything else (emails, loyalty, stock, n8n, tracking) runs as a live order.
-   */
   isTestCustomer?: boolean | null;
   hasAccount?: ('1' | '0') | null;
-  /**
-   * The verified account with this guest's email. Set when that customer signs in.
-   */
+  remindersOptOut?: boolean | null;
   parentAccount?: (string | null) | Customer;
-  /**
-   * Empty if the customer has never signed in.
-   */
   lastLoginAt?: string | null;
   updatedAt: string;
   passkeys?:
@@ -2879,121 +2462,34 @@ export interface CustomerTag {
  */
 export interface CartRule {
   id: string;
-  /**
-   * Internal name for this rule (e.g., Free Delivery Over $50)
-   */
   name: string;
-  /**
-   * Name of the offer shown to customers in the cart and order (e.g. 'Free delivery over AED 300'). Falls back to the internal name.
-   */
   description?: string | null;
-  /**
-   * Type of cart rule
-   */
   ruleType: 'free_delivery' | 'discount' | 'free_gift' | 'buy_x_get_y';
-  /**
-   * What triggers this rule
-   */
   triggerType: 'min_amount' | 'min_quantity' | 'specific_product' | 'collection';
-  /**
-   * Who this rule applies to
-   */
   applicability: 'all' | 'specific_customers' | 'customer_groups';
-  /**
-   * Minimum amount or quantity required
-   */
   triggerValue?: number | null;
-  /**
-   * Select specific products that trigger this rule
-   */
   triggerProducts?: (string | Product)[] | null;
-  /**
-   * Select categories that trigger this rule
-   */
   triggerCollection?: (string | Collection)[] | null;
-  /**
-   * Type of discount
-   */
   discountType?: ('fixed' | 'percentage') | null;
-  /**
-   * Discount amount or percentage
-   */
   discountValue?: number | null;
-  /**
-   * When several discount rules match the cart, only the largest one applies, unless they are marked to combine (e.g. 2 bags -10% and 3 bags -15% should not add up).
-   */
   stackable?: boolean | null;
-  /**
-   * Product to give for free
-   */
   freeGiftProduct?: (string | null) | Product;
-  /**
-   * Quantity of gift to give
-   */
   freeGiftQuantity?: number | null;
-  /**
-   * Buy quantity
-   */
   buyXGetYBuyQuantity?: number | null;
-  /**
-   * Leave empty to count every product of the trigger above, e.g. any coffee size from the selected products or collection
-   */
   buyXGetYBuyProduct?: (string | null) | Product;
-  /**
-   * Get quantity (discount or free)
-   */
   buyXGetYGetQuantity?: number | null;
-  /**
-   * Product the customer gets (leave empty for the same product). A free reward that isn't in the cart is added automatically.
-   */
   buyXGetYGetProduct?: (string | null) | Product;
-  /**
-   * Discount type for the get product
-   */
   buyXGetYDiscountType?: ('free' | 'fixed' | 'percentage') | null;
-  /**
-   * Discount amount or percentage
-   */
   buyXGetYDiscountValue?: number | null;
-  /**
-   * Select specific customers
-   */
   customers?: (string | Customer)[] | null;
-  /**
-   * Select customer groups
-   */
   customerGroups?: (string | CustomerGroup)[] | null;
-  /**
-   * Higher priority rules are applied first (0 = lowest)
-   */
   priority: number;
-  /**
-   * Shown in the cart until the rule applies, for amount/quantity triggers. Use {amount} or {quantity} for what is missing, e.g. 'Add {amount} more for free delivery'
-   */
   upsellMessage?: string | null;
-  /**
-   * Message shown when rule is active (e.g., 'You qualify for free delivery!')
-   */
   activeMessage?: string | null;
-  /**
-   * Rule status
-   */
   status: 'active' | 'inactive' | 'expired';
-  /**
-   * Date when rule becomes active
-   */
   startDate: string;
-  /**
-   * Date when rule expires (leave empty for no expiry)
-   */
   expiryDate?: string | null;
-  /**
-   * Total usage limit (leave empty for unlimited)
-   */
   usageLimit?: number | null;
-  /**
-   * Number of times this rule has been used
-   */
   timesUsed: number;
   updatedAt: string;
   createdAt: string;
@@ -3004,97 +2500,31 @@ export interface CartRule {
  */
 export interface Shipping {
   id: string;
-  /**
-   * e.g., Standard Shipping, Express Delivery
-   */
   name: string;
-  /**
-   * Label displayed to customers (e.g., 'Standard - 5-7 days')
-   */
   label: string;
-  /**
-   * Optional description of the shipping method
-   */
   description?: string | null;
-  /**
-   * Select the country this shipping method applies to
-   */
   country: string | Country;
-  /**
-   * Choose whether this applies to all cities or specific ones
-   */
   citiesType: 'all' | 'specific';
-  /**
-   * Define specific cities for this shipping method
-   */
   specificCities?:
     | {
-        /**
-         * City name
-         */
         city: string;
-        /**
-         * City code or slug to match the customer's city
-         */
         code: string;
-        /**
-         * Shipping cost for this city (e.g., 5.00 for $5)
-         */
         cost: number;
-        /**
-         * Minimum delivery days
-         */
         estimatedDaysMin: number;
-        /**
-         * Maximum delivery days
-         */
         estimatedDaysMax: number;
-        /**
-         * Enable or disable shipping to this city
-         */
         active?: boolean | null;
-        /**
-         * Order amount for free shipping (optional)
-         */
         freeThreshold?: number | null;
         id?: string | null;
       }[]
     | null;
-  /**
-   * Shipping cost in currency units (e.g., 5.00 for $5)
-   */
   cost: number;
-  /**
-   * Minimum delivery days
-   */
   estimatedDaysMin: number;
-  /**
-   * Maximum delivery days
-   */
   estimatedDaysMax: number;
-  /**
-   * Whether this shipping cost is subject to tax
-   */
   taxable?: boolean | null;
-  /**
-   * Tax rate as percentage (e.g., 8.7 for 8.7%)
-   */
   taxRate?: number | null;
-  /**
-   * Order amount above which shipping is free (leave empty for no free shipping)
-   */
   freeThreshold?: number | null;
-  /**
-   * Enable or disable this shipping method
-   */
   active?: boolean | null;
-  /**
-   * This shipping method will only be available in the selected sales channels.
-   */
   salesChannel: string | SalesChannel;
-  /**
-   * Order in which to display shipping options
-   */
   sortOrder?: number | null;
   createdAt: string;
   updatedAt: string;
@@ -3105,17 +2535,8 @@ export interface Shipping {
  */
 export interface PaymentMethod {
   id: string;
-  /**
-   * Internal name for the payment method (e.g., 'Credit Card', 'PayPal')
-   */
   name: string;
-  /**
-   * Label visible to customers at checkout
-   */
   label: string;
-  /**
-   * Type of payment method
-   */
   type: 'stripe' | 'cod' | 'mamo-pay';
   stripeSettings?: {
     publishableKey: string;
@@ -3149,33 +2570,12 @@ export interface PaymentMethod {
     webhookId?: string | null;
     testWebhookId?: string | null;
   };
-  /**
-   * This payment method will only be available in the selected sales channels.
-   */
   salesChannels: (string | SalesChannel)[];
-  /**
-   * If the sales channel currency is not supported by the payment method, the currency conversion will be handled at checkout using the first supported currency.
-   */
   currencies?: (string | Currency)[] | null;
-  /**
-   * Internal description of this payment method
-   */
   description?: string | null;
-  /**
-   * Description visible to customers
-   */
   publicDescription?: string | null;
-  /**
-   * Enable or disable this payment method
-   */
   active?: boolean | null;
-  /**
-   * Order of this payment method in the list
-   */
   order?: number | null;
-  /**
-   * Images/icons for this payment method
-   */
   icons?:
     | {
         image: string | Media;
@@ -3195,9 +2595,6 @@ export interface Menu {
   slug?: string | null;
   slugLock?: boolean | null;
   publishedOn?: string | null;
-  /**
-   * Use {locale} in custom URLs to have them adapt based on the current locale
-   */
   navItems?:
     | {
         link: {
@@ -3227,9 +2624,6 @@ export interface Menu {
                 relationTo: 'product-brands';
                 value: string | ProductBrand;
               } | null);
-          /**
-           * use {locale} to insert the current locale code into the URL
-           */
           url?: string | null;
           newTab?: boolean | null;
           label: string;
@@ -3247,13 +2641,7 @@ export interface Menu {
 export interface TaxRate {
   id: string;
   name: string;
-  /**
-   * Choose if this is a default tax rate or specific to certain shipping countries
-   */
   taxType: 'default' | 'specific';
-  /**
-   * Select countries from shipping methods
-   */
   countries?: (string | Country)[] | null;
   rate?: number | null;
   code?: string | null;
@@ -3267,21 +2655,9 @@ export interface TaxRate {
 export interface Payment {
   id: string;
   order: string | Order;
-  /**
-   * Amount paid in the customer currency
-   */
   amount: number;
-  /**
-   * Customer currency used for this payment
-   */
   currency: string | Currency;
-  /**
-   * Amount converted to sales channel's default currency
-   */
   amountInDefaultCurrency: number;
-  /**
-   * Sales channel's default currency at time of payment
-   */
   defaultCurrency?: (string | null) | Currency;
   status?: ('pending' | 'success' | 'failed' | 'refunded') | null;
   gateway?: string | null;
@@ -3296,9 +2672,6 @@ export interface Payment {
     | number
     | boolean
     | null;
-  /**
-   * This payment method will only be available in the selected sales channels.
-   */
   salesChannel: string | SalesChannel;
   updatedAt: string;
   createdAt: string;
@@ -3313,30 +2686,15 @@ export interface Cart {
     | {
         product: string | Product;
         quantity: number;
-        /**
-         * Price of the product at the time it was added to the cart
-         */
         price: number;
-        /**
-         * Sale price of the product at the time it was added to the cart
-         */
         salePrice?: number | null;
-        /**
-         * Selected variant options
-         */
         variantOptions?:
           | {
               option: string | ProductOption;
-              /**
-               * Selected value for this option (e.g., 'Red', 'Large')
-               */
               value: string;
               id?: string | null;
             }[]
           | null;
-        /**
-         * Products the customer chose for a bundle
-         */
         bundleChoices?:
           | {
               group: string;
@@ -3347,34 +2705,24 @@ export interface Cart {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Unique cart identifier (generated automatically)
-   */
   cartId: string;
-  /**
-   * Customer linked when logged in
-   */
   customer?: (string | null) | Customer;
-  /**
-   * Unique session identifier for anonymous carts
-   */
   sessionId?: string | null;
-  /**
-   * Cart status
-   */
   status: 'active' | 'abandoned' | 'completed';
-  /**
-   * Date when cart expires and becomes abandoned
-   */
   expiryDate: string;
-  /**
-   * Applied coupon code
-   */
+  lastReminderAt?: string | null;
+  remindersSent?: number | null;
   appliedCoupon?: (string | null) | Coupon;
-  /**
-   * Applied cart rules
-   */
   appliedRules?: (string | CartRule)[] | null;
+  activity?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3384,65 +2732,20 @@ export interface Cart {
  */
 export interface Coupon {
   id: string;
-  /**
-   * Coupon code (e.g., SUMMER20)
-   */
   code: string;
-  /**
-   * Internal description of the coupon
-   */
   description?: string | null;
-  /**
-   * Type of discount
-   */
   discountType: 'fixed' | 'percentage';
-  /**
-   * Discount amount (fixed currency) or percentage (0-100)
-   */
   discountValue: number;
-  /**
-   * Who can use this coupon
-   */
   applicability: 'all' | 'specific_customers' | 'customer_groups';
-  /**
-   * Select specific customers who can use this coupon
-   */
   customers?: (string | User)[] | null;
-  /**
-   * Select customer groups that can use this coupon
-   */
   customerGroups?: (string | CustomerGroup)[] | null;
-  /**
-   * Minimum cart total to apply coupon (leave empty for no minimum)
-   */
   minimumPurchase?: number | null;
-  /**
-   * Allow this coupon to be combined with product discounts
-   */
   canCombineWithProductDiscounts: boolean;
-  /**
-   * Total number of times coupon can be used (leave empty for unlimited)
-   */
   usageLimit?: number | null;
-  /**
-   * How many times a single customer can use this coupon
-   */
   usagePerCustomer?: number | null;
-  /**
-   * Number of times this coupon has been used
-   */
   timesUsed: number;
-  /**
-   * Coupon status
-   */
   status: 'active' | 'inactive' | 'expired';
-  /**
-   * Date when coupon becomes active
-   */
   startDate: string;
-  /**
-   * Date when coupon expires (leave empty for no expiry)
-   */
   expiryDate?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -3453,17 +2756,8 @@ export interface Coupon {
  */
 export interface Wishlist {
   id: string;
-  /**
-   * Unique wishlist identifier for anonymous users
-   */
   wishlistId: string;
-  /**
-   * Customer linked when logged in
-   */
   customer?: (string | null) | Customer;
-  /**
-   * Session identifier for anonymous wishlists
-   */
   sessionId?: string | null;
   items?:
     | {
@@ -3486,9 +2780,6 @@ export interface EmailTemplate {
   body: string;
   category?: string | null;
   enabled?: boolean | null;
-  /**
-   * Determines when this email is sent.
-   */
   type:
     | 'new_order'
     | 'cancelled_order'
@@ -3505,16 +2796,24 @@ export interface EmailTemplate {
     | 'customer_new_account'
     | 'customer_verify_email'
     | 'customer_reset_password'
-    | 'customer_login_code';
+    | 'customer_login_code'
+    | 'customer_abandoned_order'
+    | 'customer_abandoned_cart';
   subject: string;
-  /**
-   * Who receives this alert?
-   */
   staffRecipients?: (string | User)[] | null;
-  /**
-   * comma separated email addresses to BCC on this email
-   */
   bccAddress?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translations".
+ */
+export interface Translation {
+  id: string;
+  key: string;
+  value?: string | null;
+  domain?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3536,8 +2835,61 @@ export interface EmailLog {
   createdAt: string;
 }
 /**
- * Send visitors of an old address to a new one: a page, product, collection or post, or any address. The old address is written from the shop's root, like /old-page.
+ * Work the store does on a schedule. Each run is logged; open a job to see its runs.
  *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cron-jobs".
+ */
+export interface CronJob {
+  id: string;
+  key?: string | null;
+  name: string;
+  description?: string | null;
+  status?: ('active' | 'paused' | 'stopped' | 'off') | null;
+  everyMinutes?: number | null;
+  lastRunAt?: string | null;
+  lastRunStatus?: ('ok' | 'failed' | 'stopped' | 'skipped') | null;
+  lastRunSummary?: string | null;
+  lastRunMs?: number | null;
+  nextRunAt?: string | null;
+  runningSince?: string | null;
+  stopRequested?: boolean | null;
+  runs?: {
+    docs?: (string | CronJobRun)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cron-job-runs".
+ */
+export interface CronJobRun {
+  id: string;
+  job?: (string | null) | CronJob;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  durationMs?: number | null;
+  trigger?: ('schedule' | 'server-cron' | 'manual') | null;
+  status?: ('running' | 'ok' | 'failed' | 'stopped' | 'skipped') | null;
+  by?: string | null;
+  summary?: string | null;
+  error?: string | null;
+  items?:
+    | {
+        label?: string | null;
+        result?: string | null;
+        note?: string | null;
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
@@ -3565,9 +2917,6 @@ export interface Redirect {
         } | null);
     url?: string | null;
   };
-  /**
-   * 301 for a move that stays; 302 for a short while.
-   */
   type: '301' | '302';
   updatedAt: string;
   createdAt: string;
@@ -3590,391 +2939,149 @@ export interface FormSubmission {
   createdAt: string;
 }
 /**
- * API keys control which collections, resources, tools, and prompts MCP clients can access
- *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-mcp-api-keys".
  */
 export interface PayloadMcpApiKey {
   id: string;
-  /**
-   * The user that the API key is associated with.
-   */
   user: string | User;
-  /**
-   * A useful label for the API key.
-   */
   label?: string | null;
-  /**
-   * The purpose of the API key.
-   */
   description?: string | null;
   products?: {
-    /**
-     * Allow clients to find products.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create products.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update products.
-     */
     update?: boolean | null;
   };
   productMedia?: {
-    /**
-     * Allow clients to find product-media.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update product-media.
-     */
     update?: boolean | null;
   };
   collections?: {
-    /**
-     * Allow clients to find collections.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create collections.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update collections.
-     */
     update?: boolean | null;
   };
   productBrands?: {
-    /**
-     * Allow clients to find product-brands.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create product-brands.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update product-brands.
-     */
     update?: boolean | null;
   };
   productTags?: {
-    /**
-     * Allow clients to find product-tags.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create product-tags.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update product-tags.
-     */
     update?: boolean | null;
   };
   productOptions?: {
-    /**
-     * Allow clients to find product-options.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create product-options.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update product-options.
-     */
     update?: boolean | null;
   };
   productReviews?: {
-    /**
-     * Allow clients to find product-reviews.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create product-reviews.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update product-reviews.
-     */
     update?: boolean | null;
   };
   pages?: {
-    /**
-     * Allow clients to find pages.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create pages.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update pages.
-     */
     update?: boolean | null;
   };
   posts?: {
-    /**
-     * Allow clients to find posts.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create posts.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update posts.
-     */
     update?: boolean | null;
   };
   categories?: {
-    /**
-     * Allow clients to find categories.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create categories.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update categories.
-     */
     update?: boolean | null;
   };
   tags?: {
-    /**
-     * Allow clients to find tags.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create tags.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update tags.
-     */
     update?: boolean | null;
   };
   media?: {
-    /**
-     * Allow clients to find media.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update media.
-     */
     update?: boolean | null;
   };
   menu?: {
-    /**
-     * Allow clients to find menu.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create menu.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update menu.
-     */
     update?: boolean | null;
   };
   translations?: {
-    /**
-     * Allow clients to find translations.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create translations.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update translations.
-     */
     update?: boolean | null;
   };
   redirects?: {
-    /**
-     * Allow clients to find redirects.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create redirects.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update redirects.
-     */
     update?: boolean | null;
-    /**
-     * Allow clients to delete redirects.
-     */
     delete?: boolean | null;
   };
   emailTemplates?: {
-    /**
-     * Allow clients to find email-templates.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update email-templates.
-     */
     update?: boolean | null;
   };
   orders?: {
-    /**
-     * Allow clients to find orders.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update orders.
-     */
     update?: boolean | null;
   };
   customers?: {
-    /**
-     * Allow clients to find customers.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update customers.
-     */
     update?: boolean | null;
   };
   coupons?: {
-    /**
-     * Allow clients to find coupons.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create coupons.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update coupons.
-     */
     update?: boolean | null;
   };
   cartRules?: {
-    /**
-     * Allow clients to find cart-rules.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create cart-rules.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update cart-rules.
-     */
     update?: boolean | null;
   };
   shipping?: {
-    /**
-     * Allow clients to find shipping.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create shipping.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update shipping.
-     */
     update?: boolean | null;
   };
   currency?: {
-    /**
-     * Allow clients to find currency.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update currency.
-     */
     update?: boolean | null;
   };
   country?: {
-    /**
-     * Allow clients to find country.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update country.
-     */
     update?: boolean | null;
   };
   taxRate?: {
-    /**
-     * Allow clients to find tax-rate.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to create tax-rate.
-     */
     create?: boolean | null;
-    /**
-     * Allow clients to update tax-rate.
-     */
     update?: boolean | null;
   };
   salesChannel?: {
-    /**
-     * Allow clients to find sales-channel.
-     */
     find?: boolean | null;
   };
   settings?: {
-    /**
-     * Allow clients to find settings global.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update settings global.
-     */
     update?: boolean | null;
   };
   ecommerceSettings?: {
-    /**
-     * Allow clients to find ecommerce-settings global.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update ecommerce-settings global.
-     */
     update?: boolean | null;
   };
   header?: {
-    /**
-     * Allow clients to find header global.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update header global.
-     */
     update?: boolean | null;
   };
   footer?: {
-    /**
-     * Allow clients to find footer global.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update footer global.
-     */
     update?: boolean | null;
   };
   apps?: {
-    /**
-     * Allow clients to find apps global.
-     */
     find?: boolean | null;
-    /**
-     * Allow clients to update apps global.
-     */
     update?: boolean | null;
   };
   'payload-mcp-tool'?: {
@@ -4196,10 +3303,6 @@ export interface PayloadLockedDocument {
         value: string | Tag;
       } | null)
     | ({
-        relationTo: 'translations';
-        value: string | Translation;
-      } | null)
-    | ({
         relationTo: 'store';
         value: string | Store;
       } | null)
@@ -4222,10 +3325,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'customer-tags';
         value: string | CustomerTag;
-      } | null)
-    | ({
-        relationTo: 'users';
-        value: string | User;
       } | null)
     | ({
         relationTo: 'menu';
@@ -4280,8 +3379,24 @@ export interface PayloadLockedDocument {
         value: string | EmailTemplate;
       } | null)
     | ({
+        relationTo: 'translations';
+        value: string | Translation;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: string | User;
+      } | null)
+    | ({
         relationTo: 'email-logs';
         value: string | EmailLog;
+      } | null)
+    | ({
+        relationTo: 'cron-jobs';
+        value: string | CronJob;
+      } | null)
+    | ({
+        relationTo: 'cron-job-runs';
+        value: string | CronJobRun;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -5307,17 +4422,6 @@ export interface TagsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "translations_select".
- */
-export interface TranslationsSelect<T extends boolean = true> {
-  key?: T;
-  value?: T;
-  domain?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "store_select".
  */
 export interface StoreSelect<T extends boolean = true> {
@@ -5359,6 +4463,8 @@ export interface OrdersSelect<T extends boolean = true> {
   orderCounter?: T;
   orderedBy?: T;
   claimedBy?: T;
+  lastReminderAt?: T;
+  remindersSent?: T;
   salesChannel?: T;
   source?: T;
   status?: T;
@@ -5454,6 +4560,7 @@ export interface OrdersSelect<T extends boolean = true> {
         isDefaultBilling?: T;
         countryName?: T;
       };
+  activity?: T;
   cjOrder?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5491,6 +4598,7 @@ export interface CustomersSelect<T extends boolean = true> {
   createdAt?: T;
   isTestCustomer?: T;
   hasAccount?: T;
+  remindersOptOut?: T;
   parentAccount?: T;
   lastLoginAt?: T;
   updatedAt?: T;
@@ -5571,32 +4679,6 @@ export interface CustomerTagsSelect<T extends boolean = true> {
   description?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  name?: T;
-  roles?: T;
-  skipSync?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -5897,8 +4979,11 @@ export interface CartSelect<T extends boolean = true> {
   sessionId?: T;
   status?: T;
   expiryDate?: T;
+  lastReminderAt?: T;
+  remindersSent?: T;
   appliedCoupon?: T;
   appliedRules?: T;
+  activity?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5997,6 +5082,43 @@ export interface EmailTemplatesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "translations_select".
+ */
+export interface TranslationsSelect<T extends boolean = true> {
+  key?: T;
+  value?: T;
+  domain?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users_select".
+ */
+export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  roles?: T;
+  skipSync?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "email-logs_select".
  */
 export interface EmailLogsSelect<T extends boolean = true> {
@@ -6008,6 +5130,53 @@ export interface EmailLogsSelect<T extends boolean = true> {
   replyTo?: T;
   status?: T;
   error?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cron-jobs_select".
+ */
+export interface CronJobsSelect<T extends boolean = true> {
+  key?: T;
+  name?: T;
+  description?: T;
+  status?: T;
+  everyMinutes?: T;
+  lastRunAt?: T;
+  lastRunStatus?: T;
+  lastRunSummary?: T;
+  lastRunMs?: T;
+  nextRunAt?: T;
+  runningSince?: T;
+  stopRequested?: T;
+  runs?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cron-job-runs_select".
+ */
+export interface CronJobRunsSelect<T extends boolean = true> {
+  job?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  durationMs?: T;
+  trigger?: T;
+  status?: T;
+  by?: T;
+  summary?: T;
+  error?: T;
+  items?:
+    | T
+    | {
+        label?: T;
+        result?: T;
+        note?: T;
+        url?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -6484,45 +5653,37 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface EcommerceSettings {
   id: string;
-  /**
-   * Allow customers to place orders without creating an account
-   */
   enableGuestCheckout?: boolean | null;
-  /**
-   * Template for generating order IDs. Available variables: {YYYY} - year, {MM} - month, {DD} - day, {COUNTER} - sequential number
-   */
   orderIdTemplate: string;
-  /**
-   * The starting number for order IDs (e.g., 1000 will start from ORD-20260107-1000)
-   */
   startOrderIdFrom: number;
-  /**
-   * Allow customers to add notes to their orders
-   */
   allowOrderNotes?: boolean | null;
+  abandonedOrders?: {
+    enabled?: boolean | null;
+    firstAfterMinutes?: number | null;
+    secondAfterHours?: number | null;
+    maxAgeDays?: number | null;
+  };
+  abandonedCarts?: {
+    enabled?: boolean | null;
+    afterHours?: number | null;
+    maxAgeDays?: number | null;
+  };
+  cartCleanup?: {
+    enabled?: boolean | null;
+    emptyAfterHours?: number | null;
+    deleteAfterDays?: number | null;
+  };
   returns?: {
     policy?: ('unset' | 'days' | 'none') | null;
-    /**
-     * Counted from delivery.
-     */
     days?: number | null;
     fees?: ('free' | 'customer') | null;
     method?: ('mail' | 'store' | 'pickup') | null;
   };
-  /**
-   * Days between an order and its dispatch, added to each shipping method's delivery days for Google. Left empty, 0 to 1 day is assumed.
-   */
   handlingDays?: {
     min?: number | null;
     max?: number | null;
   };
-  /**
-   * Icons with short promises shown under the buy box on every product page.
-   */
   showProductHighlights?: boolean | null;
-  /**
-   * Leave empty to show the built-in four (Best Price, Free Shipping, 100% Quality Guarantee, Rich & Earthy Tones).
-   */
   productHighlights?:
     | {
         title: string;
@@ -6542,13 +5703,7 @@ export interface EcommerceSettings {
           text: string;
           link?: {
             type?: ('reference' | 'custom') | null;
-            /**
-             * Choose how the link size.
-             */
             size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-            /**
-             * Choose how the link should be rendered.
-             */
             appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
             reference?:
               | ({
@@ -6575,9 +5730,6 @@ export interface EcommerceSettings {
                   relationTo: 'product-brands';
                   value: string | ProductBrand;
                 } | null);
-            /**
-             * use {locale} to insert the current locale code into the URL
-             */
             url?: string | null;
             newTab?: boolean | null;
             label?: string | null;
@@ -6593,6 +5745,16 @@ export interface EcommerceSettings {
         }[]
       | null;
   };
+  activeApps?: ('google-merchant' | 'cj-dropshipping' | 'loyalty' | 'shopify-catalog' | 'catalog')[] | null;
+  appSettings?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -6602,25 +5764,10 @@ export interface EcommerceSettings {
  */
 export interface Settings {
   id: string;
-  /**
-   * The main title of your website
-   */
   siteTitle: string;
-  /**
-   * A brief description of your website for search engines and social media
-   */
   siteDescription: string;
-  /**
-   * Comma-separated keywords relevant to your site (e.g., 'ecommerce, fashion, clothing')
-   */
   siteKeywords?: string | null;
-  /**
-   * Format for displaying dates throughout the site (e.g., 'MMM dd, yyyy')
-   */
   dateFormat?: string | null;
-  /**
-   * Default country code for phone number inputs (e.g., '+1' for USA)
-   */
   defaultPhoneCountryCode?:
     | (
         | '+1'
@@ -6674,269 +5821,71 @@ export interface Settings {
         | '+64'
       )
     | null;
-  /**
-   * Site favicon (.ico, .png, or .svg format, 32x32 pixels recommended)
-   */
   favicon?: (string | null) | Media;
-  /**
-   * Apple touch icon for iOS devices (180x180 pixels recommended)
-   */
   appleTouchIcon?: (string | null) | Media;
-  /**
-   * Android icon for home screen (192x192 pixels recommended)
-   */
   androidIcon?: (string | null) | Media;
-  /**
-   * Lists the shop at /.well-known/ard.json and answers AI agents at /mcp with the catalogue as visitors see it: products, prices, stock and categories. Read-only: never customers, orders or the admin.
-   */
   agentDiscovery?: boolean | null;
-  /**
-   * When a product, page, post or collection is published, changed or deleted, Bing, Yandex and the other engines that use IndexNow are told within seconds, in every language of the store. Google does not use IndexNow; it reads the sitemap.
-   */
   indexNow?: boolean | null;
-  /**
-   * Made by the store when IndexNow is turned on; nothing to enter. It is shown at /indexnow.txt, which is how the search engines know the addresses the store sends are its own.
-   */
   indexNowKey?: string | null;
-  /**
-   * Template for page titles. Use %s as placeholder for page title and {siteName} for site name
-   */
   seoTitleTemplate?: string | null;
-  /**
-   * Default title when no specific title is set
-   */
   defaultSeoTitle?: string | null;
-  /**
-   * Default description when no specific description is set
-   */
   defaultSeoDescription?: string | null;
-  /**
-   * Default image for social media sharing (1200x630 recommended)
-   */
   defaultSeoImage?: (string | null) | Media;
-  /**
-   * Don't add {siteName} here, it will be appended automatically from the SEO Title Template setting. Use %s for the base title and %d for the page number
-   */
   defaultSeoPaginationTitle?: string | null;
-  /**
-   * If enabled, this website will be marked with noindex for search engines
-   */
   noIndex?: boolean | null;
-  /**
-   * SEO title for the blog page
-   */
   blogPageTitle?: string | null;
-  /**
-   * SEO description for the blog page
-   */
   blogPageDescription?: string | null;
-  /**
-   * SEO title for the create account page
-   */
   createAccountPageTitle?: string | null;
-  /**
-   * SEO description for the create account page
-   */
   createAccountPageDescription?: string | null;
-  /**
-   * SEO title for the login page
-   */
   loginPageTitle?: string | null;
-  /**
-   * SEO description for the login page
-   */
   loginPageDescription?: string | null;
-  /**
-   * SEO title for the recover password page
-   */
   recoverPasswordPageTitle?: string | null;
-  /**
-   * SEO description for the recover password page
-   */
   recoverPasswordPageDescription?: string | null;
-  /**
-   * SEO title for the resend verification email page
-   */
   resendVerificationEmailPageTitle?: string | null;
-  /**
-   * SEO description for the resend verification email page
-   */
   resendVerificationEmailPageDescription?: string | null;
-  /**
-   * SEO title for the reset password page
-   */
   resetPasswordPageTitle?: string | null;
-  /**
-   * SEO description for the reset password page
-   */
   resetPasswordPageDescription?: string | null;
-  /**
-   * SEO title for the verify email page
-   */
   verifyEmailPageTitle?: string | null;
-  /**
-   * SEO description for the verify email page
-   */
   verifyEmailPageDescription?: string | null;
-  /**
-   * SEO title for the account page
-   */
   accountPageTitle?: string | null;
-  /**
-   * SEO description for the account page
-   */
   accountPageDescription?: string | null;
-  /**
-   * SEO title for the addresses page
-   */
   addressesPageTitle?: string | null;
-  /**
-   * SEO description for the addresses page
-   */
   addressesPageDescription?: string | null;
-  /**
-   * SEO title for the orders page
-   */
   ordersPageTitle?: string | null;
-  /**
-   * SEO description for the orders page
-   */
   ordersPageDescription?: string | null;
-  /**
-   * SEO title for the profile page
-   */
   profilePageTitle?: string | null;
-  /**
-   * SEO description for the profile page
-   */
   profilePageDescription?: string | null;
-  /**
-   * SEO title for the collections page
-   */
   collectionsPageTitle?: string | null;
-  /**
-   * SEO description for the collections page
-   */
   collectionsPageDescription?: string | null;
-  /**
-   * SEO title for the brands page
-   */
   brandsPageTitle?: string | null;
-  /**
-   * SEO description for the brands page
-   */
   brandsPageDescription?: string | null;
-  /**
-   * SEO title for the products page
-   */
   productsPageTitle?: string | null;
-  /**
-   * SEO description for the products page
-   */
   productsPageDescription?: string | null;
-  /**
-   * SEO title for the product tags page
-   */
   productTagsPageTitle?: string | null;
-  /**
-   * SEO description for the product tags page
-   */
   productTagsPageDescription?: string | null;
-  /**
-   * SEO title for the categories page
-   */
   categoriesPageTitle?: string | null;
-  /**
-   * SEO description for the categories page
-   */
   categoriesPageDescription?: string | null;
-  /**
-   * SEO title for the tags page
-   */
   tagsPageTitle?: string | null;
-  /**
-   * SEO description for the tags page
-   */
   tagsPageDescription?: string | null;
-  /**
-   * SEO title for the cart page
-   */
   cartPageTitle?: string | null;
-  /**
-   * SEO description for the cart page
-   */
   cartPageDescription?: string | null;
-  /**
-   * SEO title for the checkout page
-   */
   checkoutPageTitle?: string | null;
-  /**
-   * SEO description for the checkout page
-   */
   checkoutPageDescription?: string | null;
-  /**
-   * SEO title for the logout page
-   */
   logoutPageTitle?: string | null;
-  /**
-   * SEO description for the logout page
-   */
   logoutPageDescription?: string | null;
-  /**
-   * Default sender email address for all outgoing emails
-   */
   fromEmail?: string | null;
-  /**
-   * Default sender name for all outgoing emails
-   */
   fromName?: string | null;
-  /**
-   * Enable SMTP to send emails
-   */
   smtpEnabled?: boolean | null;
-  /**
-   * SMTP server hostname (e.g., smtp.gmail.com)
-   */
   smtpHost?: string | null;
-  /**
-   * SMTP port number (typically 587 for TLS or 465 for SSL)
-   */
   smtpPort?: number | null;
-  /**
-   * Enable SSL/TLS encryption for SMTP connection
-   */
   smtpSecure?: boolean | null;
-  /**
-   * Username for SMTP authentication
-   */
   smtpUsername?: string | null;
-  /**
-   * Password for SMTP authentication
-   */
   smtpPassword?: string | null;
-  /**
-   * Logo to display at the top of emails (recommended: max 600px wide, optimal height: 80-100px)
-   */
   emailLogo?: (string | null) | Media;
-  /**
-   * Choose a color for this email theme
-   */
   emailThemeColor?: string | null;
-  /**
-   * Business address to display in email footer
-   */
   emailFooterAddress?: string | null;
-  /**
-   * Contact email to display in email footer
-   */
   emailFooterEmail?: string | null;
-  /**
-   * Phone number to display in email footer
-   */
   emailFooterPhone?: string | null;
-  /**
-   * Additional custom HTML to append at the end of all emails (e.g., social media links, legal text)
-   */
   emailFooterHtml?: {
     root: {
       type: string;
@@ -6956,22 +5905,13 @@ export interface Settings {
    * Simple list of variant values
    */
   locales?: string[];
-  /**
-   * Enable email notifications when product reviews are submitted
-   */
   reviewNotificationsEnabled?: boolean | null;
-  /**
-   * Add email addresses that should receive product review notifications
-   */
   reviewNotificationEmails?:
     | {
         email: string;
         id?: string | null;
       }[]
     | null;
-  /**
-   * Template for review notification emails. Use {productName}, {reviewAuthor}, {reviewRating}, {reviewContent}, {timestamp} as placeholders
-   */
   reviewNotificationTemplate?: {
     root: {
       type: string;
@@ -6989,61 +5929,25 @@ export interface Settings {
   } | null;
   emailCodeSettings?: {
     enabled?: boolean | null;
-    /**
-     * Customers are asked for their email and get a 6-digit code. Signing in with a password stays one click away.
-     */
     default?: boolean | null;
-    /**
-     * When someone without an account enters the code, an account is made for them. Unticked, only existing customers can sign in with a code.
-     */
     createAccounts?: boolean | null;
   };
   phoneCodeSettings?: {
     enabled?: boolean | null;
     channel?: ('whatsapp_sms' | 'whatsapp' | 'sms') | null;
-    /**
-     * WhatsApp codes are sent through PubSub, from your own WhatsApp number. In PubSub: Account → API key. Kept secret: it is never shown to visitors or AI tools.
-     */
     pubsubApiKey?: string | null;
-    /**
-     * In PubSub: the app that has your WhatsApp number, on its settings page.
-     */
     pubsubAppKey?: string | null;
-    /**
-     * The ID of the WhatsApp number that sends the codes, as PubSub lists it.
-     */
     pubsubPhoneNumberId?: string | null;
-    /**
-     * The name of the number's approved authentication template (the kind with a Copy code button), as Meta shows it.
-     */
     pubsubTemplate?: string | null;
-    /**
-     * The template's language code, like en or en_US.
-     */
     pubsubLanguage?: string | null;
-    /**
-     * SMS codes are sent through Twilio. In the Twilio Console, on the account's home page. Starts with AC.
-     */
     accountSid?: string | null;
-    /**
-     * Next to the Account SID in the Twilio Console. Kept secret: it is never shown to visitors or AI tools.
-     */
     authToken?: string | null;
-    /**
-     * In the Twilio Console: Verify → Services → Create new, then copy its Service SID. Starts with VA.
-     */
     verifyServiceSid?: string | null;
-    /**
-     * When a number has no account yet, the customer adds their email once and an account is made. Unticked, only customers who already saved this number can sign in with it.
-     */
     createAccounts?: boolean | null;
   };
   googleSettings?: {
     enabled?: boolean | null;
     clientId?: string | null;
-    /**
-     * From Google Cloud Console
-     */
     clientSecret?: string | null;
   };
   appleSettings?: {
@@ -7060,17 +5964,8 @@ export interface Settings {
   };
   webauthnSettings?: {
     enabled?: boolean | null;
-    /**
-     * Friendly name shown during registration (e.g. Your Shop)
-     */
     rpName?: string | null;
-    /**
-     * Registrable domain (e.g. example.com). If empty, it will be derived from request host.
-     */
     rpID?: string | null;
-    /**
-     * Optional list of allowed origins for deriving fallback origins. Include NEXT_PUBLIC_SERVER_URL if used.
-     */
     allowedOrigins?:
       | {
           origin?: string | null;
@@ -7079,100 +5974,34 @@ export interface Settings {
       | null;
     attestationType?: ('none' | 'indirect' | 'direct') | null;
     userVerification?: ('required' | 'preferred' | 'discouraged') | null;
-    /**
-     * Time-to-live for registration/auth challenges in seconds (default: 300)
-     */
     challengeTTLSeconds?: number | null;
   };
-  /**
-   * Your Twitter username (without @)
-   */
   twitterHandle?: string | null;
-  /**
-   * Facebook App ID for Open Graph
-   */
   facebookAppId?: string | null;
   ogType?: ('website' | 'article') | null;
-  /**
-   * Toggle to enable or disable WhatsApp chat support on the site
-   */
   enableWhatsappChat?: boolean | null;
-  /**
-   * Link to enable WhatsApp chat support on the site
-   */
   whatsappChatLink?: string | null;
-  /**
-   * Select the AI model to use for content generation
-   */
   aiModel?:
     | ('gemini-2.0-flash' | 'gemini-2.5-flash' | 'gemini-2.0-flash-lite' | 'gemini-flash-latest' | 'gemini-pro-latest')
     | null;
-  /**
-   * API key for the selected AI service
-   */
   geminiTranslateApiKey?: string | null;
-  /**
-   * Enable Google Analytics 4 tracking via GTag
-   */
   gtagEnabled?: boolean | null;
-  /**
-   * Enable Google Consent Mode for GDPR compliance
-   */
   gtagConsentEnabled?: boolean | null;
-  /**
-   * Your Google Analytics 4 Measurement ID (e.g., GTM-XXXXXXXX)
-   */
   gtagId?: string | null;
-  /**
-   * URL to your privacy policy for consent purposes
-   */
   consentPrivacyPolicy?: (string | null) | Page;
-  /**
-   * Add this address as a Viewer in Google Analytics (Admin, Property access management) and as a user in Search Console (Settings, Users and permissions).
-   */
   googleCredentialsEmail?: string | null;
-  /**
-   * Paste the whole JSON key file. It is encrypted when saved and never shown again. Leave empty to keep the saved key.
-   */
   googleCredentials?: string | null;
   googleCredentialsRemove?: boolean | null;
   googlePropertyId?: string | null;
   googleSearchSite?: string | null;
-  /**
-   * PWA icon image (must be exactly 512x512 pixels, SVG/PNG/WebP only)
-   */
   manifestIcon?: (string | null) | Media;
-  /**
-   * Desktop PWA screenshot (must be exactly 1920x1080 pixels, landscape)
-   */
   desktopScreenshot?: (string | null) | Media;
-  /**
-   * Mobile PWA screenshot (must be exactly 1080x1920 pixels, portrait)
-   */
   mobileScreenshot?: (string | null) | Media;
-  /**
-   * Primary theme color for PWA (e.g., #000000)
-   */
   themeColor?: string | null;
-  /**
-   * Background color for PWA (e.g., #ffffff)
-   */
   backgroundColor?: string | null;
-  /**
-   * Navigation scope for the PWA (default: /)
-   */
   scope?: string | null;
-  /**
-   * Primary language for the PWA (default: en)
-   */
   lang?: string | null;
-  /**
-   * Text direction for the PWA
-   */
   dir?: ('ltr' | 'rtl') | null;
-  /**
-   * Unique identifier for the PWA
-   */
   pwaId?: string | null;
   onboarding?: {
     completedAt?: string | null;
@@ -7187,43 +6016,16 @@ export interface Settings {
  */
 export interface Header {
   id: string;
-  /**
-   * Select a menu to display in the header navigation
-   */
   menu?: (string | null) | Menu;
-  /**
-   * Select a menu to display in the header navigation
-   */
   'secondary-menu'?: (string | null) | Menu;
-  /**
-   * Logo to display in light mode. SVG recommended for best quality.
-   */
   logoLight?: (string | null) | Media;
-  /**
-   * Logo to display in dark mode. SVG recommended for best quality.
-   */
   logoDark?: (string | null) | Media;
-  /**
-   * Custom CSS classes to apply to the logo element
-   */
   logoClassName?: string | null;
-  /**
-   * Allow users to toggle between light and dark mode
-   */
   enableThemeSwitch?: boolean | null;
-  /**
-   * Default theme when users first visit the site
-   */
   defaultTheme?: ('light' | 'dark' | 'system') | null;
   buttonLink?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -7250,9 +6052,6 @@ export interface Header {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
@@ -7267,35 +6066,14 @@ export interface Header {
  */
 export interface Footer {
   id: string;
-  /**
-   * Optional title to display above the logo
-   */
   title?: string | null;
-  /**
-   * Logo to display in light mode. SVG recommended for best quality.
-   */
   logoLight?: (string | null) | Media;
-  /**
-   * Logo to display in dark mode. SVG recommended for best quality.
-   */
   logoDark?: (string | null) | Media;
-  /**
-   * Custom CSS classes to apply to the footer logo element
-   */
   logoClassName?: string | null;
-  /**
-   * Description text to display under the logo
-   */
   description?: string | null;
   footerButton?: {
     type?: ('reference' | 'custom') | null;
-    /**
-     * Choose how the link size.
-     */
     size?: ('xs' | 'sm' | 'default' | 'lg') | null;
-    /**
-     * Choose how the link should be rendered.
-     */
     appearance?: ('default' | 'destructive' | 'ghost' | 'outline' | 'link' | 'secondary') | null;
     reference?:
       | ({
@@ -7322,53 +6100,26 @@ export interface Footer {
           relationTo: 'product-brands';
           value: string | ProductBrand;
         } | null);
-    /**
-     * use {locale} to insert the current locale code into the URL
-     */
     url?: string | null;
     newTab?: boolean | null;
     label?: string | null;
   };
   footerMenus?:
     | {
-        /**
-         * Custom title for this menu section
-         */
         title: string;
-        /**
-         * Select a menu to display in this footer section
-         */
         menu?: (string | null) | Menu;
         id?: string | null;
       }[]
     | null;
   footerBottomMenu?: {
-    /**
-     * Select a menu to display in this footer section
-     */
     menu?: (string | null) | Menu;
   };
   footerForm?: {
-    /**
-     * Enable a form in the footer (e.g., newsletter signup, contact form)
-     */
     enable?: boolean | null;
-    /**
-     * Select which form to display in the footer
-     */
     form?: (string | null) | Form;
-    /**
-     * Optional custom title for the form section
-     */
     title?: string | null;
-    /**
-     * Optional description text above the form
-     */
     description?: string | null;
   };
-  /**
-   * Add links to your social media profiles to display in the footer
-   */
   socialMedia?:
     | {
         platform: 'facebook' | 'twitter' | 'instagram' | 'linkedin' | 'youtube' | 'tiktok' | 'github' | 'discord';
@@ -7376,13 +6127,7 @@ export interface Footer {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Copyright notice displayed at the bottom of the footer
-   */
   copyright?: string | null;
-  /**
-   * Custom CSS classes to apply to the footer element
-   */
   className?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -7397,9 +6142,6 @@ export interface Integrations {
   webhookUrl: string;
   environment?: ('prod' | 'dev') | null;
   secretToken?: string | null;
-  /**
-   * Choose an order to send as a test payload to n8n.
-   */
   testOrder?: (string | null) | Order;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -7412,13 +6154,7 @@ export interface Integrations {
  */
 export interface App {
   id: string;
-  /**
-   * Select which apps should be active.
-   */
   activeApps?: ('google-merchant' | 'cj-dropshipping' | 'loyalty' | 'shopify-catalog' | 'catalog')[] | null;
-  /**
-   * Internal JSON store for all app configurations. (Key = App Slug, Value = App Settings)
-   */
   appSettings?:
     | {
         [k: string]: unknown;
@@ -7433,6 +6169,19 @@ export interface App {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cron-settings".
+ */
+export interface CronSetting {
+  id: string;
+  runner?: ('builtin' | 'server') | null;
+  pausedAll?: boolean | null;
+  key?: string | null;
+  lastServerCallAt?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ecommerce-settings_select".
  */
 export interface EcommerceSettingsSelect<T extends boolean = true> {
@@ -7440,6 +6189,28 @@ export interface EcommerceSettingsSelect<T extends boolean = true> {
   orderIdTemplate?: T;
   startOrderIdFrom?: T;
   allowOrderNotes?: T;
+  abandonedOrders?:
+    | T
+    | {
+        enabled?: T;
+        firstAfterMinutes?: T;
+        secondAfterHours?: T;
+        maxAgeDays?: T;
+      };
+  abandonedCarts?:
+    | T
+    | {
+        enabled?: T;
+        afterHours?: T;
+        maxAgeDays?: T;
+      };
+  cartCleanup?:
+    | T
+    | {
+        enabled?: T;
+        emptyAfterHours?: T;
+        deleteAfterDays?: T;
+      };
   returns?:
     | T
     | {
@@ -7496,6 +6267,8 @@ export interface EcommerceSettingsSelect<T extends boolean = true> {
               id?: T;
             };
       };
+  activeApps?: T;
+  appSettings?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -7784,6 +6557,19 @@ export interface IntegrationsSelect<T extends boolean = true> {
 export interface AppsSelect<T extends boolean = true> {
   activeApps?: T;
   appSettings?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cron-settings_select".
+ */
+export interface CronSettingsSelect<T extends boolean = true> {
+  runner?: T;
+  pausedAll?: T;
+  key?: T;
+  lastServerCallAt?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

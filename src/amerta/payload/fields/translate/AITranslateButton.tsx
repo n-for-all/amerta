@@ -7,7 +7,8 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import { useAllFormFields, useDocumentInfo, useForm, Button, Drawer, DrawerToggler, useConfig, useModal, toast, useLocale } from "@payloadcms/ui";
+import { useAllFormFields, useDocumentInfo, useForm, Button, Drawer, DrawerToggler, useConfig, useModal, toast, useLocale, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { translateFieldsAction } from "./actions/translate";
 import { DEFAULT_LOCALE, LOCALES } from "@/amerta/localization/locales";
 
@@ -47,6 +48,7 @@ const findLocalizedFields = (fields: any[], prefix = ""): string[] => {
 };
 
 export const AITranslateButton: React.FC = () => {
+  const { t } = useTranslation();
   const [isPending, setIsPending] = useState(false);
   const [allLocalesData, setAllLocalesData] = useState<any>(null);
 
@@ -112,7 +114,7 @@ export const AITranslateButton: React.FC = () => {
     });
 
     if (Object.keys(dataToTranslate).length === 0) {
-      toast.error("No English content found to translate.");
+      toast.error(t(adminKey("ai_noEnglishContent")));
       setIsPending(false);
       return;
     }
@@ -131,9 +133,9 @@ export const AITranslateButton: React.FC = () => {
       setIsPending(false);
       setModified(true);
       closeModal(drawerSlug);
-      toast.success("Translation applied!");
+      toast.success(t(adminKey("ai_translationApplied")));
     } catch (err: any) {
-      toast.error(err.message || "Translation failed.");
+      toast.error(err.message || t(adminKey("ai_translationFailed")));
       setIsPending(false);
     }
   };
@@ -143,7 +145,7 @@ export const AITranslateButton: React.FC = () => {
     if (!id) return;
     const fetchDocument = async () => {
       try {
-        const response = await fetch(`${config.serverURL}${config.routes.api}/${collectionSlug}/${id}?locale=*&depth=0`);
+        const response = await fetch(`${config.routes.api}/${collectionSlug}/${id}?locale=*&depth=0`);
         const data = await response.json();
         setAllLocalesData(data);
       } catch {
@@ -154,21 +156,21 @@ export const AITranslateButton: React.FC = () => {
   }, [id, collectionSlug, config]);
 
   if (!id) return null;
-  if (!allLocalesData) return <div className="btn btn--style-secondary btn--size-medium">Loading...</div>;
+  if (!allLocalesData) return <div className="btn btn--style-secondary btn--size-medium">{t("general:loading")}...</div>;
 
   return (
     <>
       <DrawerToggler slug={drawerSlug} className="btn btn--style-secondary btn--size-medium">
-        ✨ AI Translate
+        ✨ {t(adminKey("ai_translateButton"))}
       </DrawerToggler>
 
-      <Drawer slug={drawerSlug} title="AI Translation Helper">
+      <Drawer slug={drawerSlug} title={t(adminKey("ai_translationHelper"))}>
         <div style={{ padding: "20px" }}>
-          <h3>Select fields to translate</h3>
-          <p style={{ marginBottom: "20px", color: "#888" }}>Detected {availableFields.length} localized text fields.</p>
+          <h3>{t(adminKey("ai_selectFieldsToTranslate"))}</h3>
+          <p style={{ marginBottom: "20px", color: "#888" }}>{t(adminKey("ai_detectedFields"), { count: availableFields.length })}</p>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
-            {availableFields.length === 0 && <p>No localized text fields found in this collection.</p>}
+            {availableFields.length === 0 && <p>{t(adminKey("ai_noLocalizedFields"))}</p>}
 
             {availableFields.map((field) => {
               const hasValue = !!getDefaultValue(field);
@@ -186,7 +188,7 @@ export const AITranslateButton: React.FC = () => {
                   />
                   <span style={{ flex: 1 }}>
                     <strong>{field}</strong>
-                    <span style={{ fontSize: "0.85em", color: hasValue ? "green" : "red", marginLeft: "5px" }}>{hasValue ? " (Ready)" : " (Empty in EN)"}</span>
+                    <span style={{ fontSize: "0.85em", color: hasValue ? "green" : "red", marginLeft: "5px" }}>{hasValue ? ` (${t(adminKey("ai_ready"))})` : ` (${t(adminKey("ai_emptyInDefault"))})`}</span>
                   </span>
                 </label>
               );
@@ -194,7 +196,7 @@ export const AITranslateButton: React.FC = () => {
           </div>
 
           <Button onClick={handleTranslate} disabled={isPending || availableFields.length === 0} size="large">
-            {isPending ? "Translating..." : "Run Translation"}
+            {isPending ? t(adminKey("ai_translating")) : t(adminKey("ai_runTranslation"))}
           </Button>
         </div>
       </Drawer>

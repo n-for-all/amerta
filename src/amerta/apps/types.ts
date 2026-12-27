@@ -32,8 +32,8 @@ export interface AmertaApp {
   version: string;
   /** Navigation details to inject a link in the Payload admin sidebar */
   adminNavigation?: {
-    /** The text to display in the menu */
-    label: string;
+    /** The text to display in the menu: plain text, or one per admin language (S("key") from the admin dictionary) */
+    label: string | Record<string, string>;
     /** The path to navigate to (e.g., '/admin/google-merchant') */
     path: string;
   };

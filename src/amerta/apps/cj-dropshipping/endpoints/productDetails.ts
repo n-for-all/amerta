@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { CJClient } from "../services/cjClient";
 import { CJImporter } from "../services/cjImporter";
 import { getAppSettings } from "@/amerta/core/utilities/get-app-settings";
@@ -15,7 +16,7 @@ export const productDetailsEndpoint: Endpoint = {
       const pid = url.searchParams.get("pid");
 
       if (!pid) {
-        return Response.json({ error: "Product ID (pid) is required." }, { status: 400 });
+        return Response.json({ error: at("cj_ep_pidRequired", null, req) }, { status: 400 });
       }
 
       const settings = (await getAppSettings("cj-dropshipping")) as CJSettings | undefined;
@@ -50,7 +51,8 @@ export const productDetailsEndpoint: Endpoint = {
           variantsCount: product.variants?.length || 0,
           variants: product.variants,
         },
-        settings?.shippingImportRules
+        settings?.shippingImportRules,
+        req
       );
 
       // Enhance variants with calculated retail prices in store currency, incorporating rule buffer
@@ -98,7 +100,7 @@ export const productDetailsEndpoint: Endpoint = {
       console.error("[CJ Product Details Error]:", err);
       return Response.json(
         {
-          error: err.message || "Failed to fetch CJ product details.",
+          error: err.message || at("cj_ep_detailsFailed", null, req),
         },
         { status: 400 },
       );

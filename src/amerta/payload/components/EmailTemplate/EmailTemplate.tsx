@@ -1,6 +1,7 @@
 "use client";
 
-import { useListDrawer } from "@payloadcms/ui";
+import { useListDrawer, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { Drawer, DrawerToggler } from "@payloadcms/ui";
 import { Loader2 } from "lucide-react";
 import { IFrame } from "./Iframe";
@@ -8,8 +9,12 @@ import Editor from "./Editor";
 import React, { useEffect, useRef, useState } from "react";
 import styles from "./index.module.scss";
 import nunjucks from "nunjucks/browser/nunjucks";
+import { lockDownNunjucks } from "@/amerta/utilities/emails/safeTemplates";
 import { format } from "date-fns";
 import { Customer, Order, Settings, User } from "@/payload-types";
+
+// The preview renders like the real emails: data and filters only, never code (see safeTemplates)
+lockDownNunjucks(nunjucks as any);
 
 interface EmailTemplateProps {
   initialContent?: string;
@@ -170,6 +175,7 @@ if (nunjucks && nunjucks.configure) {
 
 export const EmailTemplate: React.FC<EmailTemplateProps> = ({ initialContent, loading, value, onValueChange, settings }) => {
   const editorRef = useRef<any>(null);
+  const { t } = useTranslation();
   const [previewHtml, setPreviewHtml] = useState<string>(value);
   const [renderError, setRenderError] = useState<string | null>(null);
 
@@ -596,9 +602,9 @@ export const EmailTemplate: React.FC<EmailTemplateProps> = ({ initialContent, lo
     <div className={styles.container}>
       <ListDrawer onSelect={onMediaSelect} />
       <div className={styles.header}>
-        <h3 className={styles.headerTitle}>{"Email Template Preview"}</h3>
+        <h3 className={styles.headerTitle}>{t(adminKey("emailEditor_preview"))}</h3>
         <DrawerToggler slug={DRAWER_SLUG} className={styles.editButton}>
-          {"Edit Email Template"}
+          {t(adminKey("emailEditor_edit"))}
         </DrawerToggler>
       </div>
 
@@ -607,7 +613,7 @@ export const EmailTemplate: React.FC<EmailTemplateProps> = ({ initialContent, lo
           <div className={styles.loadingContainer}>
             <div>
               <Loader2 className={styles.spinner} />
-              <p>Loading template content...</p>
+              <p>{t(adminKey("emailEditor_loading"))}</p>
             </div>
           </div>
         ) : (
@@ -620,18 +626,18 @@ export const EmailTemplate: React.FC<EmailTemplateProps> = ({ initialContent, lo
       </div>
 
       {}
-      <Drawer slug={DRAWER_SLUG} title="Edit Email Template" className={styles.editorDrawer}>
+      <Drawer slug={DRAWER_SLUG} title={t(adminKey("emailEditor_edit"))} className={styles.editorDrawer}>
         <div className={styles.drawerContent}>
           {renderError && (
             <div
               style={{ marginBottom: "10px", padding: "8px", fontSize: "12px", color: "#fff", backgroundColor: "#dc2626", borderBottom: "1px solid #b91c1c" }}
-            >{`Error: ${renderError}; if you don't want to fix the syntax then wrap the syntax with {% raw %}{% endraw %} to ignore it like #{, #}, {{}} and more`}</div>
+            >{t(adminKey("emailEditor_renderError"), { error: renderError, raw: "{% raw %}{% endraw %}", examples: "#{, #}, {{}}" })}</div>
           )}
           {loading ? (
             <div className={styles.loadingContainer}>
               <div>
                 <Loader2 className={styles.spinner} />
-                <p>Loading template content...</p>
+                <p>{t(adminKey("emailEditor_loading"))}</p>
               </div>
             </div>
           ) : (
@@ -647,7 +653,7 @@ export const EmailTemplate: React.FC<EmailTemplateProps> = ({ initialContent, lo
               onChange={(e) => {
                 onValueChange(e);
               }}
-              placeholder="Add or paste your html..."
+              placeholder={t(adminKey("emailEditor_placeholder"))}
               value={value}
               language="html"
               theme={"light"}

@@ -5,6 +5,7 @@
  */
 
 import { CollectionBeforeChangeHook } from "payload";
+import { at } from "@/amerta/i18n/admin";
 
 export const preventDuplicate: CollectionBeforeChangeHook = async ({ data, req, operation, originalDoc }) => {
   const typeToCheck = data.type || originalDoc?.type;
@@ -20,7 +21,7 @@ export const preventDuplicate: CollectionBeforeChangeHook = async ({ data, req, 
     });
 
     if (duplicateCheck.totalDocs > 0) {
-      throw new Error(`A payment method of type "${typeToCheck}" already exists for this Sales Channel.`);
+      throw new Error(at("payments_duplicateType", { type: typeToCheck }, req));
     }
   }
 

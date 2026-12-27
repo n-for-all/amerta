@@ -1,6 +1,7 @@
 import { AUTH_PROVIDERS } from "@/amerta/auth";
 import { camelSlug } from "@/amerta/utilities/camelSlug";
 import { Field, Tab } from "payload";
+import { L } from "@/amerta/i18n/admin";
 
 export const AuthenticationFields: Field[] = [
   {
@@ -10,7 +11,7 @@ export const AuthenticationFields: Field[] = [
         const groupKey = `${camelSlug(adapter.slug)}Settings`; // e.g. "googleSettings", "webauthnSettings"
 
         return {
-          label: adapter.label,
+          label: adapter.labelKey ? L(adapter.labelKey) : adapter.label,
           fields: [
             {
               name: groupKey,
@@ -20,7 +21,7 @@ export const AuthenticationFields: Field[] = [
                 {
                   name: "enabled",
                   type: "checkbox",
-                  label: `Enable ${adapter.label}`,
+                  label: ({ t }: { t: (key: any, values?: any) => string }) => t("amerta:settings_enableSignInMethod", { name: adapter.labelKey ? t(`amerta:${adapter.labelKey}`) : adapter.label }),
                   defaultValue: false,
                 } as Field,
                 ...adapter.settingsFields.map((field: Field): Field => {

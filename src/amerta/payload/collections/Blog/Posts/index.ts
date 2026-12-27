@@ -21,6 +21,7 @@ import { ThemeShopBannerBlock } from "@/amerta/theme/blocks/general/Banner/confi
 import { ThemeShopCodeBlock } from "@/amerta/theme/blocks/general/Code/config";
 import { getServerSideURL, getURL } from "@/amerta/utilities/getURL";
 
+import { L } from "@/amerta/i18n/admin";
 export const Posts: CollectionConfig<"posts"> = {
   slug: "posts",
   trash: true,
@@ -60,28 +61,30 @@ export const Posts: CollectionConfig<"posts"> = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       required: true,
       localized: true,
     },
     {
       name: "excerpt",
+      label: L("label_excerpt"),
       type: "textarea",
       required: false,
       localized: true,
       admin: {
-        description: "A short summary or excerpt of the blog post.",
+        description: L("blog_aShortSummaryOrExcerptOf"),
         rows: 5,
       },
     },
     {
       name: "featured",
       type: "checkbox",
-      label: "Featured Post",
+      label: L("label_featuredPost"),
       required: false,
       defaultValue: false,
       admin: {
-        description: "Mark this post as featured to highlight it in special sections.",
+        description: L("blog_markThisPostAsFeaturedTo"),
       },
     },
     {
@@ -91,11 +94,13 @@ export const Posts: CollectionConfig<"posts"> = {
           fields: [
             {
               name: "heroImage",
+              label: L("label_heroImage"),
               type: "upload",
               relationTo: "media",
             },
             {
               name: "relatedPosts",
+              label: L("label_relatedPosts"),
               type: "relationship",
               admin: {
                 position: "sidebar",
@@ -123,12 +128,12 @@ export const Posts: CollectionConfig<"posts"> = {
               required: true,
             },
           ],
-          label: "Content",
+          label: L("nav_content"),
         },
         {
           name: "meta",
           localized: true,
-          label: "SEO",
+          label: L("label_seo"),
           fields: [
             OverviewField({
               titlePath: "meta.title",
@@ -157,6 +162,7 @@ export const Posts: CollectionConfig<"posts"> = {
     },
     {
       name: "publishedAt",
+      label: L("label_publishedAt"),
       type: "date",
       admin: {
         date: {
@@ -177,6 +183,7 @@ export const Posts: CollectionConfig<"posts"> = {
     },
     {
       name: "authors",
+      label: L("label_authors"),
       type: "relationship",
       admin: {
         position: "sidebar",
@@ -186,6 +193,7 @@ export const Posts: CollectionConfig<"posts"> = {
     },
     {
       name: "categories",
+      label: L("collection_categories"),
       type: "relationship",
       admin: {
         position: "sidebar",
@@ -195,6 +203,7 @@ export const Posts: CollectionConfig<"posts"> = {
     },
     {
       name: "tags",
+      label: L("collection_tags"),
       type: "relationship",
       admin: {
         position: "sidebar",
@@ -206,6 +215,7 @@ export const Posts: CollectionConfig<"posts"> = {
     // This is because the `user` collection has access control locked to protect user privacy
     {
       name: "populatedAuthors",
+      label: L("label_populatedAuthors"),
       type: "array",
       access: {
         update: () => false,
@@ -217,10 +227,12 @@ export const Posts: CollectionConfig<"posts"> = {
       fields: [
         {
           name: "id",
+          label: L("label_id"),
           type: "text",
         },
         {
           name: "name",
+          label: L("cron_name"),
           type: "text",
         },
       ],

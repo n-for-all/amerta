@@ -1,22 +1,24 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { Button, toast, useModal, ConfirmationModal } from "@payloadcms/ui";
+import { Button, toast, useModal, ConfirmationModal, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { getServerSideURL } from "@/amerta/utilities/getURL";
 import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 
-const formatRelativeTime = (date: Date) => {
-  const now = new Date();
-  const diffInMs = now.getTime() - date.getTime();
-  const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
-  const diffInHours = Math.floor(diffInMs / (1000 * 60 * 60));
-  const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+/** "5 minutes ago", "yesterday"…, in the admin language (Western digits in Arabic) */
+const formatRelativeTime = (date: Date, language: string) => {
+  const locale = language === "ar" ? "ar-u-nu-latn" : language;
+  const diffInMs = date.getTime() - Date.now();
+  const diffInMinutes = Math.round(diffInMs / (1000 * 60));
+  const diffInHours = Math.round(diffInMs / (1000 * 60 * 60));
+  const diffInDays = Math.round(diffInMs / (1000 * 60 * 60 * 24));
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 
-  if (diffInMinutes < 1) return "just now";
-  if (diffInMinutes < 60) return `${diffInMinutes} minute${diffInMinutes !== 1 ? "s" : ""} ago`;
-  if (diffInHours < 24) return `${diffInHours} hour${diffInHours !== 1 ? "s" : ""} ago`;
-  if (diffInDays < 7) return `${diffInDays} day${diffInDays !== 1 ? "s" : ""} ago`;
+  if (diffInMinutes > -60) return relative.format(diffInMinutes, "minute");
+  if (diffInHours > -24) return relative.format(diffInHours, "hour");
+  if (diffInDays > -7) return relative.format(diffInDays, "day");
 
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(locale);
 };
 
 interface Page {
@@ -69,6 +71,7 @@ const ClientPageVersions = () => {
   });
 
   const { openModal } = useModal();
+  const { t, i18n } = useTranslation();
 
   useEffect(() => {
     const fetchPagesWithVersions = async () => {
@@ -120,7 +123,7 @@ const ClientPageVersions = () => {
       } catch (error) {
         console.error("Error fetching pages with versions:", error);
         if (toast?.error) {
-          toast.error("Failed to load pages with versions.");
+          toast.error(t(adminKey("versions_loadFailed")));
         }
       } finally {
         setLoading(false);
@@ -150,23 +153,23 @@ const ClientPageVersions = () => {
 
       if (restoreResponse.ok) {
         if (toast?.success) {
-          toast.success(`Page version restored successfully!`);
+          toast.success(t(adminKey("versions_restored")));
         }
 
         // Refresh the data
         window.location.reload();
       } else {
         const errorData = await restoreResponse.json().catch(() => ({}));
-        const errorMessage = errorData.message || restoreResponse.statusText || "Unknown error";
+        const errorMessage = errorData.message || restoreResponse.statusText || t(adminKey("versions_unknownError"));
 
         if (toast?.error) {
-          toast.error(`Restoration failed: ${errorMessage}`);
+          toast.error(t(adminKey("versions_restoreFailed"), { error: errorMessage }));
         }
       }
     } catch (error) {
       console.error("Error restoring page version:", error);
       if (toast?.error) {
-        toast.error("An unexpected error occurred during restoration.");
+        toast.error(t(adminKey("versions_restoreUnexpected")));
       }
     } finally {
       setRestoringVersions((prev) => {
@@ -220,7 +223,7 @@ const ClientPageVersions = () => {
 
       if (deletedCount > 0) {
         if (toast?.success) {
-          toast.success(`${deletedCount} version${deletedCount !== 1 ? "s" : ""} deleted successfully!`);
+          toast.success(t(adminKey("versions_deleted"), { total: deletedCount }));
         }
 
         // Remove the page entry from state since all versions are deleted
@@ -237,12 +240,12 @@ const ClientPageVersions = () => {
         }));
       } else {
         if (toast?.error) {
-          toast.error(`Failed to delete versions`);
+          toast.error(t(adminKey("versions_deleteFailed")));
         }
       }
     } catch {
       if (toast?.error) {
-        toast.error("An unexpected error occurred during deletion.");
+        toast.error(t(adminKey("versions_deleteUnexpected")));
       }
     } finally {
       setDeletingVersions((prev) => {
@@ -256,7 +259,7 @@ const ClientPageVersions = () => {
   if (loading) {
     return (
       <div style={{ padding: "1rem" }}>
-        <p>Loading pages with versions...</p>
+        <p>{t(adminKey("versions_loading"))}</p>
       </div>
     );
   }
@@ -264,7 +267,7 @@ const ClientPageVersions = () => {
   if (Object.keys(pages).length === 0) {
     return (
       <div style={{ padding: "1rem" }}>
-        <p>No pages with versions found.</p>
+        <p>{t(adminKey("versions_none"))}</p>
       </div>
     );
   }
@@ -274,10 +277,8 @@ const ClientPageVersions = () => {
   return (
     <div style={{ padding: "1rem 0" }}>
       <div style={{ marginBottom: "1rem" }}>
-        <h3>All Pages with Version History</h3>
-        <p>
-          {Object.keys(pages).length} page{Object.keys(pages).length !== 1 ? "s" : ""} with {total} versions found
-        </p>
+        <h3>{t(adminKey("versions_title"))}</h3>
+        <p>{t(adminKey("versions_summary"), { pages: Object.keys(pages).length, versions: total })}</p>
       </div>
 
       <div className="table">
@@ -292,14 +293,14 @@ const ClientPageVersions = () => {
                   </div>
                 </div>
               </th>
-              <th>Page</th>
-              <th>Status</th>
-              <th>Versions</th>
-              <th>Created At</th>
-              <th>Last Updated</th>
-              <th>Latest</th>
-              <th>Autosave</th>
-              <th>Actions</th>
+              <th>{t(adminKey("versions_colPage"))}</th>
+              <th>{t(adminKey("versions_colStatus"))}</th>
+              <th>{t(adminKey("versions_colVersions"))}</th>
+              <th>{t("general:createdAt")}</th>
+              <th>{t(adminKey("versions_colLastUpdated"))}</th>
+              <th>{t(adminKey("versions_colLatest"))}</th>
+              <th>{t(adminKey("versions_colAutosave"))}</th>
+              <th>{t(adminKey("versions_colActions"))}</th>
             </tr>
           </thead>
           <tbody>
@@ -319,25 +320,25 @@ const ClientPageVersions = () => {
                     </td>
                     <td>
                       <div>
-                        <a href={getAdminRelativeURL(`/collections/pages/${page.parent}`)}>{page.version.title || "Untitled"}</a>
+                        <a href={getAdminRelativeURL(`/collections/pages/${page.parent}`)}>{page.version.title || t(adminKey("versions_untitled"))}</a>
                         <div>/{page.version.slug || ""}</div>
                       </div>
                     </td>
-                    <td>{page.version.title || "Untitled"}</td>
+                    <td>{page.version.title || t(adminKey("versions_untitled"))}</td>
                     <td>
-                      <span>{pages[index]?.length} Versions</span>
+                      <span>{pages[index]?.length}</span>
                     </td>
                     <td>
-                      <div>{latestVersion ? formatRelativeTime(new Date(latestVersion.createdAt)) : "---"}</div>
+                      <div>{latestVersion ? formatRelativeTime(new Date(latestVersion.createdAt), i18n.language) : "---"}</div>
                     </td>
                     <td>
-                      <div>{latestVersion ? formatRelativeTime(new Date(latestVersion.updatedAt)) : "---"}</div>
+                      <div>{latestVersion ? formatRelativeTime(new Date(latestVersion.updatedAt), i18n.language) : "---"}</div>
                     </td>
                     <td>
-                      <div>{page.latest ? "Yes" : "No"}</div>
+                      <div>{page.latest ? t("general:yes") : t("general:no")}</div>
                     </td>
                     <td>
-                      <div>{page.autosave ? "Yes" : "No"}</div>
+                      <div>{page.autosave ? t("general:yes") : t("general:no")}</div>
                     </td>
                     <td style={{ minWidth: "250px" }}>
                       <div style={{ display: "flex", gap: "0.5rem", "--base": "1" } as React.CSSProperties}>
@@ -349,7 +350,7 @@ const ClientPageVersions = () => {
                           "No Latest Version"
                         )} */}
                         <Button onClick={() => confirmDelete(index)} size="small" buttonStyle="error" disabled={deletingVersions.has(index)}>
-                          {deletingVersions.has(index) ? "Deleting..." : "Delete All Versions"}
+                          {deletingVersions.has(index) ? t("general:deleting") : t(adminKey("versions_deleteAll"))}
                         </Button>
                       </div>
                     </td>
@@ -361,8 +362,8 @@ const ClientPageVersions = () => {
         </table>
       </div>
 
-      <ConfirmationModal modalSlug={"delete-versions"} heading="Delete All Versions" onConfirm={handleDelete} body={<p>Are you sure you want to delete all versions for this page? This action cannot be undone.</p>}></ConfirmationModal>
-      <ConfirmationModal modalSlug={"restore-versions"} onConfirm={handleRestore} body={<p>Are you sure you want to restore this version? This will overwrite the current page.</p>} heading="Restore Version"></ConfirmationModal>
+      <ConfirmationModal modalSlug={"delete-versions"} heading={t(adminKey("versions_deleteAll"))} onConfirm={handleDelete} body={<p>{t(adminKey("versions_deleteConfirm"))}</p>}></ConfirmationModal>
+      <ConfirmationModal modalSlug={"restore-versions"} onConfirm={handleRestore} body={<p>{t(adminKey("versions_restoreConfirm"))}</p>} heading={t(adminKey("versions_restoreHeading"))}></ConfirmationModal>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import type { Block } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopCollectionShowcase: Block = {
   slug: "themeShopCollectionShowcase",
   interfaceName: "ThemeShopCollectionShowcaseBlock",
@@ -7,48 +8,48 @@ export const ThemeShopCollectionShowcase: Block = {
   fields: [
     {
       name: "title",
-      label: "Title",
+      label: L("label_title"),
       type: "text",
       required: false,
       localized: true,
       admin: {
-        description: "Main heading for the collections showcase section",
+        description: L("blocks_mainHeadingForTheCollectionsShowcase"),
       },
     },
     {
       name: "subtitle",
-      label: "Subtitle",
+      label: L("label_subtitle"),
       type: "textarea",
       localized: true,
       required: false,
       admin: {
-        description: "Subtitle/description text displayed below title",
+        description: L("blocks_subtitleDescriptionTextDisplayedBelowTitle"),
       },
     },
     {
       name: "collections",
-      label: "Collections",
+      label: L("label_collections"),
       type: "relationship",
       relationTo: "collections",
       hasMany: true,
       maxDepth: 4,   
       required: false,
       admin: {
-        description: "Select product collections to display in the carousel",
+        description: L("blocks_selectProductCollectionsToDisplayIn"),
       },
     },
     {
       name: "className",
-      label: "Class Name",
+      label: L("label_className"),
       type: "text",
       required: false,
       admin: {
-        description: "Additional CSS classes for custom styling",
+        description: L("blocks_additionalCssClassesForCustomStyling"),
       },
     },
   ],
   labels: {
-    plural: "Theme Shop Collection Showcase Blocks",
-    singular: "Theme Shop Collection Showcase Block",
+    plural: L("blocks_themeShopCollectionShowcaseBlocks"),
+    singular: L("blocks_themeShopCollectionShowcaseBlock"),
   },
 };

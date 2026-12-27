@@ -1,5 +1,6 @@
 import { Endpoint } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { ProductInputsServiceClient, ProductsServiceClient } from "@google-shopping/products";
 import { getAppSettings } from "@/amerta/core/utilities/get-app-settings";
 
@@ -12,14 +13,14 @@ export const clearProductsEndpoint: Endpoint = {
             const config = await getAppSettings("google-merchant");
 
             if (!config || !config.merchantId || !config.serviceAccountJson) {
-                return Response.json({ error: "Google Merchant is not configured." }, { status: 400 });
+                return Response.json({ error: at("gmc_notConfigured", null, req) }, { status: 400 });
             }
 
             let credentials;
             try {
                 credentials = JSON.parse(config.serviceAccountJson);
             } catch (e) {
-                return Response.json({ error: "Invalid Service Account JSON." }, { status: 400 });
+                return Response.json({ error: at("gmc_invalidKey", null, req) }, { status: 400 });
             }
 
             const productsClient = new ProductsServiceClient({ credentials });
@@ -61,13 +62,13 @@ export const clearProductsEndpoint: Endpoint = {
                 }
             } catch (err: any) {
                 console.error("Failed to list products:", err);
-                return Response.json({ error: `Failed to list products: ${err.message}` }, { status: 500 });
+                return Response.json({ error: at("gmc_listFailed", { message: err.message }, req) }, { status: 500 });
             }
 
             return Response.json({ count: deletedCount, errors: errors.length > 0 ? errors : undefined, message: "Clear successful" });
         } catch (error: any) {
             console.error("Error clearing Google Merchant products:", error);
-            return Response.json({ error: error.message || "Failed to clear products" }, { status: 500 });
+            return Response.json({ error: error.message || at("gmc_clearProductsFailed", null, req) }, { status: 500 });
         }
     }),
 };

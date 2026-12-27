@@ -1,25 +1,30 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useDocumentInfo } from "@payloadcms/ui";
+import { useDocumentInfo, useFormFields } from "@payloadcms/ui";
 
+/**
+ * After a save that turned an app on or off, reloads the page so the sidebar's Apps group shows the new set.
+ * Saves that leave the active apps as they were don't reload.
+ */
 export const ReloadOnSave: React.FC = () => {
   const { lastUpdateTime } = useDocumentInfo();
-  const initialMount = useRef(true);
+  const activeApps = useFormFields(([fields]) => fields?.activeApps?.value);
   const initialTime = useRef(lastUpdateTime);
+  const savedApps = useRef<string | null>(null);
+  const current = JSON.stringify(activeApps ?? []);
+  if (savedApps.current === null) savedApps.current = current;
 
   useEffect(() => {
-    if (initialMount.current) {
-      initialMount.current = false;
-      return;
-    }
-
     if (lastUpdateTime > initialTime.current) {
-      // The document was successfully saved, force a full page reload
-      // to ensure the sidebar updates with the new active apps.
-      window.location.reload();
+      initialTime.current = lastUpdateTime;
+      if (savedApps.current !== current) {
+        window.location.reload();
+        return;
+      }
+      savedApps.current = current;
     }
-  }, [lastUpdateTime]);
+  }, [lastUpdateTime]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return null;
 };

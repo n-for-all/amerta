@@ -6,6 +6,7 @@
 
 import { CollectionConfig } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const CartRules: CollectionConfig = {
   slug: "cart-rules",
   admin: {
@@ -16,294 +17,315 @@ export const CartRules: CollectionConfig = {
   fields: [
     {
       name: "name",
+      label: L("cron_name"),
       type: "text",
       required: true,
       admin: {
-        description: "Internal name for this rule (e.g., Free Delivery Over $50)",
+        description: L("cartRules_internalNameForThisRuleEG"),
       },
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "textarea",
       localized: true,
       required: false,
       admin: {
-        description: "Name of the offer shown to customers in the cart and order (e.g. 'Free delivery over AED 300'). Falls back to the internal name.",
+        description: L("cartRules_nameOfTheOfferShownTo"),
       },
     },
     {
       name: "ruleType",
+      label: L("label_ruleType"),
       type: "select",
       required: true,
       options: [
         {
-          label: "Free Delivery",
+          label: L("label_freeDelivery"),
           value: "free_delivery",
         },
         {
-          label: "Discount",
+          label: L("label_discount"),
           value: "discount",
         },
         {
-          label: "Free Gift",
+          label: L("label_freeGift"),
           value: "free_gift",
         },
         {
-          label: "Buy X Get Y",
+          label: L("cartRules_buyXGetY"),
           value: "buy_x_get_y",
         },
       ],
       admin: {
-        description: "Type of cart rule",
+        description: L("cartRules_typeOfCartRule"),
         width: "33%",
       },
     },
     {
       name: "triggerType",
+      label: L("label_triggerType"),
       type: "select",
       required: true,
       options: [
         {
-          label: "Minimum Purchase Amount",
+          label: L("label_minimumPurchaseAmount"),
           value: "min_amount",
         },
         {
-          label: "Minimum Quantity",
+          label: L("label_minimumQuantity"),
           value: "min_quantity",
         },
         {
-          label: "Specific Product",
+          label: L("label_specificProduct"),
           value: "specific_product",
         },
         {
-          label: "Product Collection",
+          label: L("label_productCollection"),
           value: "collection",
         },
       ],
       admin: {
-        description: "What triggers this rule",
+        description: L("cartRules_whatTriggersThisRule"),
         width: "33%",
       },
     },
     {
       name: "applicability",
+      label: L("label_applicability"),
       type: "select",
       required: true,
       defaultValue: "all",
       options: [
         {
-          label: "All Customers",
+          label: L("label_allCustomers"),
           value: "all",
         },
         {
-          label: "Specific Customers",
+          label: L("label_specificCustomers"),
           value: "specific_customers",
         },
         {
-          label: "Customer Groups",
+          label: L("collection_customerGroups"),
           value: "customer_groups",
         },
       ],
       admin: {
-        description: "Who this rule applies to",
+        description: L("cartRules_whoThisRuleAppliesTo"),
         width: "33%",
       },
     },
     {
       name: "triggerValue",
+      label: L("label_triggerValue"),
       type: "number",
       required: false,
       min: 0,
       admin: {
         condition: (data) => data.triggerType === "min_amount" || data.triggerType === "min_quantity",
-        description: "Minimum amount or quantity required",
+        description: L("cartRules_minimumAmountOrQuantityRequired"),
         width: "50%",
       },
     },
     {
       name: "triggerProducts",
+      label: L("label_triggerProducts"),
       type: "relationship",
       relationTo: "products",
       hasMany: true,
       required: false,
       admin: {
         condition: (data) => data.triggerType === "specific_product",
-        description: "Select specific products that trigger this rule",
+        description: L("cartRules_selectSpecificProductsThatTriggerThis"),
       },
     },
     {
       name: "triggerCollection",
+      label: L("label_triggerCollection"),
       type: "relationship",
       relationTo: "collections",
       hasMany: true,
       required: false,
       admin: {
         condition: (data) => data.triggerType === "collection",
-        description: "Select categories that trigger this rule",
+        description: L("cartRules_selectCategoriesThatTriggerThisRule"),
       },
     },
     {
       name: "discountType",
+      label: L("label_discountType"),
       type: "select",
       required: false,
       options: [
         {
-          label: "Fixed Amount",
+          label: L("label_fixedAmount"),
           value: "fixed",
         },
         {
-          label: "Percentage",
+          label: L("label_percentage"),
           value: "percentage",
         },
       ],
       admin: {
         condition: (data) => data.ruleType === "discount",
-        description: "Type of discount",
+        description: L("label_typeOfDiscount"),
       },
     },
     {
       name: "discountValue",
+      label: L("label_discountValue"),
       type: "number",
       required: false,
       min: 0,
       admin: {
         condition: (data) => data.ruleType === "discount",
-        description: "Discount amount or percentage",
+        description: L("cartRules_discountAmountOrPercentage"),
       },
     },
     {
       name: "stackable",
       type: "checkbox",
-      label: "Combine with other discounts",
+      label: L("cartRules_combineWithOtherDiscounts"),
       defaultValue: false,
       admin: {
         condition: (data) => data.ruleType === "discount",
-        description: "When several discount rules match the cart, only the largest one applies, unless they are marked to combine (e.g. 2 bags -10% and 3 bags -15% should not add up).",
+        description: L("cartRules_whenSeveralDiscountRulesMatchThe"),
       },
     },
     {
       name: "freeGiftProduct",
+      label: L("label_freeGiftProduct"),
       type: "relationship",
       relationTo: "products",
       required: false,
       admin: {
         condition: (data) => data.ruleType === "free_gift",
-        description: "Product to give for free",
+        description: L("cartRules_productToGiveForFree"),
       },
     },
     {
       name: "freeGiftQuantity",
+      label: L("label_freeGiftQuantity"),
       type: "number",
       required: false,
       min: 1,
       defaultValue: 1,
       admin: {
         condition: (data) => data.ruleType === "free_gift",
-        description: "Quantity of gift to give",
+        description: L("cartRules_quantityOfGiftToGive"),
       },
     },
     {
       name: "buyXGetYBuyQuantity",
+      label: L("cartRules_bxgyBuyQuantity"),
       type: "number",
       required: false,
       min: 1,
       admin: {
         condition: (data) => data.ruleType === "buy_x_get_y",
-        description: "Buy quantity",
+        description: L("label_buyQuantity"),
       },
     },
     {
       name: "buyXGetYBuyProduct",
+      label: L("cartRules_bxgyBuyProduct"),
       type: "relationship",
       relationTo: "products",
       required: false,
       admin: {
         condition: (data) => data.ruleType === "buy_x_get_y",
-        description: "Leave empty to count every product of the trigger above, e.g. any coffee size from the selected products or collection",
+        description: L("cartRules_leaveEmptyToCountEveryProduct"),
       },
     },
     {
       name: "buyXGetYGetQuantity",
+      label: L("cartRules_bxgyGetQuantity"),
       type: "number",
       required: false,
       min: 1,
       admin: {
         condition: (data) => data.ruleType === "buy_x_get_y",
-        description: "Get quantity (discount or free)",
+        description: L("cartRules_getQuantityDiscountOrFree"),
       },
     },
     {
       name: "buyXGetYGetProduct",
+      label: L("cartRules_bxgyGetProduct"),
       type: "relationship",
       relationTo: "products",
       required: false,
       admin: {
         condition: (data) => data.ruleType === "buy_x_get_y",
-        description: "Product the customer gets (leave empty for the same product). A free reward that isn't in the cart is added automatically.",
+        description: L("cartRules_productTheCustomerGetsLeaveEmpty"),
       },
     },
     {
       name: "buyXGetYDiscountType",
+      label: L("cartRules_bxgyDiscountType"),
       type: "select",
       required: false,
       options: [
         {
-          label: "Free",
+          label: L("label_free"),
           value: "free",
         },
         {
-          label: "Fixed Discount",
+          label: L("label_fixedDiscount"),
           value: "fixed",
         },
         {
-          label: "Percentage Discount",
+          label: L("label_percentageDiscount"),
           value: "percentage",
         },
       ],
       admin: {
         condition: (data) => data.ruleType === "buy_x_get_y",
-        description: "Discount type for the get product",
+        description: L("cartRules_discountTypeForTheGetProduct"),
       },
     },
     {
       name: "buyXGetYDiscountValue",
+      label: L("cartRules_bxgyDiscountValue"),
       type: "number",
       required: false,
       min: 0,
       admin: {
         condition: (data) => data.ruleType === "buy_x_get_y" && data.buyXGetYDiscountType !== "free",
-        description: "Discount amount or percentage",
+        description: L("cartRules_discountAmountOrPercentage"),
       },
     },
     {
       name: "customers",
+      label: L("collection_customers"),
       type: "relationship",
       relationTo: "customers",
       hasMany: true,
       required: false,
       admin: {
         condition: (data) => data.applicability === "specific_customers",
-        description: "Select specific customers",
+        description: L("label_selectSpecificCustomers"),
       },
     },
     {
       name: "customerGroups",
+      label: L("collection_customerGroups"),
       type: "relationship",
       relationTo: "customer-groups",
       hasMany: true,
       required: false,
       admin: {
         condition: (data) => data.applicability === "customer_groups",
-        description: "Select customer groups",
+        description: L("label_selectCustomerGroups"),
       },
     },
     {
       name: "priority",
+      label: L("label_priority"),
       type: "number",
       required: true,
       defaultValue: 0,
       admin: {
-        description: "Higher priority rules are applied first (0 = lowest)",
+        description: L("cartRules_higherPriorityRulesAreAppliedFirst"),
         position: "sidebar",
       },
     },
@@ -312,21 +334,23 @@ export const CartRules: CollectionConfig = {
       fields: [
         {
           name: "upsellMessage",
+          label: L("label_upsellMessage"),
           type: "textarea",
           localized: true,
           required: false,
           admin: {
-            description: "Shown in the cart until the rule applies, for amount/quantity triggers. Use {amount} or {quantity} for what is missing, e.g. 'Add {amount} more for free delivery'",
+            description: L("cartRules_shownInTheCartUntilThe"),
             width: "50%",
           },
         },
         {
           name: "activeMessage",
+          label: L("label_activeMessage"),
           type: "textarea",
           localized: true,
           required: false,
           admin: {
-            description: "Message shown when rule is active (e.g., 'You qualify for free delivery!')",
+            description: L("cartRules_messageShownWhenRuleIsActive"),
             width: "50%",
           },
         },
@@ -334,63 +358,68 @@ export const CartRules: CollectionConfig = {
     },
     {
       name: "status",
+      label: L("cron_status"),
       type: "select",
       required: true,
       defaultValue: "active",
       options: [
         {
-          label: "Active",
+          label: L("cartStatus_active"),
           value: "active",
         },
         {
-          label: "Inactive",
+          label: L("label_inactive"),
           value: "inactive",
         },
         {
-          label: "Expired",
+          label: L("label_expired"),
           value: "expired",
         },
       ],
       admin: {
-        description: "Rule status",
+        description: L("label_ruleStatus"),
         position: "sidebar",
       },
     },
     {
       name: "startDate",
+      label: L("label_startDate"),
       type: "date",
       required: true,
       admin: {
-        description: "Date when rule becomes active",
+        description: L("cartRules_dateWhenRuleBecomesActive"),
         position: "sidebar",
       },
     },
     {
       name: "expiryDate",
+      label: L("label_expiryDate"),
       type: "date",
       required: false,
       admin: {
-        description: "Date when rule expires (leave empty for no expiry)",
+        description: L("cartRules_dateWhenRuleExpiresLeaveEmpty"),
         position: "sidebar",
       },
     },
     {
       name: "usageLimit",
+      label: L("label_usageLimit"),
       type: "number",
       required: false,
       min: 1,
       admin: {
-        description: "Total usage limit (leave empty for unlimited)",
+        description: L("cartRules_totalUsageLimitLeaveEmptyFor"),
         position: "sidebar",
       },
     },
     {
       name: "timesUsed",
+      label: L("label_timesUsed"),
       type: "number",
       required: true,
       defaultValue: 0,
       admin: {
-        description: "Number of times this rule has been used",
+        description: L("cartRules_numberOfTimesThisRuleHas"),
         readOnly: true,
         position: "sidebar",
       },

@@ -3,11 +3,16 @@ import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { parse } from "cookie";
 import nunjucks from "nunjucks";
+import { lockDownNunjucks } from "@/amerta/utilities/emails/safeTemplates";
 import { CUSTOMER_AUTH_TOKEN } from "@/amerta/constants";
 import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
 import { generateEmailTemplate } from "@/amerta/utilities/emails/generateEmailTemplate";
 import { getDefaultEmailTemplateSettings } from "@/amerta/utilities/emails/getDefaultEmailTemplateSettings";
 import emailTemplates from "@/amerta/core/data/email-templates.json";
+import { addActivity } from "@/amerta/fields/activity";
+
+// Templates may only read their data and use filters: never run code (see safeTemplates)
+lockDownNunjucks(nunjucks);
 
 // Sign in with a 6-digit code sent by email. The code is never stored: a short-lived signed cookie holds a hash of it,
 // tied to the email, so a code works only in the browser that asked for it, only for that email, for 10 minutes,
@@ -206,6 +211,7 @@ export async function afterCustomerSignIn(payload: any, customer: any) {
     });
     for (const order of orders.docs) {
       await payload.db.updateOne({ collection: "orders", id: order.id, data: { claimedBy: customer.id } });
+      await addActivity(payload, "orders", order.id, { kind: "claimed", key: "activity_claimed", values: { email: customer.email }, noteKey: "activity_claimedNote", by: "@common_customer" });
     }
   } catch (e) {
     console.error("After sign-in (last login, guest checkouts) failed", e);

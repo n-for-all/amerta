@@ -2,6 +2,7 @@ import type { Block } from "payload";
 import { link } from "@/amerta/fields/link/link";
 import { colorPickerField } from "@/amerta/fields/color";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopHero: Block = {
   slug: "themeShopHero",
   interfaceName: "ThemeShopHeroBlock",
@@ -9,21 +10,21 @@ export const ThemeShopHero: Block = {
   fields: [
     colorPickerField({
       name: "backgroundColor",
-      label: "Background Color",
+      label: L("label_backgroundColor"),
       defaultValue: "#ECFF9F",
       required: false,
       admin: {
-        description: "HEX color code (e.g., #ECFF9F)",
+        description: L("blocks_hexColorCodeEGEcff9f"),
       },
     }),
     {
       name: "image",
-      label: "Hero Image",
+      label: L("label_heroImage"),
       type: "upload",
       relationTo: "media",
       required: false,
       admin: {
-        description: "Hero image displayed on the right side. Recommended size: 815x987px",
+        description: L("blocks_heroImageDisplayedOnTheRight"),
       },
       filterOptions: {
         mimeType: {
@@ -34,16 +35,16 @@ export const ThemeShopHero: Block = {
     link({
       appearances: ["default", "destructive", "ghost", "outline", "link", "secondary"],
       required: false,
-      overrides: { name: "logoLink", label: "Logo Link" },
+      overrides: { name: "logoLink", label: L("label_logoLink") },
     }),
     {
       name: "logo",
-      label: "Logo",
+      label: L("label_logo"),
       type: "upload",
       relationTo: "media",
       required: false,
       admin: {
-        description: "SVG recommended for best quality. PNG, JPG also supported.",
+        description: L("blocks_svgRecommendedForBestQualityPng"),
       },
       filterOptions: {
         mimeType: {
@@ -53,14 +54,14 @@ export const ThemeShopHero: Block = {
     },
     {
       name: "topTitle",
-      label: "Top Title",
+      label: L("label_topTitle"),
       type: "text",
       required: false,
       localized: true,
     },
     {
       name: "title",
-      label: "Title",
+      label: L("label_title"),
 
       type: "text",
       required: false,
@@ -72,7 +73,7 @@ export const ThemeShopHero: Block = {
         required: false,
         overrides: {
           name: "buttonPrimary",
-          label: "Primary Button",
+          label: L("label_primaryButton"),
         },
       }),
     },
@@ -82,26 +83,26 @@ export const ThemeShopHero: Block = {
         required: false,
         overrides: {
           name: "buttonSecondary",
-          label: "Secondary Button",
+          label: L("label_secondaryButton"),
         },
       }),
     },
     {
       name: "subtitle",
-      label: "Sub Title",
+      label: L("label_subTitle"),
       type: "textarea",
       required: false,
       localized: true,
     },
     {
       name: "className",
-      label: "Class Name",
+      label: L("label_className"),
       type: "text",
       required: false,
     },
   ],
   labels: {
-    plural: "Theme Shop Hero Blocks",
-    singular: "Theme Shop Hero Block",
+    plural: L("blocks_themeShopHeroBlocks"),
+    singular: L("blocks_themeShopHeroBlock"),
   },
 };

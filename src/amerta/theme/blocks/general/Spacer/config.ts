@@ -1,24 +1,25 @@
 import type { Block } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopSpacerBlock: Block = {
   slug: "themeShopSpacerBlock",
   interfaceName: "ThemeShopSpacerBlock",
   labels: {
-    singular: "Spacer",
-    plural: "Spacers",
+    singular: L("label_spacer"),
+    plural: L("label_spacers"),
   },
   fields: [
     {
       name: "size",
       type: "select",
-      label: "Desktop Size",
+      label: L("label_desktopSize"),
       defaultValue: "medium",
       required: true,
       options: [
-        { label: "Small (16px)", value: "small" },
-        { label: "Medium (32px)", value: "medium" },
-        { label: "Large (64px)", value: "large" },
-        { label: "X-Large (128px)", value: "xlarge" },
+        { label: L("label_small16px"), value: "small" },
+        { label: L("label_medium32px"), value: "medium" },
+        { label: L("label_large64px"), value: "large" },
+        { label: L("label_xLarge128px"), value: "xlarge" },
       ],
       admin: {
         width: "50%",
@@ -27,9 +28,9 @@ export const ThemeShopSpacerBlock: Block = {
     {
       type: "group",
       name: "responsive",
-      label: "Responsive Overrides (Optional)",
+      label: L("label_responsiveOverridesOptional"),
       admin: {
-        description: "Leave blank to inherit the Desktop Size behavior.",
+        description: L("blocks_leaveBlankToInheritTheDesktop"),
       },
       fields: [
         {
@@ -38,12 +39,12 @@ export const ThemeShopSpacerBlock: Block = {
             {
               name: "tabletSize",
               type: "select",
-              label: "Tablet / iPad",
+              label: L("label_tabletIpad"),
               options: [
-                { label: "Hidden", value: "hidden" },
-                { label: "Small (16px)", value: "small" },
-                { label: "Medium (32px)", value: "medium" },
-                { label: "Large (64px)", value: "large" },
+                { label: L("label_hidden"), value: "hidden" },
+                { label: L("label_small16px"), value: "small" },
+                { label: L("label_medium32px"), value: "medium" },
+                { label: L("label_large64px"), value: "large" },
               ],
               admin: {
                 width: "50%",
@@ -52,12 +53,12 @@ export const ThemeShopSpacerBlock: Block = {
             {
               name: "mobileSize",
               type: "select",
-              label: "Mobile",
+              label: L("label_mobile"),
               options: [
-                { label: "Hidden", value: "hidden" },
-                { label: "Small (16px)", value: "small" },
-                { label: "Medium (32px)", value: "medium" },
-                { label: "Large (64px)", value: "large" },
+                { label: L("label_hidden"), value: "hidden" },
+                { label: L("label_small16px"), value: "small" },
+                { label: L("label_medium32px"), value: "medium" },
+                { label: L("label_large64px"), value: "large" },
               ],
               admin: {
                 width: "50%",

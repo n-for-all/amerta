@@ -11,6 +11,7 @@ import { adminsOrPublished } from "@/amerta/access/adminsOrPublished";
 import { MetaDescriptionField, MetaImageField, MetaTitleField, OverviewField, PreviewField } from "@payloadcms/plugin-seo/fields";
 import { getServerSideURL, getURL } from "@/amerta/utilities/getURL";
 
+import { L } from "@/amerta/i18n/admin";
 const Tags: CollectionConfig = {
   slug: "tags",
   trash: true,
@@ -38,18 +39,21 @@ const Tags: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       required: true,
       localized: true,
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "richText",
       required: false,
       localized: true,
     },
     {
       name: "publishedOn",
+      label: L("label_publishedOn"),
       type: "date",
       admin: {
         position: "sidebar",
@@ -71,7 +75,7 @@ const Tags: CollectionConfig = {
     ...slugField(),
     {
       name: "meta",
-      label: "SEO",
+      label: L("label_seo"),
       type: "group",
       localized: true,
       fields: [

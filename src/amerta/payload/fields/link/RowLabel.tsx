@@ -1,10 +1,12 @@
 "use client";
-import { RowLabelProps, useRowLabel, useWatchForm } from "@payloadcms/ui";
+import { RowLabelProps, useRowLabel, useTranslation, useWatchForm } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
 export const RowLabel: React.FC<RowLabelProps> = () => {
   const data = useRowLabel<any>();
+  const { t } = useTranslation();
 
-  const label = data?.data?.link?.label ? `${data?.data?.link?.label || "No Label"} (${data?.data?.link?.type})` : `Link ${data.rowNumber !== undefined ? "#" + (data.rowNumber + 1) : ""}`;
+  const label = data?.data?.link?.label ? `${data?.data?.link?.label || t(adminKey("link_noLabel"))} (${data?.data?.link?.type})` : `${t(adminKey("label_link"))} ${data.rowNumber !== undefined ? "#" + (data.rowNumber + 1) : ""}`;
 
   return <div>{label}</div>;
 };
@@ -12,6 +14,7 @@ export const RowLabel: React.FC<RowLabelProps> = () => {
 export const Label = (props: any) => {
   const { path, parentPath, field } = props;
   const { getDataByPath } = useWatchForm();
+  const { t } = useTranslation();
   const value = getDataByPath<any>(parentPath! + "." + field?.fields[0]?.name); // 'link' group data
 
   const linkType = value?.type;
@@ -30,7 +33,7 @@ export const Label = (props: any) => {
         const refValue = reference.value;
 
         if (Array.isArray(refValue)) {
-          return `(${refValue.length} Documents Selected)`;
+          return `(${t(adminKey("link_documentsSelected"), { count: refValue.length })})`;
         }
 
         if (typeof refValue === "object" && refValue !== null && "id" in refValue) {
@@ -52,7 +55,7 @@ export const Label = (props: any) => {
             color: "#fff",
           }}
         >
-          Not Set
+          {t(adminKey("link_notSet"))}
         </span>
       );
     }
@@ -60,7 +63,7 @@ export const Label = (props: any) => {
     return "";
   };
 
-  const fieldLabel = field.fields[0]?.label || field.fields[0]?.name || "Link";
+  const fieldLabel = field.fields[0]?.label || field.fields[0]?.name || t(adminKey("label_link"));
 
   return (
     <span style={{ fontWeight: "600" }}>
@@ -76,7 +79,7 @@ export const Label = (props: any) => {
             color: "#333",
           }}
         >
-          {linkType === "custom" ? "Custom" : "Reference"} Type
+          {linkType === "custom" ? t(adminKey("link_customType")) : t(adminKey("link_referenceType"))}
         </span>
       )}
     </span>

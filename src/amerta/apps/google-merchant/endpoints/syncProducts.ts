@@ -1,5 +1,6 @@
 import { Endpoint } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { ProductInputsServiceClient } from "@google-shopping/products";
 import { getLinkUrl, getServerSideURL } from "@/amerta/utilities/getURL";
 import { getProductsBy } from "@/amerta/core/utilities/get-product-by";
@@ -20,31 +21,31 @@ export const syncProductsEndpoint: Endpoint = {
             const config = await getAppSettings("google-merchant");
 
             if (!config || !config.merchantId || !config.serviceAccountJson) {
-                return Response.json({ error: "Google Merchant is not configured." }, { status: 400 });
+                return Response.json({ error: at("gmc_notConfigured", null, req) }, { status: 400 });
             }
 
             if (!config.dataSourceId) {
-                return Response.json({ error: "No Data Source selected. Please select a Data Source ID and save." }, { status: 400 });
+                return Response.json({ error: at("gmc_noDataSource", null, req) }, { status: 400 });
             }
             if (!config.salesChannelId) {
-                return Response.json({ error: "No Sales Channel selected. Please configure it in the Google Merchant Settings." }, { status: 400 });
+                return Response.json({ error: at("gmc_noSalesChannel", null, req) }, { status: 400 });
             }
             if (!config.targetCountryId) {
-                return Response.json({ error: "No Target Country selected. Please configure it in the Google Merchant Settings." }, { status: 400 });
+                return Response.json({ error: at("gmc_noTargetCountry", null, req) }, { status: 400 });
             }
 
             let credentials;
             try {
                 credentials = JSON.parse(config.serviceAccountJson);
             } catch (e) {
-                return Response.json({ error: "Invalid Service Account JSON" }, { status: 400 });
+                return Response.json({ error: at("gmc_invalidKey", null, req) }, { status: 400 });
             }
 
             const allSalesChannels = await getAllSalesChannels();
             const salesChannel = allSalesChannels.find((sc: any) => sc.id === config.salesChannelId);
 
             if (!salesChannel) {
-                return Response.json({ error: "Invalid Sales Channel selected." }, { status: 400 });
+                return Response.json({ error: at("gmc_invalidSalesChannel", null, req) }, { status: 400 });
             }
 
             let storeCurrency: string | null | undefined;
@@ -52,18 +53,18 @@ export const syncProductsEndpoint: Endpoint = {
                 const currency = getDefaultCurrency(salesChannel as any);
                 storeCurrency = typeof currency === 'string' ? currency : currency.code;
             } catch (e: any) {
-                return Response.json({ error: `Sales Channel Error: ${e.message}` }, { status: 400 });
+                return Response.json({ error: at("gmc_salesChannelError", { message: e.message }, req) }, { status: 400 });
             }
 
             if (!storeCurrency) {
-                return Response.json({ error: `Sales Channel currency object has no code.` }, { status: 400 });
+                return Response.json({ error: at("gmc_currencyNoCode", null, req) }, { status: 400 });
             }
 
             storeCurrency = storeCurrency.toUpperCase();
 
             const targetCountry = await getCountryById(config.targetCountryId);
             if (!targetCountry || !targetCountry.iso_2) {
-                return Response.json({ error: "Invalid Target Country selected or missing ISO 2 code." }, { status: 400 });
+                return Response.json({ error: at("gmc_invalidCountry", null, req) }, { status: 400 });
             }
             const feedLabel = targetCountry.iso_2.toUpperCase();
 
@@ -81,7 +82,7 @@ export const syncProductsEndpoint: Endpoint = {
             const locales = await getLocales();
 
             if (!products || products.length === 0) {
-                return Response.json({ count: 0, message: "No published products found in this Sales Channel to sync." });
+                return Response.json({ count: 0, message: at("gmc_nothingToSync", null, req) });
             }
 
             console.log(`[Google Merchant Sync] Total published products fetched from DB for channel: ${products.length}`);
@@ -282,7 +283,7 @@ export const syncProductsEndpoint: Endpoint = {
             if (errors.length > 0) {
                 return Response.json({
                     count: successCount,
-                    error: `Synced ${successCount} products, but ${errors.length} failed.`,
+                    error: at("gmc_partialSync", { n: successCount, failed: errors.length }, req),
                     details: errors
                 }, { status: 207 });
             }
@@ -290,7 +291,7 @@ export const syncProductsEndpoint: Endpoint = {
             return Response.json({ count: successCount, message: "Sync successful" });
         } catch (error: any) {
             console.error("Error syncing Google Merchant products:", error);
-            return Response.json({ error: error.message || "Failed to sync products" }, { status: 500 });
+            return Response.json({ error: error.message || at("gmc_syncProductsFailed", null, req) }, { status: 500 });
         }
     }),
 };

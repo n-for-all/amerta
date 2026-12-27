@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useField, useFormFields, Select } from "@payloadcms/ui";
+import { useField, useFormFields, Select, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { Product } from "@/payload-types";
 
 type MetaData = {
@@ -29,6 +30,7 @@ type VariantOption = {
 const ProductVariant: React.FC<{ path: string }> = ({ path }) => {
   // 1. Manage this field's value (The Variant ID)
   const { value, setValue } = useField<string>({ path });
+  const { t } = useTranslation();
   const [show, setShow] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -110,7 +112,7 @@ const ProductVariant: React.FC<{ path: string }> = ({ path }) => {
             }
             return {
               id: product.id || "",
-              label: `Variant ${v.id} ${variantName}`, // Adjust 'name' to your field
+              label: t(adminKey("variants_optionLabel"), { id: v.id, name: variantName }),
               value: v.id || "",
               price: v.salePrice || v.price || 0,
               quantity: v.quantity || null,
@@ -140,7 +142,7 @@ const ProductVariant: React.FC<{ path: string }> = ({ path }) => {
         setShow(true);
       } catch (error) {
         setOptions([]);
-        setError("Failed to load variants: " + (error as Error).message);
+        setError(t(adminKey("variants_loadFailed"), { error: (error as Error).message }));
       }
     };
 
@@ -151,7 +153,7 @@ const ProductVariant: React.FC<{ path: string }> = ({ path }) => {
     <>
       {show ? (
         <div className="field-type select">
-          <label className="field-label">Variant</label>
+          <label className="field-label">{t(adminKey("variants_variant"))}</label>
           <Select
             options={options}
             value={options.find((opt) => opt.value === value) || undefined}
@@ -167,7 +169,7 @@ const ProductVariant: React.FC<{ path: string }> = ({ path }) => {
             isMulti={false}
             showError={error !== null}
           />
-          {options.length === 0 && productID && <div style={{ fontSize: "12px", color: "#999", marginTop: "5px" }}>No variants found for this product.</div>}
+          {options.length === 0 && productID && <div style={{ fontSize: "12px", color: "#999", marginTop: "5px" }}>{t(adminKey("variants_none"))}</div>}
         </div>
       ) : null}
     </>

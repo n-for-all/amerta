@@ -92,7 +92,7 @@
     border-radius: 0.25rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    margin-right: 0.2rem;
+    margin-inline-end: 0.2rem;
 }
 
 .badgeAccount {
@@ -176,7 +176,7 @@
 
 .attempts {
     margin: 0.5rem 0;
-    padding-left: 1rem;
+    padding-inline-start: 1rem;
 
     li {
         margin-bottom: 0.4rem;

@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 
 export const importedProductsEndpoint: Endpoint = {
   path: "/cj-dropshipping/imported",
@@ -52,7 +53,7 @@ export const importedProductsEndpoint: Endpoint = {
     } catch (err: any) {
       console.error("[CJ Imported Products Error]:", err);
       return Response.json(
-        { error: err.message || "Failed to fetch imported products." },
+        { error: err.message || at("cj_ep_importedFailed", null, req) },
         { status: 500 },
       );
     }

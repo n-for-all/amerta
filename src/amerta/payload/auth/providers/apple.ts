@@ -2,18 +2,19 @@ import { AuthProvider } from "../types";
 import { Apple, generateState } from "arctic";
 import jwt from "jsonwebtoken";
 
+import { L } from "@/amerta/i18n/admin";
 export const AppleProvider: AuthProvider = {
   slug: "apple",
   label: "Apple",
   settingsFields: [
-    { name: "clientId", type: "text", required: true, label: "Service ID (Client ID)" },
-    { name: "teamId", type: "text", required: true, label: "Team ID" },
-    { name: "keyId", type: "text", required: true, label: "Key ID" },
+    { name: "clientId", type: "text", required: true, label: L("auth_serviceIdClientId") },
+    { name: "teamId", type: "text", required: true, label: L("label_teamId") },
+    { name: "keyId", type: "text", required: true, label: L("label_keyId") },
     {
       name: "privateKey",
       type: "textarea",
       required: true,
-      label: "Private Key (.p8 content)",
+      label: L("auth_privateKeyP8Content"),
     },
   ],
 

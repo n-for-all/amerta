@@ -9,6 +9,8 @@ import { type CollectionConfig } from "payload";
 import { admins } from "../../access/admins";
 import { adminsOrOrderedBy } from "./access/adminsOrOrderedBy";
 import { populateOrderedBy } from "./hooks/populateOrderedBy";
+import { activityField, addActivity, currentActor, keepStoredValue, staffName } from "@/amerta/fields/activity";
+import { L, type AdminKey } from "@/amerta/i18n/admin";
 import { addressField } from "@/amerta/fields/addressField";
 import { createOrder } from "./handlers/create-order";
 import { populateOrderData } from "./hooks/populateOrderData";
@@ -17,6 +19,8 @@ import { sendOrderEmailHandler } from "./handlers/send-email-handler";
 import { withGuard } from "@/amerta/utilities/withGuard";
 import { sendToN8N } from "./hooks/sendToN8N";
 import { processAppOrderHooks, processAppOrderDeleted } from "@/amerta/apps/appHooks";
+
+const ORDER_STATUS_KEYS: Record<string, AdminKey> = { pending: "orderStatus_pending", processing: "orderStatus_processing", shipped: "orderStatus_shipped", completed: "orderStatus_completed", cancelled: "orderStatus_cancelled", refunded: "orderStatus_refunded", "on-hold": "orderStatus_onHold" };
 
 export const Orders: CollectionConfig = {
   slug: "orders",
@@ -40,7 +44,22 @@ export const Orders: CollectionConfig = {
   },
   hooks: {
     beforeChange: [populateOrderData],
-    afterChange: [sendToN8N, processAppOrderHooks],
+    afterChange: [
+      sendToN8N,
+      processAppOrderHooks,
+      // The order's Activity timeline: placed, and every status change
+      async ({ doc, previousDoc, operation, req, context }) => {
+        if (context?.inventoryAdjustment) return doc;
+        const by = currentActor() || (req.user ? staffName(req.user) : operation === "create" ? "@common_customer" : "@common_automatic");
+        if (operation === "create") {
+          await addActivity(req.payload, "orders", doc.id, { kind: "placed", key: doc.isTest ? "activity_orderPlacedTest" : "activity_orderPlaced", by });
+        } else if (previousDoc?.status && previousDoc.status !== doc.status) {
+          const word = (value: string) => (ORDER_STATUS_KEYS[value] ? `@${ORDER_STATUS_KEYS[value]}` : value);
+          await addActivity(req.payload, "orders", doc.id, { kind: "status", key: "activity_statusChanged", values: { from: word(previousDoc.status), to: word(doc.status) }, by });
+        }
+        return doc;
+      },
+    ],
     afterDelete: [processAppOrderDeleted],
   },
   access: {
@@ -53,16 +72,17 @@ export const Orders: CollectionConfig = {
     {
       name: "orderId",
       type: "text",
-      label: "Order ID",
+      label: L("label_orderId"),
       unique: true,
       admin: {
         position: "sidebar",
         readOnly: true,
-        description: "Automatically generated order ID",
+        description: L("orders_automaticallyGeneratedOrderId"),
       },
     },
     {
       name: "orderCounter",
+      label: L("label_orderCounter"),
       type: "number",
       admin: {
         hidden: true,
@@ -70,6 +90,7 @@ export const Orders: CollectionConfig = {
     },
     {
       name: "orderedBy",
+      label: L("label_orderedBy"),
       type: "relationship",
       relationTo: "customers",
       required: true,
@@ -82,18 +103,44 @@ export const Orders: CollectionConfig = {
     },
     {
       name: "claimedBy",
-      label: "Claimed By",
+      label: L("orders_claimedBy"),
       type: "relationship",
       relationTo: "customers",
       admin: {
         readOnly: true,
         position: "sidebar",
         condition: (data) => !!data?.claimedBy,
-        description: "Placed as a guest; the verified account with the same email.",
+        description: L("orders_claimedByDescription"),
+      },
+    },
+    {
+      name: "lastReminderAt",
+      label: L("reminders_lastReminded"),
+      type: "date",
+      hooks: { beforeChange: [keepStoredValue] },
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        date: { pickerAppearance: "dayAndTime" },
+        condition: (data) => !!data?.lastReminderAt,
+        description: L("reminders_orderLastDescription"),
+      },
+    },
+    {
+      name: "remindersSent",
+      label: L("reminders_sent"),
+      type: "number",
+      defaultValue: 0,
+      hooks: { beforeChange: [keepStoredValue] },
+      admin: {
+        readOnly: true,
+        position: "sidebar",
+        condition: (data) => !!data?.remindersSent,
       },
     },
     {
       name: "salesChannel",
+      label: L("label_salesChannel"),
       type: "relationship",
       relationTo: "sales-channel",
       required: true,
@@ -104,45 +151,46 @@ export const Orders: CollectionConfig = {
     {
       name: "source",
       type: "text",
-      label: "Source",
+      label: L("label_source"),
       index: true,
       admin: {
         position: "sidebar",
         readOnly: true,
-        description: "Where the order came from, e.g. catalog. Empty means the regular website.",
+        description: L("orders_whereTheOrderCameFromEG"),
       },
     },
     {
       name: "status",
+      label: L("cron_status"),
       type: "select",
       defaultValue: "pending",
       options: [
         {
-          label: "Pending",
+          label: L("orderStatus_pending"),
           value: "pending",
         },
         {
-          label: "Processing",
+          label: L("orderStatus_processing"),
           value: "processing",
         },
         {
-          label: "Shipped",
+          label: L("orderStatus_shipped"),
           value: "shipped",
         },
         {
-          label: "Completed",
+          label: L("orderStatus_completed"),
           value: "completed",
         },
         {
-          label: "Cancelled",
+          label: L("orderStatus_cancelled"),
           value: "cancelled",
         },
         {
-          label: "Refunded",
+          label: L("orderStatus_refunded"),
           value: "refunded",
         },
         {
-          label: "On Hold",
+          label: L("orderStatus_onHold"),
           value: "on-hold",
         },
       ],
@@ -152,7 +200,7 @@ export const Orders: CollectionConfig = {
     },
     {
       name: "isTest",
-      label: "TEST order",
+      label: L("label_testOrder"),
       type: "checkbox",
       defaultValue: false,
       access: {
@@ -161,11 +209,12 @@ export const Orders: CollectionConfig = {
       admin: {
         position: "sidebar",
         readOnly: true,
-        description: "Placed by a test customer and paid via the gateway sandbox. Runs every live-order function; delete it to revert.",
+        description: L("orders_placedByATestCustomerAnd"),
       },
     },
     {
       name: "stockReduced",
+      label: L("label_stockReduced"),
       type: "checkbox",
       defaultValue: false,
       admin: {
@@ -175,18 +224,18 @@ export const Orders: CollectionConfig = {
     {
       name: "orderNote",
       type: "textarea",
-      label: "Order Note",
+      label: L("label_orderNote"),
       admin: {
         readOnly: true,
         position: "sidebar",
-        description: "Customer's notes or special instructions for this order",
+        description: L("orders_customerSNotesOrSpecialInstructionsFor"),
       },
     },
     {
       type: "tabs",
       tabs: [
         {
-          label: "Details",
+          label: L("label_details"),
           fields: [
             {
               type: "row",
@@ -206,24 +255,26 @@ export const Orders: CollectionConfig = {
           },
         },
         {
-          label: "Edit",
+          label: L("label_edit"),
           fields: [
             {
               type: "row",
               fields: [
                 {
                   name: "subtotal",
+                  label: L("label_subtotal"),
                   type: "number",
                   required: true,
                   min: 0,
                   admin: {
                     width: "50%",
                     readOnly: true,
-                    description: "Automatically calculated from items",
+                    description: L("orders_automaticallyCalculatedFromItems"),
                   },
                 },
                 {
                   name: "shippingTotal",
+                  label: L("label_shippingTotal"),
                   type: "number",
                   required: true,
                   min: 0,
@@ -238,30 +289,33 @@ export const Orders: CollectionConfig = {
               fields: [
                 {
                   name: "discountTotal",
+                  label: L("label_discountTotal"),
                   type: "number",
                   defaultValue: 0,
                   min: 0,
                   admin: {
                     width: "50%",
-                    description: "Discount amount applied to this order",
+                    description: L("orders_discountAmountAppliedToThisOrder"),
                   },
                 },
                 {
                   name: "couponCode",
+                  label: L("label_couponCode"),
                   type: "text",
                   admin: {
                     width: "50%",
-                    description: "Coupon code used for discount",
+                    description: L("orders_couponCodeUsedForDiscount"),
                   },
                 },
               ],
             },
             {
               name: "isFreeShipping",
+              label: L("label_isFreeShipping"),
               type: "checkbox",
               defaultValue: false,
               admin: {
-                description: "Whether free shipping was applied to this order",
+                description: L("orders_whetherFreeShippingWasAppliedTo"),
               },
             },
             {
@@ -269,24 +323,26 @@ export const Orders: CollectionConfig = {
               fields: [
                 {
                   name: "appliedRules",
+                  label: L("label_appliedRules"),
                   type: "relationship",
                   relationTo: "cart-rules",
                   hasMany: true,
                   admin: {
                     width: "50%",
                     readOnly: true,
-                    description: "Offers (cart rules) applied to this order",
+                    description: L("orders_offersCartRulesAppliedToThis"),
                   },
                 },
                 {
                   name: "rulesDiscount",
+                  label: L("label_rulesDiscount"),
                   type: "number",
                   defaultValue: 0,
                   min: 0,
                   admin: {
                     width: "50%",
                     readOnly: true,
-                    description: "Part of the discount that comes from offers (the rest is the coupon)",
+                    description: L("orders_partOfTheDiscountThatComes"),
                   },
                 },
               ],
@@ -296,21 +352,23 @@ export const Orders: CollectionConfig = {
               fields: [
                 {
                   name: "total",
+                  label: L("label_total"),
                   type: "number",
                   required: true,
                   min: 0,
                   admin: {
                     readOnly: true,
-                    description: "Automatically calculated: subtotal - discount + shipping",
+                    description: L("orders_automaticallyCalculatedSubtotalDiscount"),
                   },
                 },
                 {
                   name: "tax",
+                  label: L("label_tax"),
                   type: "number",
                   required: true,
                   min: 0,
                   admin: {
-                    description: "Taxes applied to this order",
+                    description: L("orders_taxesAppliedToThisOrder"),
                   },
                 },
               ],
@@ -321,30 +379,30 @@ export const Orders: CollectionConfig = {
                 {
                   name: "customerTotal",
                   type: "number",
-                  label: "Presented Total",
+                  label: L("label_presentedTotal"),
                   required: true,
                   admin: {
-                    description: "Amount shown to user (e.g. 100.00)",
+                    description: L("orders_amountShownToUserEG10000"),
                   },
                 },
                 {
                   name: "customerCurrency",
                   type: "relationship",
                   relationTo: "currency",
-                  label: "Presented Currency",
+                  label: L("label_presentedCurrency"),
                   required: true,
                   admin: {
-                    description: "Currency shown to user (e.g. USD)",
+                    description: L("orders_currencyShownToUserEGUsd"),
                   },
                 },
                 {
                   name: "exchangeRate",
                   type: "number",
-                  label: "Exchange Rate Used",
+                  label: L("label_exchangeRateUsed"),
                   required: true,
                   defaultValue: 1,
                   admin: {
-                    description: "Exchange rate from sales channel currency to customer currency at the time of order",
+                    description: L("orders_exchangeRateFromSalesChannelCurrency"),
                   },
                 },
               ],
@@ -354,6 +412,7 @@ export const Orders: CollectionConfig = {
               fields: [
                 {
                   name: "shippingMethod",
+                  label: L("label_shippingMethod"),
                   type: "relationship",
                   relationTo: "shipping",
                   required: true,
@@ -363,6 +422,7 @@ export const Orders: CollectionConfig = {
                 },
                 {
                   name: "paymentMethod",
+                  label: L("label_paymentMethod"),
                   type: "relationship",
                   relationTo: "payment-method",
                   required: true,
@@ -374,6 +434,7 @@ export const Orders: CollectionConfig = {
             },
             {
               name: "shippingMethodName",
+              label: L("label_shippingMethodName"),
               type: "text",
               admin: {
                 hidden: true,
@@ -381,6 +442,7 @@ export const Orders: CollectionConfig = {
             },
             {
               name: "paymentMethodName",
+              label: L("label_paymentMethodName"),
               type: "text",
               admin: {
                 hidden: true,
@@ -391,24 +453,27 @@ export const Orders: CollectionConfig = {
                 fields: [
                     {
                         name: "shippingTrackingNumber",
+                        label: L("label_shippingTrackingNumber"),
                         type: "text",
                         admin: {
                             width: "50%",
-                            description: "Shipping tracking number for this order"
+                            description: L("orders_shippingTrackingNumberForThisOrder")
                         }
                     },
                     {
                         name: "shippingCarrier",
+                        label: L("label_shippingCarrier"),
                         type: "text",
                         admin: {
                             width: "50%",
-                            description: "Shipping carrier for this order (e.g. UPS, FedEx)"
+                            description: L("orders_shippingCarrierForThisOrderEG")
                         }
                     }
                 ]
             },
             {
               name: "paidAt",
+              label: L("label_paidAt"),
               type: "date",
               admin: {
                 date: {
@@ -418,16 +483,19 @@ export const Orders: CollectionConfig = {
             },
             {
               name: "items",
+              label: L("label_items"),
               type: "array",
               fields: [
                 {
                   name: "product",
+                  label: L("label_product"),
                   type: "relationship",
                   relationTo: "products",
                   required: true,
                 },
                 {
                   name: "variant",
+                  label: L("label_variant"),
                   type: "text",
                   admin: {
                     components: {
@@ -438,19 +506,22 @@ export const Orders: CollectionConfig = {
                 },
                 {
                   name: "image",
+                  label: L("label_image"),
                   type: "relationship",
                   relationTo: "product-media",
                 },
                 {
                   name: "metaData",
+                  label: L("label_metaData"),
                   type: "json",
                   admin: {
-                    description: "Metadata for the products.",
+                    description: L("orders_metadataForTheProducts"),
                     readOnly: true,
                   },
                 },
                 {
                   name: "productName",
+                  label: L("label_productName"),
                   type: "text",
                   admin: {
                     hidden: true,
@@ -458,6 +529,7 @@ export const Orders: CollectionConfig = {
                 },
                 {
                   name: "productSKU",
+                  label: L("label_productSku"),
                   type: "text",
                   admin: {
                     hidden: true,
@@ -465,8 +537,9 @@ export const Orders: CollectionConfig = {
                 },
                 {
                   name: "bundleChoices",
+                  label: L("label_bundleChoices"),
                   type: "array",
-                  admin: { readOnly: true, description: "Products the customer chose for a bundle" },
+                  admin: { readOnly: true, description: L("orders_productsTheCustomerChoseForA") },
                   fields: [
                     { name: "group", type: "text", required: true },
                     { name: "product", type: "relationship", relationTo: "products", required: true },
@@ -474,10 +547,11 @@ export const Orders: CollectionConfig = {
                 },
                 {
                   name: "variantText",
+                  label: L("label_variantText"),
                   type: "text",
                   admin: {
                     hidden: true,
-                    description: "Human readable variant options (e.g., 'Color: Red, Size: Large')",
+                    description: L("orders_humanReadableVariantOptionsEGColor"),
                   },
                 },
                 {
@@ -485,6 +559,7 @@ export const Orders: CollectionConfig = {
                   fields: [
                     {
                       name: "price",
+                      label: L("label_price"),
                       type: "number",
                       admin: {
                         readOnly: true,
@@ -494,6 +569,7 @@ export const Orders: CollectionConfig = {
                     },
                     {
                       name: "quantity",
+                      label: L("label_quantity"),
                       type: "number",
                       min: 1,
                       defaultValue: 1,
@@ -502,11 +578,12 @@ export const Orders: CollectionConfig = {
                 },
                 {
                   name: "isGift",
+                  label: L("label_isGift"),
                   type: "checkbox",
                   defaultValue: false,
                   admin: {
                     readOnly: true,
-                    description: "Added for free by an offer",
+                    description: L("orders_addedForFreeByAnOffer"),
                   },
                 },
               ],
@@ -514,11 +591,12 @@ export const Orders: CollectionConfig = {
             {
               name: "address",
               type: "group",
-              label: "Shipping Address",
+              label: L("label_shippingAddress"),
               fields: [
                 addressField,
                 {
                   name: "countryName",
+                  label: L("label_countryName"),
                   type: "text",
                   admin: {
                     hidden: true,
@@ -529,11 +607,12 @@ export const Orders: CollectionConfig = {
             {
               name: "billingAddress",
               type: "group",
-              label: "Billing Address",
+              label: L("label_billingAddress"),
               fields: [
                 addressField,
                 {
                   name: "countryName",
+                  label: L("label_countryName"),
                   type: "text",
                   admin: {
                     hidden: true,
@@ -542,6 +621,10 @@ export const Orders: CollectionConfig = {
               ],
             },
           ],
+        },
+        {
+          label: L("activity_label"),
+          fields: [activityField("activity_orderDescription")],
         },
       ],
     },

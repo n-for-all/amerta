@@ -1,31 +1,32 @@
 import { Field } from "payload";
 import { validateKey } from "../handlers/google-reports";
 
+import { L } from "@/amerta/i18n/admin";
 export const GTagFields: Field[] = [
   {
     name: "gtagEnabled",
     type: "checkbox",
-    label: "Enable Google GTag",
+    label: L("label_enableGoogleGtag"),
     defaultValue: false,
     admin: {
-      description: "Enable Google Analytics 4 tracking via GTag",
+      description: L("settings_enableGoogleAnalytics4TrackingVia"),
     },
   },
   {
     name: "gtagConsentEnabled",
     type: "checkbox",
-    label: "Enable Consent Mode",
+    label: L("label_enableConsentMode"),
     defaultValue: false,
     admin: {
-      description: "Enable Google Consent Mode for GDPR compliance",
+      description: L("settings_enableGoogleConsentModeForGdpr"),
     },
   },
   {
     name: "gtagId",
     type: "text",
-    label: "GTag ID",
+    label: L("label_gtagId"),
     admin: {
-      description: "Your Google Analytics 4 Measurement ID (e.g., GTM-XXXXXXXX)",
+      description: L("settings_yourGoogleAnalytics4MeasurementId"),
       condition: (data) => data.gtagEnabled,
     },
     validate: (value, { data }) => {
@@ -39,9 +40,9 @@ export const GTagFields: Field[] = [
     name: "consentPrivacyPolicy",
     type: "relationship",
     relationTo: "pages",
-    label: "Consent Privacy Policy URL",
+    label: L("settings_consentPrivacyPolicyUrl"),
     admin: {
-      description: "URL to your privacy policy for consent purposes",
+      description: L("settings_urlToYourPrivacyPolicyFor"),
       condition: (data) => data.gtagConsentEnabled,
     },
     validate: (value, { data }) => {
@@ -53,47 +54,46 @@ export const GTagFields: Field[] = [
   },
   {
     type: "collapsible",
-    label: "Reports on the dashboard",
+    label: L("settings_reportsOnTheDashboard"),
     admin: {
       initCollapsed: false,
-      description:
-        "Shows Google Analytics visits and Google Search results on the admin dashboard. It reads them with a Google service account: in Google Cloud, create a service account, add a JSON key to it, and paste the key here.",
+      description: L("settings_showsGoogleAnalyticsVisitsAndGoogle"),
     },
     fields: [
       {
         name: "googleCredentialsEmail",
         type: "text",
-        label: "Saved key belongs to",
-        access: { read: ({ req }) => !!req.user },
+        label: L("settings_savedKeyBelongsTo"),
+        access: { read: ({ req }) => req.user?.collection === "users" },
         admin: {
           readOnly: true,
           condition: (data) => !!data?.googleCredentialsEmail,
-          description: "Add this address as a Viewer in Google Analytics (Admin, Property access management) and as a user in Search Console (Settings, Users and permissions).",
+          description: L("settings_addThisAddressAsAViewer"),
         },
       },
       {
         name: "googleCredentials",
         type: "textarea",
-        label: "Service account key (JSON)",
+        label: L("settings_serviceAccountKeyJson"),
         validate: validateKey,
-        admin: { rows: 4, description: "Paste the whole JSON key file. It is encrypted when saved and never shown again. Leave empty to keep the saved key." },
+        admin: { rows: 4, description: L("settings_pasteTheWholeJsonKeyFile") },
       },
       {
         name: "googleCredentialsRemove",
         type: "checkbox",
-        label: "Remove the saved key",
+        label: L("settings_removeTheSavedKey"),
         admin: { condition: (data) => !!data?.googleCredentialsEmail },
       },
       {
         name: "googlePropertyId",
         type: "text",
-        label: "Google Analytics property",
+        label: L("label_googleAnalyticsProperty"),
         admin: { components: { Field: { path: "@/amerta/components/GoogleReportFields/index#GoogleChoiceField", clientProps: { kind: "property" } } } },
       },
       {
         name: "googleSearchSite",
         type: "text",
-        label: "Search Console site",
+        label: L("label_searchConsoleSite"),
         admin: { components: { Field: { path: "@/amerta/components/GoogleReportFields/index#GoogleChoiceField", clientProps: { kind: "site" } } } },
       },
     ],

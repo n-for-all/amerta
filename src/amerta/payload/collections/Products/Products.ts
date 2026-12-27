@@ -18,6 +18,7 @@ import { admins } from "@/amerta/access/admins";
 import { adminsOrPublished } from "@/amerta/access/adminsOrPublished";
 import { slugField } from "@/amerta/fields/slug";
 
+import { L, S, at } from "@/amerta/i18n/admin";
 export const Products: CollectionConfig = {
   slug: "products",
   // The admin's quick search also finds a product by its codes
@@ -52,20 +53,23 @@ export const Products: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       required: true,
       localized: true,
     },
     {
       name: "callout",
+      label: L("label_callout"),
       type: "text",
       localized: true,
       admin: {
-        description: "An optional callout to display on the product page (e.g. 'Free cream with this coffee')",
+        description: L("products_anOptionalCalloutToDisplayOn"),
       },
     },
     {
       name: "images",
+      label: L("label_images"),
       type: "upload",
       relationTo: "product-media",
       hasMany: true,
@@ -75,23 +79,24 @@ export const Products: CollectionConfig = {
       type: "tabs",
       tabs: [
         {
-          label: "Product Details",
+          label: L("label_productDetails"),
           fields: [
             {
               name: "type",
+              label: L("label_type"),
               type: "select",
               defaultValue: "simple",
               options: [
                 {
-                  label: "Simple",
+                  label: L("label_simple"),
                   value: "simple",
                 },
                 {
-                  label: "Variant",
+                  label: L("label_variant"),
                   value: "variant",
                 },
                 {
-                  label: "Bundle",
+                  label: L("label_bundle"),
                   value: "bundle",
                 },
               ],
@@ -102,30 +107,30 @@ export const Products: CollectionConfig = {
               fields: [
                 {
                   name: "bundleItemName",
-                  label: "This product's item",
+                  label: L("products_thisProductSItem"),
                   type: "text",
                   localized: true,
-                  admin: { width: "50%", description: "What the bundle itself is, shown under its image, e.g. 7 Wonders Duel. The product title stays the bundle's name." },
+                  admin: { width: "50%", description: L("products_whatTheBundleItselfIsShown") },
                 },
                 {
                   name: "bundleItemDetail",
-                  label: "Item detail",
+                  label: L("label_itemDetail"),
                   type: "text",
                   localized: true,
-                  admin: { width: "50%", description: "Optional second line, e.g. 2 players · 30 min." },
+                  admin: { width: "50%", description: L("products_optionalSecondLineEG2Players") },
                 },
               ],
             },
             {
               name: "bundleItems",
-              label: "Included products",
+              label: L("label_includedProducts"),
               type: "array",
               minRows: 1,
-              labels: { singular: "Product", plural: "Products" },
-              validate: (rows: any) => (Array.isArray(rows) && rows.filter((r) => r?.isMain).length > 1 ? "Only one included product can be the main one" : true),
+              labels: { singular: L("label_product"), plural: L("collection_products") },
+              validate: (rows: any, { req }: any) => (Array.isArray(rows) && rows.filter((r: any) => r?.isMain).length > 1 ? at("products_onlyOneMainIncluded", null, req) : true),
               admin: {
                 condition: (data) => data.type === "bundle",
-                description: "Products that come with this bundle, e.g. 4 × Kopi Luwak 100g. The bundle itself is a normal product (its own price, images, SKU and stock, e.g. the game); it can be bought while it and every included product are in stock, and an order takes stock from all of them. Tick Main on the product to show first; otherwise the bundle's own image comes first.",
+                description: L("products_productsThatComeWithThisBundle"),
               },
               fields: [
                 {
@@ -133,6 +138,7 @@ export const Products: CollectionConfig = {
                   fields: [
                     {
                       name: "product",
+                      label: L("label_product"),
                       type: "relationship",
                       relationTo: "products",
                       required: true,
@@ -142,6 +148,7 @@ export const Products: CollectionConfig = {
                     {
                       // Which variant of a variant product (its id); empty for a simple product
                       name: "variant",
+                      label: L("label_variant"),
                       type: "text",
                       admin: {
                         width: "30%",
@@ -150,6 +157,7 @@ export const Products: CollectionConfig = {
                     },
                     {
                       name: "quantity",
+                      label: L("label_quantity"),
                       type: "number",
                       required: true,
                       defaultValue: 1,
@@ -158,7 +166,7 @@ export const Products: CollectionConfig = {
                     },
                     {
                       name: "isMain",
-                      label: "Main (shown first)",
+                      label: L("label_mainShownFirst"),
                       type: "checkbox",
                       admin: { width: "15%", style: { alignSelf: "center" } },
                     },
@@ -168,12 +176,12 @@ export const Products: CollectionConfig = {
             },
             {
               name: "bundleChoices",
-              label: "Customer choices",
+              label: L("label_customerChoices"),
               type: "array",
-              labels: { singular: "Choice", plural: "Choices" },
+              labels: { singular: L("label_choice"), plural: L("label_choices") },
               admin: {
                 condition: (data) => data.type === "bundle",
-                description: "Let the customer pick one product per choice, e.g. Choose your game from several games. The chosen product's stock is checked and reduced like the included products. Products only sold this way can be marked Not sold separately.",
+                description: L("products_letTheCustomerPickOneProduct"),
               },
               fields: [
                 {
@@ -181,13 +189,15 @@ export const Products: CollectionConfig = {
                   fields: [
                     {
                       name: "label",
+                      label: L("mcpKeys_label"),
                       type: "text",
                       required: true,
                       localized: true,
-                      admin: { width: "35%", placeholder: "Choose your game" },
+                      admin: { width: "35%", placeholder: S("label_chooseYourGame") },
                     },
                     {
                       name: "products",
+                      label: L("collection_products"),
                       type: "relationship",
                       relationTo: "products",
                       hasMany: true,
@@ -197,6 +207,7 @@ export const Products: CollectionConfig = {
                     },
                     {
                       name: "quantity",
+                      label: L("label_quantity"),
                       type: "number",
                       required: true,
                       defaultValue: 1,
@@ -209,12 +220,14 @@ export const Products: CollectionConfig = {
             },
             {
               name: "excerpt",
+              label: L("label_excerpt"),
               type: "textarea",
               localized: true,
               required: false,
             },
             {
               name: "description",
+              label: L("cron_jobDescription"),
               type: "richText",
               localized: true,
               required: false,
@@ -222,7 +235,7 @@ export const Products: CollectionConfig = {
 
             {
               name: "variants",
-              label: "Variants",
+              label: L("label_variants"),
               type: "array",
               admin: {
                 condition: (data) => {
@@ -234,8 +247,8 @@ export const Products: CollectionConfig = {
                 },
               },
               labels: {
-                singular: "Variant",
-                plural: "Variants",
+                singular: L("label_variant"),
+                plural: L("label_variants"),
               },
               fields: [
                 {
@@ -269,7 +282,7 @@ export const Products: CollectionConfig = {
                       },
                     },
                     {
-                      label: "Regular Price",
+                      label: L("label_regularPrice"),
                       type: "number",
                       required: true,
                       admin: {
@@ -280,7 +293,7 @@ export const Products: CollectionConfig = {
                       name: "price",
                     },
                     {
-                      label: "Sale Price",
+                      label: L("label_salePrice"),
                       type: "number",
                       name: "salePrice",
                       admin: {
@@ -295,26 +308,26 @@ export const Products: CollectionConfig = {
                   type: "row",
                   fields: [
                     {
-                      label: "SKU (Stock Keeping Unit)",
+                      label: L("products_skuStockKeepingUnit"),
                       name: "sku",
                       type: "text",
                     },
                     {
-                      label: "Barcode (ISBN, UPC, GTIN, etc.)",
+                      label: L("products_barcodeIsbnUpcGtinEtc"),
                       name: "barcode",
                       type: "text",
                     },
                   ],
                 },
                 {
-                  label: "Image",
+                  label: L("label_image"),
                   name: "image",
                   type: "upload",
                   relationTo: "product-media",
                   localized: true,
                 },
                 {
-                  label: "Track inventory",
+                  label: L("label_trackInventory"),
                   name: "trackInventory",
                   type: "checkbox",
                 },
@@ -322,7 +335,7 @@ export const Products: CollectionConfig = {
                   type: "row",
                   fields: [
                     {
-                      label: "Quantity",
+                      label: L("label_quantity"),
                       name: "quantity",
                       type: "number",
                       required: true,
@@ -337,21 +350,21 @@ export const Products: CollectionConfig = {
                       },
                     },
                     {
-                      label: "Stock Status",
+                      label: L("label_stockStatus"),
                       name: "stockStatus",
                       type: "select",
                       required: true,
                       options: [
                         {
-                          label: "In Stock",
+                          label: L("label_inStock"),
                           value: "in_stock",
                         },
                         {
-                          label: "Out of Stock",
+                          label: L("label_outOfStock"),
                           value: "out_of_stock",
                         },
                         {
-                          label: "On Back Order",
+                          label: L("label_onBackOrder"),
                           value: "on_backorder",
                         },
                       ],
@@ -368,25 +381,25 @@ export const Products: CollectionConfig = {
                   ],
                 },
                 {
-                  label: "Requires shipping (if not, Customers won't enter shipping details at checkout)",
+                  label: L("products_requiresShippingIfNotCustomersWonT"),
                   name: "requires_shipping",
                   defaultValue: true,
                   type: "checkbox",
                 },
                 {
                   type: "collapsible",
-                  label: "Dimensions (HxWxL in cm/inch, Weight in kg/lb)",
+                  label: L("products_dimensionsHxwxlInCmInchWeightIn"),
                   fields: [
                     {
                       type: "row",
                       fields: [
                         {
-                          label: "Width",
+                          label: L("label_width"),
                           name: "width",
                           type: "number",
                         },
                         {
-                          label: "Length",
+                          label: L("label_length"),
                           name: "length",
                           type: "number",
                         },
@@ -396,12 +409,12 @@ export const Products: CollectionConfig = {
                       type: "row",
                       fields: [
                         {
-                          label: "Height",
+                          label: L("label_height"),
                           name: "height",
                           type: "number",
                         },
                         {
-                          label: "Weight",
+                          label: L("label_weight"),
                           name: "weight",
                           type: "number",
                           localized: true,
@@ -428,7 +441,7 @@ export const Products: CollectionConfig = {
               },
               fields: [
                 {
-                  label: "Regular Price",
+                  label: L("label_regularPrice"),
                   type: "number",
                   required: true,
                   admin: {
@@ -439,7 +452,7 @@ export const Products: CollectionConfig = {
                   name: "price",
                 },
                 {
-                  label: "Sale Price",
+                  label: L("label_salePrice"),
                   type: "number",
                   name: "salePrice",
                   admin: {
@@ -454,12 +467,12 @@ export const Products: CollectionConfig = {
               type: "row",
               fields: [
                 {
-                  label: "SKU (Stock Keeping Unit)",
+                  label: L("products_skuStockKeepingUnit"),
                   name: "sku",
                   type: "text",
                 },
                 {
-                  label: "Barcode (ISBN, UPC, GTIN, etc.)",
+                  label: L("products_barcodeIsbnUpcGtinEtc"),
                   name: "barcode",
                   type: "text",
                 },
@@ -467,16 +480,16 @@ export const Products: CollectionConfig = {
             },
             {
               name: "notSoldSeparately",
-              label: "Not sold separately",
+              label: L("label_notSoldSeparately"),
               type: "checkbox",
               admin: {
                 condition: (data) => data.type !== "bundle",
-                description: "Only sold as a choice inside a bundle (e.g. a game in Game Time). Its page says so and links to the bundle; it is hidden from the shop and can't be added to the cart alone.",
+                description: L("products_onlySoldAsAChoiceInside"),
               },
             },
             {
               name: "trackInventory",
-              label: "Track Inventory",
+              label: L("label_trackInventory2"),
               type: "checkbox",
               admin: {
                 condition: (data) => {
@@ -489,22 +502,22 @@ export const Products: CollectionConfig = {
               },
             },
             {
-              label: "Stock Status",
+              label: L("label_stockStatus"),
               name: "stockStatus",
               type: "select",
               defaultValue: "in_stock",
               required: true,
               options: [
                 {
-                  label: "In Stock",
+                  label: L("label_inStock"),
                   value: "in_stock",
                 },
                 {
-                  label: "Out of Stock",
+                  label: L("label_outOfStock"),
                   value: "out_of_stock",
                 },
                 {
-                  label: "On Back Order",
+                  label: L("label_onBackOrder"),
                   value: "on_backorder",
                 },
               ],
@@ -519,7 +532,7 @@ export const Products: CollectionConfig = {
               },
             },
             {
-              label: "Quantity",
+              label: L("label_quantity"),
               name: "quantity",
               type: "number",
               admin: {
@@ -534,7 +547,7 @@ export const Products: CollectionConfig = {
             },
             {
               type: "collapsible",
-              label: "Dimensions (HxWxL in cm/inch, Weight in kg/lb)",
+              label: L("products_dimensionsHxwxlInCmInchWeightIn"),
               admin: {
                 condition: (data) => {
                   if (data.type == "simple" || data.type == "bundle") {
@@ -550,12 +563,12 @@ export const Products: CollectionConfig = {
                   type: "row",
                   fields: [
                     {
-                      label: "Width",
+                      label: L("label_width"),
                       name: "width",
                       type: "number",
                     },
                     {
-                      label: "Length",
+                      label: L("label_length"),
                       name: "length",
                       type: "number",
                     },
@@ -565,12 +578,12 @@ export const Products: CollectionConfig = {
                   type: "row",
                   fields: [
                     {
-                      label: "Height",
+                      label: L("label_height"),
                       name: "height",
                       type: "number",
                     },
                     {
-                      label: "Weight",
+                      label: L("label_weight"),
                       name: "weight",
                       type: "number",
                     },
@@ -581,34 +594,36 @@ export const Products: CollectionConfig = {
           ],
         },
         {
-          label: "Content",
+          label: L("nav_content"),
           fields: [
             {
               name: "layout",
+              label: L("label_layout"),
               type: "blocks",
               required: false,
               blocks: [...ThemeShopBlocks],
             },
             {
               name: "showProductDetails",
-              label: "Show Product Details",
+              label: L("label_showProductDetails"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               name: "productDetails",
-              label: "Product Details",
+              label: L("label_productDetails"),
               type: "array",
               admin: {
                 condition: (data) => data.showProductDetails === true,
               },
               labels: {
-                singular: "Detail",
-                plural: "Details",
+                singular: L("label_detail"),
+                plural: L("label_details"),
               },
               fields: [
                 {
                   name: "detail",
+                  label: L("label_detail"),
                   type: "text",
                   required: true,
                   localized: true,
@@ -617,24 +632,25 @@ export const Products: CollectionConfig = {
             },
             {
               name: "showProductFeatures",
-              label: "Show Product Features",
+              label: L("label_showProductFeatures"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               name: "productFeatures",
-              label: "Product Features",
+              label: L("label_productFeatures"),
               type: "array",
               admin: {
                 condition: (data) => data.showProductFeatures === true,
               },
               labels: {
-                singular: "Feature",
-                plural: "Features",
+                singular: L("label_feature"),
+                plural: L("label_features"),
               },
               fields: [
                 {
                   name: "feature",
+                  label: L("label_feature"),
                   type: "text",
                   required: true,
                   localized: true,
@@ -643,20 +659,20 @@ export const Products: CollectionConfig = {
             },
             {
               name: "showBenefits",
-              label: "Show Benefits",
+              label: L("label_showBenefits"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               name: "benefits",
-              label: "Benefits",
+              label: L("label_benefits"),
               type: "array",
               admin: {
                 condition: (data) => data.showBenefits === true,
               },
               labels: {
-                singular: "Benefit",
-                plural: "Benefits",
+                singular: L("label_benefit"),
+                plural: L("label_benefits"),
               },
               fields: [
                 {
@@ -664,7 +680,7 @@ export const Products: CollectionConfig = {
                   fields: [
                     {
                       name: "icon",
-                      label: "Icon",
+                      label: L("label_icon"),
                       type: "text",
                       required: false,
                       admin: {
@@ -675,6 +691,7 @@ export const Products: CollectionConfig = {
                     },
                     {
                       name: "title",
+                      label: L("label_title"),
                       type: "text",
                       required: true,
                       admin: {
@@ -684,6 +701,7 @@ export const Products: CollectionConfig = {
                     },
                     {
                       name: "description",
+                      label: L("cron_jobDescription"),
                       type: "text",
                       required: true,
                       admin: {
@@ -697,20 +715,20 @@ export const Products: CollectionConfig = {
             },
             {
               name: "showFAQs",
-              label: "Show FAQs",
+              label: L("label_showFaqs"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               name: "faqs",
-              label: "FAQs",
+              label: L("label_faqs"),
               type: "array",
               admin: {
                 condition: (data) => data.showFAQs === true,
               },
               labels: {
-                singular: "FAQ",
-                plural: "FAQs",
+                singular: L("label_faq"),
+                plural: L("label_faqs"),
               },
               fields: [
                 {
@@ -718,6 +736,7 @@ export const Products: CollectionConfig = {
                   fields: [
                     {
                       name: "question",
+                      label: L("label_question"),
                       type: "text",
                       required: true,
                       admin: {
@@ -727,6 +746,7 @@ export const Products: CollectionConfig = {
                     },
                     {
                       name: "answer",
+                      label: L("label_answer"),
                       type: "textarea",
                       required: true,
                       admin: {
@@ -740,13 +760,13 @@ export const Products: CollectionConfig = {
             },
             {
               name: "showPairWith",
-              label: "Show Pair It With",
+              label: L("products_showPairItWith"),
               type: "checkbox",
               defaultValue: true,
             },
             {
               name: "pairWithProducts",
-              label: "Pair It With (Related Products)",
+              label: L("products_pairItWithRelatedProducts"),
               type: "relationship",
               relationTo: "products",
               hasMany: true,
@@ -763,6 +783,7 @@ export const Products: CollectionConfig = {
             },
             {
               name: "relatedProducts",
+              label: L("label_relatedProducts"),
               type: "relationship",
               relationTo: "products",
               hasMany: true,
@@ -781,7 +802,7 @@ export const Products: CollectionConfig = {
     {
       type: "group",
       name: "meta",
-      label: "SEO",
+      label: L("label_seo"),
       localized: true,
       fields: [
         OverviewField({
@@ -805,6 +826,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "publishedOn",
+      label: L("label_publishedOn"),
       type: "date",
       admin: {
         position: "sidebar",
@@ -825,6 +847,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "collections",
+      label: L("mcpKeys_tabCollections"),
       type: "relationship",
       relationTo: "collections",
       hasMany: true,
@@ -834,6 +857,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "isFeatured",
+      label: L("label_isFeatured"),
       type: "checkbox",
       admin: {
         position: "sidebar",
@@ -841,6 +865,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "brand",
+      label: L("label_brand"),
       type: "relationship",
       relationTo: "product-brands",
       hasMany: false,
@@ -850,6 +875,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "tags",
+      label: L("collection_tags"),
       type: "relationship",
       relationTo: "product-tags",
       hasMany: true,
@@ -860,6 +886,7 @@ export const Products: CollectionConfig = {
     ...slugField(),
     {
       name: "stores",
+      label: L("label_stores"),
       type: "relationship",
       relationTo: "store",
       hasMany: true,
@@ -880,7 +907,7 @@ export const Products: CollectionConfig = {
       },
     },
     {
-      label: "Sales Channels",
+      label: L("collection_salesChannel"),
       name: "salesChannels",
       type: "relationship",
       relationTo: "sales-channel",
@@ -899,25 +926,25 @@ export const Products: CollectionConfig = {
       },
       admin: {
         position: "sidebar",
-        description: "This product will only be available in the selected sales channels.",
+        description: L("products_thisProductWillOnlyBeAvailable"),
       },
       required: true,
     },
     {
-      label: "Only allow in these Countries",
+      label: L("products_onlyAllowInTheseCountries"),
       name: "countries",
       type: "relationship",
       relationTo: "country",
       hasMany: true,
       admin: {
         position: "sidebar",
-        description: "If set, this product will only be available to customers from the selected countries, this will only work if the theme supports it.",
+        description: L("products_ifSetThisProductWillOnly"),
       },
     },
 
     {
       name: "skipSync",
-      label: "Skip Sync",
+      label: L("label_skipSync"),
       type: "checkbox",
       admin: {
         position: "sidebar",
@@ -927,7 +954,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -946,7 +973,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -962,7 +989,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "rating",
-      label: "Average Rating",
+      label: L("label_averageRating"),
       type: "number",
       defaultValue: 0,
       admin: {
@@ -971,7 +998,7 @@ export const Products: CollectionConfig = {
     },
     {
       name: "reviewCount",
-      label: "Review Count",
+      label: L("label_reviewCount"),
       type: "number",
       defaultValue: 0,
       admin: {

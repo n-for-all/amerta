@@ -1,5 +1,6 @@
 import { Endpoint } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { getPayload } from "payload";
 import configPromise from "@payload-config";
 import { GoogleAuth } from "google-auth-library";
@@ -19,18 +20,18 @@ export const registerDeveloperEndpoint: Endpoint = {
       const config = appsGlobal?.appSettings?.["google-merchant"];
 
       if (!config || !config.merchantId || !config.serviceAccountJson) {
-        return Response.json({ error: "Google Merchant is not configured. Please save your Merchant ID and Service Account JSON first." }, { status: 400 });
+        return Response.json({ error: at("gmc_notConfiguredSave", null, req) }, { status: 400 });
       }
 
       let credentials;
       try {
         credentials = JSON.parse(config.serviceAccountJson);
       } catch (e) {
-        return Response.json({ error: "Invalid Service Account JSON" }, { status: 400 });
+        return Response.json({ error: at("gmc_invalidKey", null, req) }, { status: 400 });
       }
 
       if (!credentials.client_email) {
-        return Response.json({ error: "Service Account JSON is missing client_email" }, { status: 400 });
+        return Response.json({ error: at("gmc_keyNoEmail", null, req) }, { status: 400 });
       }
 
       let requestBody;
@@ -71,7 +72,7 @@ export const registerDeveloperEndpoint: Endpoint = {
       return Response.json({ success: true, data });
     } catch (error: any) {
       console.error("Error registering Google Merchant developer:", error);
-      return Response.json({ error: error.message || "Failed to register developer" }, { status: 500 });
+      return Response.json({ error: error.message || at("gmc_registerFailed", null, req) }, { status: 500 });
     }
   }),
 };

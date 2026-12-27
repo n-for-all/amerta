@@ -1,6 +1,7 @@
 import type { PayloadHandler, PayloadRequest } from "payload";
 import { getAccessResults } from "payload";
 import { availableApps } from "../../apps";
+import { at } from "@/amerta/i18n/admin";
 
 /**
  * The admin's quick search (⌘K): GET /api/admin-search?q=…
@@ -15,7 +16,8 @@ import { availableApps } from "../../apps";
  * in AMERTA_DOCS_SEARCH ("Label|https://site,Label|https://site"); docs.amerta.io when it is not set.
  */
 
-type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string };
+// `group` is the heading shown over the result; `kind` says which kind of place it is (settings, sections, apps, pages), whatever the admin language
+type Hit = { group: string; label: string; detail?: string; url: string; tab?: string; field?: string; external?: boolean; collection?: string; kind?: string };
 type Entry = Hit & { words: string };
 
 const text = (value: unknown, req: PayloadRequest): string => {
@@ -82,7 +84,7 @@ async function adminEntries(req: PayloadRequest): Promise<Entry[]> {
     const hidden = typeof collection.admin?.hidden === "function" ? collection.admin.hidden({ user: req.user as any }) : collection.admin?.hidden;
     if (hidden || collection.custom?.search === false || !access.collections?.[collection.slug]?.read) continue;
     const title = text(collection.labels?.plural, req) || humanise(collection.slug);
-    const group = text(collection.admin?.group, req) || "Collections";
+    const group = text(collection.admin?.group, req) || at("search_groupCollections", null, req);
     const url = `${admin}/collections/${collection.slug}`;
     // A collection's own fields are not listed: they are the same on every record, and its records are found below
     entries.push({ group: "Sections", label: title, detail: group, url, words: [title, group, text(collection.admin?.description, req), keywords(collection.custom)].join(" ") });
@@ -91,7 +93,7 @@ async function adminEntries(req: PayloadRequest): Promise<Entry[]> {
     const hidden = typeof global.admin?.hidden === "function" ? global.admin.hidden({ user: req.user as any }) : global.admin?.hidden;
     if (hidden || global.custom?.search === false || !access.globals?.[global.slug]?.read) continue;
     const title = text(global.label, req) || humanise(global.slug);
-    const group = text(global.admin?.group, req) || "Settings";
+    const group = text(global.admin?.group, req) || at("search_groupSettings", null, req);
     const url = `${admin}/globals/${global.slug}`;
     entries.push({ group: "Sections", label: `${group} › ${title}`, detail: text(global.admin?.description, req), url, words: [title, group, text(global.admin?.description, req), keywords(global.custom)].join(" ") });
     entries.push(...fieldEntries(global.fields as any[], { group, title, url }, req));
@@ -99,7 +101,7 @@ async function adminEntries(req: PayloadRequest): Promise<Entry[]> {
   for (const app of availableApps as any[]) {
     if (!app.adminNavigation?.path) continue;
     const url = String(app.adminNavigation.path).replace(/^\/admin(?=\/|$)/, admin);
-    entries.push({ group: "Apps", label: app.adminNavigation.label || app.name, detail: app.description, url, words: [app.name, app.adminNavigation.label, app.description, keywords(app)].join(" ") });
+    entries.push({ group: "Apps", label: text(app.adminNavigation.label, req) || app.name, detail: app.description, url, words: [app.name, text(app.adminNavigation.label, req), app.description, keywords(app)].join(" ") });
   }
   for (const view of Object.values((config.admin?.components as any)?.views || {}) as any[]) {
     const title = text(view?.meta?.title, req);
@@ -232,8 +234,12 @@ async function docsHits(query: string): Promise<Hit[]> {
   return hits;
 }
 
+/** The fixed groups get their heading in the admin language of whoever searched; records and docs keep their own */
+const GROUPS = { Settings: "search_groupSettings", Sections: "search_groupSections", Apps: "search_groupApps", Pages: "search_groupPages" } as const;
+
 export const adminSearchHandler: PayloadHandler = async (req) => {
-  if (!req.user || req.user.collection !== "users") return Response.json({ error: "Sign in first." }, { status: 401 });
+  const withHeading = (hit: Hit): Hit => (hit.group in GROUPS && !hit.collection && !hit.external ? { ...hit, kind: hit.group.toLowerCase(), group: at(GROUPS[hit.group as keyof typeof GROUPS], null, req) } : hit);
+  if (!req.user || req.user.collection !== "users") return Response.json({ error: at("search_signInFirst", null, req) }, { status: 401 });
   const query = String(req.searchParams?.get("q") || "").trim().slice(0, 100);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const entries = await adminEntries(req);
@@ -256,6 +262,6 @@ export const adminSearchHandler: PayloadHandler = async (req) => {
   const settings = admin.filter((hit) => hit.group === "Settings").slice(0, 10);
   // A place whose name starts with what was typed comes first ("ship" -> Shipping); otherwise records lead
   const named = places.some((hit) => hit.label.toLowerCase().startsWith(query.toLowerCase()));
-  const results = named ? [...places, ...settings, ...records, ...docs.slice(0, 8)] : [...records, ...places, ...settings, ...docs.slice(0, 8)];
+  const results = (named ? [...places, ...settings, ...records, ...docs.slice(0, 8)] : [...records, ...places, ...settings, ...docs.slice(0, 8)]).map(withHeading);
   return Response.json({ results }, { headers: { "Cache-Control": "no-store" } });
 };

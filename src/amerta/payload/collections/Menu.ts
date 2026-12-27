@@ -11,6 +11,7 @@ import { slugField } from "@/amerta/fields/slug";
 import { Menu as MenuType } from "@/payload-types";
 import { revalidateCacheTags } from "@/amerta/utilities/revalidate";
 
+import { L } from "@/amerta/i18n/admin";
 const populateNavItems = async ({ doc, req }: { doc: MenuType; req?: any }) => {
   if (doc.navItems && doc.navItems.length > 0) {
     const populatedNavItems = await Promise.all(
@@ -78,11 +79,12 @@ export const Menu: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
     },
     ...slugField(),
     {
-      label: "Last Published On",
+      label: L("label_lastPublishedOn"),
       name: "publishedOn",
       type: "date",
       admin: {
@@ -103,11 +105,11 @@ export const Menu: CollectionConfig = {
     {
       name: "navItems",
       type: "array",
-      label: "Navigation Items",
+      label: L("label_navigationItems"),
       localized: true,
       maxRows: 6,
       admin: {
-        description: "Use {locale} in custom URLs to have them adapt based on the current locale",
+        description: L("menu_useLocaleInCustomUrlsTo"),
         components: {
           RowLabel: "@/amerta/fields/link/RowLabel#RowLabel",
         },

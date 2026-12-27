@@ -1,32 +1,33 @@
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const NotificationsFields: Field[] = [
   {
     type: "collapsible",
-    label: "Products Reviews Notifications",
+    label: L("label_productsReviewsNotifications"),
     fields: [
       {
         name: "reviewNotificationsEnabled",
         type: "checkbox",
-        label: "Enable Review Notifications",
+        label: L("label_enableReviewNotifications"),
         defaultValue: true,
         admin: {
-          description: "Enable email notifications when product reviews are submitted",
+          description: L("settings_enableEmailNotificationsWhenProductReviews"),
         },
       },
       {
         name: "reviewNotificationEmails",
         type: "array",
-        label: "Review Notification Email Addresses",
+        label: L("settings_reviewNotificationEmailAddresses"),
         admin: {
           condition: (data) => data.reviewNotificationsEnabled,
-          description: "Add email addresses that should receive product review notifications",
+          description: L("settings_addEmailAddressesThatShouldReceive"),
         },
         fields: [
           {
             name: "email",
             type: "email",
-            label: "Email Address",
+            label: L("label_emailAddress"),
             required: true,
           },
         ],
@@ -34,7 +35,7 @@ export const NotificationsFields: Field[] = [
       {
         name: "reviewNotificationTemplate",
         type: "richText",
-        label: "Review Notification Email Template",
+        label: L("settings_reviewNotificationEmailTemplate"),
         defaultValue: {
           root: {
             type: "root",
@@ -136,7 +137,7 @@ export const NotificationsFields: Field[] = [
         },
         admin: {
           condition: (data) => data.reviewNotificationsEnabled,
-          description: "Template for review notification emails. Use {productName}, {reviewAuthor}, {reviewRating}, {reviewContent}, {timestamp} as placeholders",
+          description: L("settings_templateForReviewNotificationEmailsUse"),
         },
       },
     ],

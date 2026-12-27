@@ -16,6 +16,7 @@ import {
 } from "@payloadcms/richtext-lexical";
 import { SlateToLexicalFeature } from "@payloadcms/richtext-lexical/migrate";
 
+import { L } from "@/amerta/i18n/admin";
 export const defaultLexical: Config["editor"] = lexicalEditor({
   features: () => {
     return [
@@ -75,12 +76,12 @@ export const defaultLexical: Config["editor"] = lexicalEditor({
                 type: "relationship",
                 relationTo: "forms",
                 required: true,
-                label: "Select Form",
+                label: L("label_selectForm"),
               },
             ],
             labels: {
-              singular: "Form Block",
-              plural: "Form Blocks",
+              singular: L("label_formBlock"),
+              plural: L("label_formBlocks"),
             },
           },
         ],

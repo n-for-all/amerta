@@ -1,4 +1,5 @@
-import type { Block } from 'payload'
+
+import { L } from "@/amerta/i18n/admin";import type { Block } from 'payload'
 
 import {
   FixedToolbarFeature,
@@ -15,10 +16,10 @@ export const ThemeShopBannerBlock: Block = {
       type: 'select',
       defaultValue: 'info',
       options: [
-        { label: 'Info', value: 'info' },
-        { label: 'Warning', value: 'warning' },
-        { label: 'Error', value: 'error' },
-        { label: 'Success', value: 'success' },
+        { label: L("label_info"), value: 'info' },
+        { label: L("label_warning"), value: 'warning' },
+        { label: L("label_error"), value: 'error' },
+        { label: L("label_success"), value: 'success' },
       ],
       required: true,
     },

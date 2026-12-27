@@ -1,6 +1,7 @@
 import { colorPickerField } from "@/amerta/fields/color";
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const EmailFields: Field[] = [
   {
     type: "row",
@@ -8,79 +9,79 @@ export const EmailFields: Field[] = [
       {
         name: "fromEmail",
         type: "email",
-        label: "From Email Address",
+        label: L("label_fromEmailAddress"),
         admin: {
-          description: "Default sender email address for all outgoing emails",
+          description: L("settings_defaultSenderEmailAddressForAll"),
         },
       },
       {
         name: "fromName",
         type: "text",
-        label: "From Name",
+        label: L("label_fromName"),
         admin: {
-          description: "Default sender name for all outgoing emails",
+          description: L("settings_defaultSenderNameForAllOutgoing"),
         },
       },
     ],
   },
   {
     type: "collapsible",
-    label: "SMTP Configuration",
+    label: L("label_smtpConfiguration"),
     fields: [
       {
         name: "smtpEnabled",
         type: "checkbox",
-        label: "Enable SMTP",
+        label: L("label_enableSmtp"),
         defaultValue: false,
         admin: {
-          description: "Enable SMTP to send emails",
+          description: L("settings_enableSmtpToSendEmails"),
         },
       },
       {
         name: "smtpHost",
         type: "text",
-        label: "SMTP Host",
+        label: L("label_smtpHost"),
         admin: {
           condition: (data) => data.smtpEnabled,
-          description: "SMTP server hostname (e.g., smtp.gmail.com)",
+          description: L("settings_smtpServerHostnameEGSmtpGmailCom"),
         },
       },
       {
         name: "smtpPort",
         type: "number",
-        label: "SMTP Port",
+        label: L("label_smtpPort"),
         defaultValue: 587,
         admin: {
           condition: (data) => data.smtpEnabled,
-          description: "SMTP port number (typically 587 for TLS or 465 for SSL)",
+          description: L("settings_smtpPortNumberTypically587For"),
         },
       },
       {
         name: "smtpSecure",
         type: "checkbox",
-        label: "Use Secure Connection (SSL/TLS)",
+        label: L("settings_useSecureConnectionSslTls"),
         defaultValue: true,
         admin: {
           condition: (data) => data.smtpEnabled,
-          description: "Enable SSL/TLS encryption for SMTP connection",
+          description: L("settings_enableSslTlsEncryptionForSmtpConnection"),
         },
       },
       {
         name: "smtpUsername",
         type: "text",
-        label: "SMTP Username",
+        label: L("label_smtpUsername"),
         admin: {
           condition: (data) => data.smtpEnabled,
-          description: "Username for SMTP authentication",
+          description: L("settings_usernameForSmtpAuthentication"),
         },
       },
       {
         name: "smtpPassword",
         type: "text",
-        label: "SMTP Password",
+        label: L("label_smtpPassword"),
         admin: {
           condition: (data) => data.smtpEnabled,
-          description: "Password for SMTP authentication",
+          description: L("settings_passwordForSmtpAuthentication"),
         },
       },
       {
@@ -97,15 +98,15 @@ export const EmailFields: Field[] = [
   },
   {
     type: "collapsible",
-    label: "Email Logo & Footer",
+    label: L("label_emailLogoFooter"),
     fields: [
       {
         name: "emailLogo",
         type: "upload",
-        label: "Email Logo",
+        label: L("label_emailLogo"),
         relationTo: "media",
         admin: {
-          description: "Logo to display at the top of emails (recommended: max 600px wide, optimal height: 80-100px)",
+          description: L("settings_logoToDisplayAtTheTop"),
         },
         filterOptions: {
           mimeType: {
@@ -115,46 +116,46 @@ export const EmailFields: Field[] = [
       },
       colorPickerField({
         name: "emailThemeColor",
-        label: "Email Theme Color",
+        label: L("label_emailThemeColor"),
         defaultValue: "#6F8FAF",
         admin: {
-          description: "Choose a color for this email theme",
+          description: L("settings_chooseAColorForThisEmail"),
         },
       }),
       {
         type: "collapsible",
-        label: "Email Footer",
+        label: L("label_emailFooter"),
         fields: [
           {
             name: "emailFooterAddress",
             type: "text",
-            label: "Footer Address",
+            label: L("label_footerAddress"),
             admin: {
-              description: "Business address to display in email footer",
+              description: L("settings_businessAddressToDisplayInEmail"),
             },
           },
           {
             name: "emailFooterEmail",
             type: "email",
-            label: "Footer Email Address",
+            label: L("label_footerEmailAddress"),
             admin: {
-              description: "Contact email to display in email footer",
+              description: L("settings_contactEmailToDisplayInEmail"),
             },
           },
           {
             name: "emailFooterPhone",
             type: "text",
-            label: "Footer Phone Number",
+            label: L("label_footerPhoneNumber"),
             admin: {
-              description: "Phone number to display in email footer",
+              description: L("settings_phoneNumberToDisplayInEmail"),
             },
           },
           {
             name: "emailFooterHtml",
             type: "richText",
-            label: "Footer Custom HTML",
+            label: L("label_footerCustomHtml"),
             admin: {
-              description: "Additional custom HTML to append at the end of all emails (e.g., social media links, legal text)",
+              description: L("settings_additionalCustomHtmlToAppendAt"),
             },
           },
         ],

@@ -4,10 +4,15 @@ import { getPayload } from "payload";
 import configPromise from "@payload-config";
 import { getDefaultEmailTemplateSettings } from "./getDefaultEmailTemplateSettings";
 import nunjucks from "nunjucks";
+import { lockDownNunjucks } from "./safeTemplates";
 import { withPrintableCountries } from "@/amerta/core/utilities/address-rules";
 import { format } from "date-fns";
 import { ADMIN_EMAILS, CUSTOMER_EMAILS } from "@/amerta/collections/EmailTemplates";
+import { addActivity } from "@/amerta/fields/activity";
 import { Customer, User } from "@/payload-types";
+
+// Templates may only read their data and use filters: never run code (see safeTemplates)
+lockDownNunjucks(nunjucks);
 
 /** The staff an admin alert goes to: the chosen recipients that still exist (a store made from another shop's
  *  content can point at people who are not in it), or else every administrator, so an alert never goes to nobody. */
@@ -83,6 +88,13 @@ export async function generateEmailTemplate(name: CustomerEmail) {
     const html = nunjucks.renderString(templateDoc.body, mergedContext);
     const to = ADMIN_EMAILS.includes(name as typeof ADMIN_EMAILS[number]) ? await staffAddresses(payload, templateDoc) : customer.hasAccount === "1" ? customer.email : customer.contact_email || "";
 
+    // Every email about an order or a cart goes on its Activity timeline, sent or failed
+    const template = `@emailType_${name}`;
+    const logTo = async (entry: Parameters<typeof addActivity>[3]) => {
+      if (props?.order?.id) await addActivity(payload, "orders", props.order.id, entry);
+      if (props?.cart?.id) await addActivity(payload, "cart", props.cart.id, entry);
+    };
+
     try {
       const emailResult = await payload.sendEmail({
         to,
@@ -93,9 +105,11 @@ export async function generateEmailTemplate(name: CustomerEmail) {
         html,
       });
 
+      await logTo({ kind: "email", key: "activity_emailSent", values: { template }, noteKey: to ? "activity_emailTo" : undefined, noteValues: to ? { email: to } : undefined });
       return emailResult;
-    } catch (error) {
+    } catch (error: any) {
       console.error(`Failed to send email "${name}":`, error);
+      await logTo({ kind: "error", key: "activity_emailFailed", values: { template }, noteKey: to ? "activity_emailTo" : undefined, noteValues: to ? { email: to } : undefined, note: error?.message || String(error) });
       throw error;
     }
   };

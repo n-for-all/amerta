@@ -1,67 +1,66 @@
 import { AuthProvider, AuthResult } from "../types";
 
+import { L } from "@/amerta/i18n/admin";
 // WebAuthn is not an OAuth provider - it uses a different flow (registration/authentication API endpoints)
 export const WebAuthnProvider: AuthProvider = {
   slug: "webauthn",
   label: "WebAuthn / Passkeys",
+  labelKey: "label_webauthnPasskeys",
 
   settingsFields: [
     {
       name: "rpName",
-      label: "Relying Party Name",
+      label: L("label_relyingPartyName"),
       type: "text",
       admin: {
-        description: "Friendly name shown during registration (e.g. Your Shop)",
+        description: L("auth_friendlyNameShownDuringRegistrationEG"),
       },
     },
     {
       name: "rpID",
-      label: "Relying Party ID (rpId)",
+      label: L("auth_relyingPartyIdRpid"),
       type: "text",
       admin: {
-        description:
-          "Registrable domain (e.g. example.com). If empty, it will be derived from request host.",
+        description: L("auth_registrableDomainEGExampleComIfEmpty"),
       },
     },
     {
       name: "allowedOrigins",
-      label: "Allowed Origins",
+      label: L("label_allowedOrigins"),
       type: "array",
       fields: [{ name: "origin", type: "text" }],
       admin: {
-        description:
-          "Optional list of allowed origins for deriving fallback origins. Include NEXT_PUBLIC_SERVER_URL if used.",
+        description: L("auth_optionalListOfAllowedOriginsFor"),
       },
     },
     {
       name: "attestationType",
-      label: "Attestation Type",
+      label: L("label_attestationType"),
       type: "select",
       options: [
-        { label: "None", value: "none" },
-        { label: "Indirect", value: "indirect" },
-        { label: "Direct", value: "direct" },
+        { label: L("label_none"), value: "none" },
+        { label: L("label_indirect"), value: "indirect" },
+        { label: L("label_direct"), value: "direct" },
       ],
       defaultValue: "direct",
     },
     {
       name: "userVerification",
-      label: "User Verification",
+      label: L("label_userVerification"),
       type: "select",
       options: [
-        { label: "Required", value: "required" },
-        { label: "Preferred", value: "preferred" },
-        { label: "Discouraged", value: "discouraged" },
+        { label: L("label_required"), value: "required" },
+        { label: L("label_preferred"), value: "preferred" },
+        { label: L("label_discouraged"), value: "discouraged" },
       ],
       defaultValue: "preferred",
     },
     {
       name: "challengeTTLSeconds",
-      label: "Challenge TTL (seconds)",
+      label: L("label_challengeTtlSeconds"),
       type: "number",
       admin: {
-        description:
-          "Time-to-live for registration/auth challenges in seconds (default: 300)",
+        description: L("auth_timeToLiveForRegistrationAuthChallengesInSeconds"),
       },
       defaultValue: 300,
     },

@@ -16,6 +16,7 @@ import { SlateToLexicalFeature } from "@payloadcms/richtext-lexical/dist/exports
 import { slugField } from "@/amerta/fields/slug";
 import { indexNowAfterChange, indexNowAfterDelete } from "@/amerta/utilities/indexNow";
 
+import { L } from "@/amerta/i18n/admin";
 export const ProductCollections: CollectionConfig = {
   slug: "collections",
   custom: { search: { order: 4 } },
@@ -39,17 +40,20 @@ export const ProductCollections: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       required: true,
       localized: true,
     },
     {
       name: "image",
+      label: L("label_image"),
       type: "upload",
       relationTo: "product-media",
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "richText",
       editor: lexicalEditor({
         features: ({ rootFeatures }) => {
@@ -61,6 +65,7 @@ export const ProductCollections: CollectionConfig = {
     },
     {
       name: "publishedOn",
+      label: L("label_publishedOn"),
       type: "date",
       admin: {
         readOnly: true,
@@ -82,7 +87,7 @@ export const ProductCollections: CollectionConfig = {
     },
     ...slugField(),
     {
-      label: "Sales Channels",
+      label: L("collection_salesChannel"),
       name: "salesChannels",
       type: "relationship",
       relationTo: "sales-channel",
@@ -101,12 +106,13 @@ export const ProductCollections: CollectionConfig = {
       },
       admin: {
         position: "sidebar",
-        description: "This collection will only be available in the selected sales channels.",
+        description: L("products_thisCollectionWillOnlyBeAvailable"),
       },
       required: true,
     },
     {
       name: "parent",
+      label: L("label_parent"),
       type: "relationship",
       relationTo: "collections",
       admin: {
@@ -115,7 +121,7 @@ export const ProductCollections: CollectionConfig = {
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -134,7 +140,7 @@ export const ProductCollections: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -151,7 +157,7 @@ export const ProductCollections: CollectionConfig = {
     {
       type: "group",
       name: "meta",
-      label: "SEO",
+      label: L("label_seo"),
       localized: true,
       fields: [
         OverviewField({

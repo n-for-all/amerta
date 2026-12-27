@@ -2,6 +2,7 @@ import type { Block } from "payload";
 import { link } from "@/amerta/fields/link/link";
 import { colorPickerField } from "@/amerta/fields/color";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopGridShowcaseBlock: Block = {
   slug: "themeShopGridShowcase",
   interfaceName: "ThemeShopGridShowcaseBlock",
@@ -10,117 +11,117 @@ export const ThemeShopGridShowcaseBlock: Block = {
       type: "tabs",
       tabs: [
         {
-          label: "Left Section",
+          label: L("label_leftSection"),
           fields: [
             {
               name: "leftTitle",
-              label: "Title",
+              label: L("label_title"),
               type: "text",
               required: false,
               localized: true,
               admin: {
-                description: "Main title for the left section",
+                description: L("blocks_mainTitleForTheLeftSection"),
               },
             },
             {
               name: "leftDescription",
-              label: "Description",
+              label: L("label_description"),
               type: "textarea",
               required: false,
               localized: true,
               admin: {
-                description: "Description text below title",
+                description: L("blocks_descriptionTextBelowTitle"),
               },
             },
             {
               name: "leftImage",
-              label: "Decorative Image",
+              label: L("label_decorativeImage"),
               type: "upload",
               relationTo: "media",
               required: false,
               admin: {
-                description: "Decorative image (e.g., circle-line pattern)",
+                description: L("blocks_decorativeImageEGCircleLinePattern"),
               },
             },
             colorPickerField({
               name: "leftBackgroundColor",
-              label: "Background Color",
+              label: L("label_backgroundColor"),
               required: false,
               defaultValue: "#ECFF9F",
               admin: {
-                description: "Hex color code for background",
+                description: L("blocks_hexColorCodeForBackground"),
               },
             })
           ],
         },
         {
-          label: "Center Image",
+          label: L("label_centerImage"),
           fields: [
             {
               name: "centerImage",
-              label: "Center Hero Image",
+              label: L("label_centerHeroImage"),
               type: "upload",
               relationTo: "media",
               required: false,
               admin: {
-                description: "Main hero image in center (square aspect ratio recommended)",
+                description: L("blocks_mainHeroImageInCenterSquare"),
               },
             },
           ],
         },
         {
-          label: "Right Section",
+          label: L("label_rightSection"),
           fields: [
             {
               name: "rightTopImage",
-              label: "Right Top Image",
+              label: L("label_rightTopImage"),
               type: "upload",
               relationTo: "media",
               required: false,
               admin: {
-                description: "Top image on right side",
+                description: L("blocks_topImageOnRightSide"),
               },
             },
             {
               name: "rightBottomTitle",
-              label: "Right Bottom Title",
+              label: L("label_rightBottomTitle"),
               type: "text",
               localized: true,
               required: false,
               admin: {
-                description: "Title for the bottom right content",
+                description: L("blocks_titleForTheBottomRightContent"),
               },
             },
             {
               name: "rightBottomDescription",
-              label: "Right Bottom Description",
+              label: L("label_rightBottomDescription"),
               type: "textarea",
               required: false,
               localized: true,
               admin: {
-                description: "Description text for bottom right section",
+                description: L("blocks_descriptionTextForBottomRightSection"),
               },
             },
             link({
               appearances: ["default"],
               overrides: {
                 admin: {
-                  description: "Optional button link for right section",
+                  description: L("blocks_optionalButtonLinkForRightSection"),
                 },
               },
             }),
           ],
         },
         {
-          label: "Settings",
+          label: L("label_settings"),
           fields: [
             {
               name: "className",
-              label: "Custom CSS Classes",
+              label: L("label_customCssClasses"),
               type: "text",
               required: false,
               admin: {
-                description: "Additional Tailwind classes for custom styling",
+                description: L("blocks_additionalTailwindClassesForCustomStyling"),
               },
             },
           ],
@@ -129,7 +130,7 @@ export const ThemeShopGridShowcaseBlock: Block = {
     },
   ],
   labels: {
-    plural: "Theme Shop Grid Showcases",
-    singular: "Theme Shop Grid Showcase",
+    plural: L("blocks_themeShopGridShowcases"),
+    singular: L("blocks_themeShopGridShowcase"),
   },
 };

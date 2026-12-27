@@ -2,14 +2,17 @@
 import React, { useState } from 'react'
 import { ImportProductsClient } from './ImportProductsClient'
 import { ImportBlogs } from './ImportsBlogs'
+import { useTranslation } from '@payloadcms/ui'
+import { adminKey } from '@/amerta/i18n/admin'
 
-const tabs = [
-  { label: 'Products', value: 'products' },
-  { label: 'Blogs', value: 'blogs' },
-]
 
 export const ImportTabs = () => {
   const [activeTab, setActiveTab] = useState('products')
+  const { t } = useTranslation()
+  const tabs = [
+    { label: t(adminKey('imports_tabProducts')), value: 'products' },
+    { label: t(adminKey('imports_tabBlogs')), value: 'blogs' },
+  ]
 
   return (
     <div>

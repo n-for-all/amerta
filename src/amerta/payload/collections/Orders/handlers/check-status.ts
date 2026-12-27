@@ -15,6 +15,7 @@ import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
 import { getCurrencyByCode } from "@/amerta/core/utilities/get-currency-by-code";
 import { getDefaultCurrency } from "@/amerta/core/utilities/get-default-currency";
 import { getExchangeRate } from "@/amerta/core/utilities/get-exchange-rate";
+import { at } from "@/amerta/i18n/admin";
 
 export const checkPaymentStatus = async (req: PayloadRequest) => {
   try {
@@ -68,13 +69,26 @@ export const lookupOrderPaymentHandler = async (req: PayloadRequest) => {
   const id = req.routeParams?.id as string;
   const { payload } = req;
   const order: any = await payload.findByID({ collection: "orders", id, depth: 1 }).catch(() => null);
-  if (!order) return Response.json({ message: "Order not found" }, { status: 404 });
+  if (!order) return Response.json({ message: at("reminder_orderNotFound", null, req) }, { status: 404 });
 
+  const outcome = await lookupAndRecordPayment(payload, order, req);
+  if ("error" in outcome) return Response.json({ message: outcome.error }, { status: outcome.status });
+  const { paid, ...rest } = outcome.result;
+  return Response.json({ ...rest, transactionId: paid?.transactionId || null, recorded: outcome.recorded });
+};
+
+/**
+ * Asks the order's payment gateway what happened, and records the payment if the gateway was paid but the store
+ * missed it. Used by the Check payment button, the Send abandoned order email action and the reminders, so nobody
+ * who paid is ever told they forgot. `order` needs its paymentMethod populated (depth 1). With `req`, messages are in
+ * that staff member's admin language; without it, the store's default.
+ */
+export async function lookupAndRecordPayment(payload: any, order: any, req?: PayloadRequest): Promise<{ result: PaymentLookup; recorded: boolean } | { error: string; status: number; noLookup?: boolean }> {
   const method: any = order.paymentMethod;
-  if (!method || typeof method !== "object") return Response.json({ message: "This order has no payment method" }, { status: 400 });
+  if (!method || typeof method !== "object") return { error: at("orders_noPaymentMethod", null, req), status: 400, noLookup: true };
   const adapter = getPaymentAdapter(method.type);
   if (!adapter?.lookupPayment) {
-    return Response.json({ message: `${method.label || method.type} payments can't be checked online` }, { status: 400 });
+    return { error: at("orders_cantCheckOnline", { method: method.label || method.type }, req), status: 400, noLookup: true };
   }
 
   let result: PaymentLookup;
@@ -82,7 +96,7 @@ export const lookupOrderPaymentHandler = async (req: PayloadRequest) => {
     result = await adapter.lookupPayment(order, method);
   } catch (e: any) {
     console.error("Payment lookup failed", e);
-    return Response.json({ message: e?.message || "Could not reach the payment gateway" }, { status: 502 });
+    return { error: e?.message || at("orders_gatewayUnreachable", null, req), status: 502 };
   }
 
   let recorded = false;
@@ -107,7 +121,5 @@ export const lookupOrderPaymentHandler = async (req: PayloadRequest) => {
       }
     }
   }
-
-  const { paid, ...rest } = result;
-  return Response.json({ ...rest, transactionId: paid?.transactionId || null, recorded });
-};
+  return { result, recorded };
+}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import styles from "./index.module.scss";
-import { formatNumber } from "./Dashboard";
+import { formatNumber, useAdminText } from "./Dashboard";
 
 // Google Analytics and Search Console figures for the dashboard, read with the key saved in Settings → Google.
 // They are not a dashboard of their own: the visits and search clicks go on the sales chart, the totals beside
@@ -43,15 +43,16 @@ export const dayLabel = (date: string) => {
 
 /** Cards for the grid under the chart: where visits come from, the most viewed pages, the top searches. */
 export const GoogleListCards: React.FC<{ report: GoogleReport | null }> = ({ report }) => {
+  const { tr } = useAdminText();
   if (!report) return null;
   const visits = visitsOf(report);
   const search = searchOf(report);
   const failed = [report.analytics && "error" in report.analytics ? `Google Analytics: ${report.analytics.error}` : "", report.search && "error" in report.search ? `Search Console: ${report.search.error}` : ""].filter(Boolean);
   return (
     <>
-      {visits && <List title="Where Visits Come From" head="Sessions" rows={visits.channels.map((row) => [row.channel, formatNumber(row.sessions)])} />}
-      {visits && <List title="Most Viewed Pages" head="Views" rows={visits.topPages.map((row) => [row.page, formatNumber(row.views)])} />}
-      {search && <List title="Top Google Searches" head="Clicks / Shown" rows={search.topQueries.map((row) => [row.key, `${formatNumber(row.clicks)} / ${formatNumber(row.impressions)}`])} />}
+      {visits && <List title={tr("dash_visitsFrom")} head={tr("dash_sessions")} rows={visits.channels.map((row) => [row.channel, formatNumber(row.sessions)])} />}
+      {visits && <List title={tr("dash_mostViewed")} head={tr("dash_views")} rows={visits.topPages.map((row) => [row.page, formatNumber(row.views)])} />}
+      {search && <List title={tr("dash_topSearches")} head={tr("dash_clicksShown")} rows={search.topQueries.map((row) => [row.key, `${formatNumber(row.clicks)} / ${formatNumber(row.impressions)}`])} />}
       {failed.length > 0 && (
         <div className={styles.statCard}>
           <div className={styles.cardHeader}>
@@ -71,7 +72,9 @@ export const GoogleListCards: React.FC<{ report: GoogleReport | null }> = ({ rep
 };
 
 /** A card with rows like Top Selling Products: the name on the left, its figure on the right. */
-const List: React.FC<{ title: string; head: string; rows: string[][] }> = ({ title, head, rows }) => (
+const List: React.FC<{ title: string; head: string; rows: string[][] }> = ({ title, head, rows }) => {
+  const { tr } = useAdminText();
+  return (
   <div className={styles.statCard}>
     <div className={styles.cardHeader}>
       <span className={styles.cardTitle}>{title}</span>
@@ -79,7 +82,7 @@ const List: React.FC<{ title: string; head: string; rows: string[][] }> = ({ tit
     </div>
     <div className={styles.productList}>
       {rows.length === 0 ? (
-        <div className={styles.emptyState}>Nothing in this period</div>
+        <div className={styles.emptyState}>{tr("dash_nothingInPeriod")}</div>
       ) : (
         rows.map((row, index) => (
           <div key={index} className={styles.productRow}>
@@ -98,3 +101,4 @@ const List: React.FC<{ title: string; head: string; rows: string[][] }> = ({ tit
     </div>
   </div>
 );
+};

@@ -15,6 +15,7 @@ import { generateVerificationEmail } from "@/amerta/utilities/emails/generateVer
 import { generatePasswordResetEmail } from "@/amerta/utilities/emails/generatePasswordResetEmail";
 import { sendNewAccountEmail } from "@/amerta/utilities/emails/sendNewAccountEmail";
 import { verifyEmail } from "./handlers/verify-email";
+import { stopRemindersHandler } from "@/amerta/collections/CronJobs/abandoned";
 import { getOrders } from "./handlers/get-orders";
 import { getMeHandler } from "./handlers/get-me";
 import registerOptions from "./handlers/webauthn/register-options";
@@ -30,6 +31,7 @@ import { cookies } from "next/headers";
 import { CUSTOMER_AUTH_TOKEN } from "@/amerta/constants";
 import { processAppCustomerHooks } from "@/amerta/apps/appHooks";
 
+import { L } from "@/amerta/i18n/admin";
 const cookieOptions = {
   path: "/",
   httpOnly: true,
@@ -55,11 +57,13 @@ const CustomerTags: CollectionConfig = {
   fields: [
     {
       name: "name",
+      label: L("cron_name"),
       type: "text",
       required: true,
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "textarea",
     },
   ],
@@ -81,6 +85,7 @@ const CustomerGroups: CollectionConfig = {
   fields: [
     {
       name: "name",
+      label: L("cron_name"),
       type: "text",
     },
   ],
@@ -249,10 +254,12 @@ const Customers: CollectionConfig = {
       fields: [
         {
           name: "firstName",
+          label: L("label_firstName"),
           type: "text",
         },
         {
           name: "lastName",
+          label: L("label_lastName"),
           type: "text",
         },
       ],
@@ -265,12 +272,13 @@ const Customers: CollectionConfig = {
           fields: [
             {
               name: "displayName",
+              label: L("label_displayName"),
               type: "text",
             },
           ],
         },
         {
-          label: "Contact Email (guest checkout email)",
+          label: L("customers_contactEmailGuestCheckoutEmail"),
           name: "contact_email",
           type: "email",
           required: false,
@@ -282,6 +290,7 @@ const Customers: CollectionConfig = {
       fields: [
         {
           name: "email",
+          label: L("label_email"),
           type: "email",
           required: true,
         },
@@ -295,12 +304,12 @@ const Customers: CollectionConfig = {
       fields: [
         {
           name: "items",
-          label: "Addresses",
+          label: L("label_addresses"),
           type: "array",
           interfaceName: "Address",
           labels: {
-            singular: "Address",
-            plural: "Addresses",
+            singular: L("label_address"),
+            plural: L("label_addresses"),
           },
           fields: [addressField],
         },
@@ -308,7 +317,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "groups",
-      label: "Customer Groups",
+      label: L("collection_customerGroups"),
       type: "relationship",
       relationTo: "customer-groups",
       hasMany: true,
@@ -318,7 +327,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "tags",
-      label: "Customer Tags",
+      label: L("collection_customerTags"),
       type: "relationship",
       relationTo: "customer-tags",
       hasMany: true,
@@ -328,7 +337,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "orders",
-      label: "Orders",
+      label: L("customers_orders"),
       type: "join",
       collection: "orders",
       on: "orderedBy",
@@ -342,7 +351,7 @@ const Customers: CollectionConfig = {
     {
       // Guest checkouts made with this account's email, claimed once the email is verified and they sign in
       name: "claimedOrders",
-      label: "Guest Orders",
+      label: L("customers_guestOrders"),
       type: "join",
       collection: "orders",
       on: "claimedBy",
@@ -352,12 +361,12 @@ const Customers: CollectionConfig = {
         defaultColumns: ["orderId", "createdAt", "orderedBy", "status", "isTest"],
         allowCreate: false,
         condition: (data) => data?.hasAccount !== "0",
-        description: "Orders placed as a guest with this email. They stay on their guest record and show here once the customer has verified the email and signed in.",
+        description: L("customers_guestOrdersDescription"),
       },
     },
     {
       name: "guestAccounts",
-      label: "Guest Checkouts",
+      label: L("customers_guestCheckouts"),
       type: "join",
       collection: "customers",
       on: "parentAccount",
@@ -371,41 +380,44 @@ const Customers: CollectionConfig = {
     },
     {
       name: "metafields",
-      label: "Metafields",
+      label: L("label_metafields"),
       type: "array",
       admin: {
-        description: "Plugin metadata and custom attributes",
+        description: L("customers_pluginMetadataAndCustomAttributes"),
       },
       fields: [
         {
           name: "namespace",
+          label: L("label_namespace"),
           type: "text",
           required: true,
           admin: {
-            description: "Namespace (e.g. LoyaltyCircle)",
+            description: L("customers_namespaceEGLoyaltycircle"),
           },
         },
         {
           name: "key",
+          label: L("label_key"),
           type: "text",
           required: true,
           admin: {
-            description: "Metafield key (e.g. account)",
+            description: L("customers_metafieldKeyEGAccount"),
           },
         },
         {
           name: "value",
+          label: L("label_value"),
           type: "json",
           required: true,
           admin: {
-            description: "JSON value",
+            description: L("label_jsonValue"),
           },
         },
       ],
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -424,7 +436,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "isTestCustomer",
-      label: "Test customer",
+      label: L("label_testCustomer"),
       type: "checkbox",
       defaultValue: false,
       access: {
@@ -433,12 +445,12 @@ const Customers: CollectionConfig = {
       },
       admin: {
         position: "sidebar",
-        description: "Orders by this customer are paid through the payment gateway's sandbox and marked as TEST. Everything else (emails, loyalty, stock, n8n, tracking) runs as a live order.",
+        description: L("customers_ordersByThisCustomerArePaid"),
       },
     },
     {
       name: "hasAccount",
-      label: "Has Account",
+      label: L("label_hasAccount"),
       type: "select",
       admin: {
         position: "sidebar",
@@ -446,41 +458,52 @@ const Customers: CollectionConfig = {
       defaultValue: "1",
       options: [
         {
-          label: "Yes",
+          label: L("label_yes"),
           value: "1",
         },
         {
-          label: "No",
+          label: L("label_no"),
           value: "0",
         },
       ],
     },
     {
+      name: "remindersOptOut",
+      label: L("reminders_optOut"),
+      type: "checkbox",
+      defaultValue: false,
+      access: { update: admins },
+      admin: {
+        position: "sidebar",
+        description: L("reminders_optOutDescription"),
+      },
+    },
+    {
       name: "parentAccount",
-      label: "Linked Account",
+      label: L("customers_linkedAccount"),
       type: "relationship",
       relationTo: "customers",
       admin: {
         readOnly: true,
         position: "sidebar",
         condition: (data) => data?.hasAccount === "0",
-        description: "The verified account with this guest's email. Set when that customer signs in.",
+        description: L("customers_linkedAccountDescription"),
       },
     },
     {
       name: "lastLoginAt",
-      label: "Last Login",
+      label: L("customers_lastLogin"),
       type: "date",
       admin: {
         readOnly: true,
         position: "sidebar",
         date: { pickerAppearance: "dayAndTime" },
-        description: "Empty if the customer has never signed in.",
+        description: L("customers_lastLoginDescription"),
       },
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -534,6 +557,12 @@ const Customers: CollectionConfig = {
       path: "/me",
       method: "get",
       handler: getMeHandler,
+    },
+    {
+      // The Unsubscribe link in abandoned order and cart emails
+      path: "/stop-reminders",
+      method: "get",
+      handler: stopRemindersHandler,
     },
     {
       path: "/verify",

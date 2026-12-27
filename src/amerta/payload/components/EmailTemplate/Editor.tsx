@@ -3,6 +3,8 @@ import Editor from "@monaco-editor/react";
 // ✅ Import the CSS Module
 import styles from "./editor.module.scss";
 import { useDebounce } from "@/amerta/utilities/useDebounce";
+import { useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
 interface EditorComponentProps {
   value: string;
@@ -27,6 +29,7 @@ export interface EditorRef {
 const EditorComponent = forwardRef<EditorRef, EditorComponentProps>(
   ({ value, onChange, language, placeholder, theme, onToggleUpload, onFormatDocument }, ref) => {
     const [editorValue, setEditorValue] = useState(value);
+    const { t } = useTranslation();
     const editorValueDebounced = useDebounce(editorValue, 1000);
     const editorRef = useRef<any>(null);
     const monacoRef = useRef<any>(null);
@@ -124,20 +127,20 @@ const EditorComponent = forwardRef<EditorRef, EditorComponentProps>(
     return (
       <div className={styles.editorWrapper}>
         <div className={styles.toolbar}>
-          <button title="Search" onClick={handleSearch} className={styles.toolbarButton}>
+          <button title={t(adminKey("common_search"))} onClick={handleSearch} className={styles.toolbarButton}>
             <svg className={styles.icon} viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
               <path d="M29,27.5859l-7.5521-7.5521a11.0177,11.0177,0,1,0-1.4141,1.4141L27.5859,29ZM4,13a9,9,0,1,1,9,9A9.01,9.01,0,0,1,4,13Z" />
             </svg>
           </button>
           
-          <button title="Open Media" onClick={handleAddImage} className={styles.toolbarButton}>
+          <button title={t(adminKey("emailEditor_openMedia"))} onClick={handleAddImage} className={styles.toolbarButton}>
             <svg className={styles.icon} viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
               <path d="M19,14a3,3,0,1,0-3-3A3,3,0,0,0,19,14Zm0-4a1,1,0,1,1-1,1A1,1,0,0,1,19,10Z" />
               <path d="M26,4H6A2,2,0,0,0,4,6V26a2,2,0,0,0,2,2H26a2,2,0,0,0,2-2V6A2,2,0,0,0,26,4Zm0,22H6V20l5-5,5.59,5.59a2,2,0,0,0,2.82,0L21,19l5,5Zm0-4.83-3.59-3.59a2,2,0,0,0-2.82,0L18,19.17l-5.59-5.59a2,2,0,0,0-2.82,0L6,17.17V6H26Z" />
             </svg>
           </button>
           
-          <button title="Format Document" onClick={handleFormatDocument} className={styles.toolbarButton}>
+          <button title={t(adminKey("emailEditor_format"))} onClick={handleFormatDocument} className={styles.toolbarButton}>
             <svg className={styles.icon} viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
               <rect x={14} y={6} width={14} height={2} />
               <rect x={14} y={12} width={14} height={2} />
@@ -148,7 +151,7 @@ const EditorComponent = forwardRef<EditorRef, EditorComponentProps>(
           </button>
           
           <button 
-            title="Toggle Wrap" 
+            title={t(adminKey("emailEditor_wrap"))} 
             onClick={handleWrapText} 
             className={`${styles.toolbarButton} ${wrapText ? styles.active : ""}`}
           >
@@ -160,7 +163,7 @@ const EditorComponent = forwardRef<EditorRef, EditorComponentProps>(
           </button>
           
           <button 
-            title="Toggle Minimap" 
+            title={t(adminKey("emailEditor_minimap"))} 
             onClick={handleToggleMinimap} 
             className={`${styles.toolbarButton} ${minimap ? styles.active : ""}`}
           >
@@ -171,7 +174,7 @@ const EditorComponent = forwardRef<EditorRef, EditorComponentProps>(
             </svg>
           </button>
           
-          <button title="More Commands" onClick={handleMoreCommands} className={styles.toolbarButton}>
+          <button title={t(adminKey("emailEditor_moreCommands"))} onClick={handleMoreCommands} className={styles.toolbarButton}>
             <svg className={styles.icon} style={{ height: '1rem', width: '1rem' }} viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
               <path d="M16,4c6.6,0,12,5.4,12,12s-5.4,12-12,12S4,22.6,4,16S9.4,4,16,4 M16,2C8.3,2,2,8.3,2,16s6.3,14,14,14s14-6.3,14-14 S23.7,2,16,2z" />
               <polygon points="24,15 17,15 17,8 15,8 15,15 8,15 8,17 15,17 15,24 17,24 17,17 24,17 " />

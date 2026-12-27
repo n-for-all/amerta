@@ -1,7 +1,8 @@
 // amerta/fields/Integrations/N8NTestButton.tsx
 "use client";
 import React, { useState } from "react";
-import { useFormFields, Button, Modal, useModal } from "@payloadcms/ui";
+import { useFormFields, Button, Modal, useModal, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
 const modalSlug = "n8n-result-modal";
 
@@ -9,12 +10,13 @@ export const N8NTestButton: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ success: boolean; data?: any; error?: string } | null>(null);
   const { toggleModal } = useModal();
+  const { t } = useTranslation();
 
   const orderField = useFormFields(([fields]) => fields.testOrder);
   const orderId = orderField?.value;
 
   const handleSendTest = async () => {
-    if (!orderId) return alert("Please select an order first!");
+    if (!orderId) return alert(t(adminKey("n8nTest_selectOrder")));
 
     setLoading(true);
     try {
@@ -28,12 +30,12 @@ export const N8NTestButton: React.FC = () => {
       setResult({
         success: res.ok,
         data: data, // Full details from your endpoint/n8n
-        error: res.ok ? null : data.error || "Failed to connect to n8n",
+        error: res.ok ? null : data.error || t(adminKey("n8nTest_connectFailed")),
       });
 
       toggleModal(modalSlug);
     } catch (e) {
-      setResult({ success: false, error: "Network error: Could not reach Amerta API" });
+      setResult({ success: false, error: t(adminKey("n8nTest_networkError")) });
       toggleModal(modalSlug);
     } finally {
       setLoading(false);
@@ -43,7 +45,7 @@ export const N8NTestButton: React.FC = () => {
   return (
     <div style={{ marginTop: "20px" }}>
       <Button buttonStyle="primary" onClick={handleSendTest} disabled={loading || !orderId}>
-        {loading ? "Processing..." : "Send Test Order to n8n"}
+        {loading ? t(adminKey("n8nTest_processing")) : t(adminKey("n8nTest_send"))}
       </Button>
 
       <Modal
@@ -74,10 +76,10 @@ export const N8NTestButton: React.FC = () => {
               color: result?.success ? "var(--theme-success-500)" : "var(--theme-error-500)",
             }}
           >
-            {result?.success ? "✅ Webhook Sent" : "❌ Integration Error"}
+            {result?.success ? t(adminKey("n8nTest_sent")) : t(adminKey("n8nTest_error"))}
           </h2>
 
-          <div style={{ marginBottom: "20px" }}>{result?.success ? <p>The order payload was successfully delivered to n8n. Below are the details received:</p> : <p>Something went wrong during the integration test:</p>}</div>
+          <div style={{ marginBottom: "20px" }}>{result?.success ? <p>{t(adminKey("n8nTest_sentText"))}</p> : <p>{t(adminKey("n8nTest_errorText"))}</p>}</div>
 
           <pre
             style={{
@@ -95,7 +97,7 @@ export const N8NTestButton: React.FC = () => {
 
           <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "25px" }}>
             <Button buttonStyle="secondary" onClick={() => toggleModal(modalSlug)}>
-              Close
+              {t("general:close")}
             </Button>
           </div>
         </div>

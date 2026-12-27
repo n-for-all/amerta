@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { SelectInput, useField, useFormFields } from "@payloadcms/ui";
+import { SelectInput, useField, useFormFields, useTranslation } from "@payloadcms/ui";
+import { getTranslation } from "@payloadcms/translations";
+import { adminKey } from "@/amerta/i18n/admin";
 
 type Options = {
   saved: boolean;
@@ -28,7 +30,8 @@ const load = (email: string) => {
  * Settings → Google: the Analytics property, or the Search Console site, chosen from the ones the saved
  * service account key can see. "Automatic" (nothing stored) takes the one of the store's own domain.
  */
-export const GoogleChoiceField: React.FC<{ path: string; kind: "property" | "site"; field?: { label?: string } }> = ({ path, kind, field }) => {
+export const GoogleChoiceField: React.FC<{ path: string; kind: "property" | "site"; field?: { label?: any } }> = ({ path, kind, field }) => {
+  const { t, i18n } = useTranslation();
   const { value, setValue } = useField<string>({ path });
   const email = useFormFields(([fields]) => fields.googleCredentialsEmail?.value as string | undefined);
   const [options, setOptions] = useState<Options | null>(null);
@@ -39,33 +42,33 @@ export const GoogleChoiceField: React.FC<{ path: string; kind: "property" | "sit
     if (!email) return;
     load(email)
       .then((answer) => !stale && setOptions(answer))
-      .catch(() => !stale && setOptions({ saved: true, propertiesError: "Google could not be reached.", sitesError: "Google could not be reached." }));
+      .catch(() => !stale && setOptions({ saved: true, propertiesError: t(adminKey("googleChoice_unreachable")), sitesError: t(adminKey("googleChoice_unreachable")) }));
     return () => {
       stale = true;
     };
   }, [email]);
 
   const isProperty = kind === "property";
-  const label = field?.label || (isProperty ? "Google Analytics property" : "Search Console site");
-  const where = isProperty ? "as a Viewer in Google Analytics (Admin, Property access management)" : "as a user in Search Console (Settings, Users and permissions)";
+  const label = (field?.label && getTranslation(field.label, i18n)) || t(adminKey(isProperty ? "googleChoice_propertyLabel" : "googleChoice_siteLabel"));
+  const where = t(adminKey(isProperty ? "googleChoice_whereProperty" : "googleChoice_whereSite"));
 
-  if (!email) return <SelectInput path={path} name={path} label={label} options={[]} value="" readOnly placeholder="Save the key first" description="Paste the key above and save. The list is then loaded from Google." />;
-  if (!options) return <SelectInput path={path} name={path} label={label} options={[]} value="" readOnly placeholder="Loading from Google..." />;
+  if (!email) return <SelectInput path={path} name={path} label={label} options={[]} value="" readOnly placeholder={t(adminKey("googleChoice_saveKeyFirst"))} description={t(adminKey("googleChoice_saveKeyFirstHint"))} />;
+  if (!options) return <SelectInput path={path} name={path} label={label} options={[]} value="" readOnly placeholder={t(adminKey("googleChoice_loading"))} />;
 
   const error = isProperty ? options.propertiesError : options.sitesError;
   const list = isProperty ? (options.properties || []).map((property) => ({ value: property.id, label: `${property.name || property.id}${property.account ? ` (${property.account})` : ""}` })) : (options.sites || []).map((site) => ({ value: site, label: site.replace(/^sc-domain:/, "") }));
   const auto = isProperty ? options.autoProperty : options.autoSite;
   const autoLabel = list.find((option) => option.value === auto)?.label;
-  const choices = [{ value: AUTO, label: autoLabel ? `Automatic: ${autoLabel}` : "Automatic" }, ...list];
+  const choices = [{ value: AUTO, label: autoLabel ? t(adminKey("googleChoice_automaticWith"), { name: autoLabel }) : t(adminKey("common_automatic")) }, ...list];
   if (value && !list.some((option) => option.value === value)) choices.push({ value, label: value });
 
   const description = error
-    ? `Google could not list them: ${error}`
+    ? t(adminKey("googleChoice_listError"), { error })
     : list.length === 0
-      ? `The key cannot see any yet. Add ${email} ${where}, then reload this page.`
+      ? t(adminKey("googleChoice_noneVisible"), { email, where })
       : auto
-        ? "Automatic uses the one that belongs to this store's address."
-        : "Choose the one for this store.";
+        ? t(adminKey("googleChoice_automaticHint"))
+        : t(adminKey("googleChoice_chooseHint"));
 
   return <SelectInput path={path} name={path} label={label} options={choices} value={value || AUTO} isClearable={false} onChange={(option: any) => setValue(option?.value && option.value !== AUTO ? option.value : "")} description={description} />;
 };

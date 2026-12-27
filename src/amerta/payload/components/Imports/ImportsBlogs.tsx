@@ -2,10 +2,13 @@
 import React, { useState } from "react";
 import { Button } from "@payloadcms/ui/elements/Button";
 import { getAdminApiURL } from "@/amerta/utilities/getAdminURL";
+import { useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
 export const ImportBlogs = () => {
   const [logs, setLogs] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const { t } = useTranslation();
   const [uploadProgress, setUploadProgress] = useState(0); // State for progress
 
   const handleUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -14,7 +17,7 @@ export const ImportBlogs = () => {
 
     setLoading(true);
     setUploadProgress(0);
-    setLogs(["Reading file...", "Starting upload..."]);
+    setLogs([t(adminKey("imports_readingFile")), t(adminKey("imports_startingUpload"))]);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -30,7 +33,7 @@ export const ImportBlogs = () => {
         setUploadProgress(percentComplete);
 
         if (percentComplete === 100) {
-          setLogs((prev) => [...prev, "Upload complete. Waiting for server to process XML..."]);
+          setLogs((prev) => [...prev, t(adminKey("imports_uploadDone"))]);
         }
       }
     };
@@ -43,20 +46,20 @@ export const ImportBlogs = () => {
           if (json.logs) {
             setLogs(json.logs);
           } else if (json.error) {
-            setLogs((prev) => [...prev, `Error: ${json.error}`]);
+            setLogs((prev) => [...prev, t(adminKey("imports_error"), { error: json.error })]);
           }
         } catch (error: any) {
-          setLogs((prev) => [...prev, "Error parsing server response: " + error.message]);
+          setLogs((prev) => [...prev, t(adminKey("imports_badResponse"), { error: error.message })]);
         }
       } else {
-        setLogs((prev) => [...prev, `Server Error: ${xhr.statusText}`]);
+        setLogs((prev) => [...prev, t(adminKey("imports_serverError"), { error: xhr.statusText })]);
       }
       setLoading(false);
     };
 
     // Handle Network Errors
     xhr.onerror = () => {
-      setLogs((prev) => [...prev, "Failed to connect to server."]);
+      setLogs((prev) => [...prev, t(adminKey("imports_cannotConnect"))]);
       setLoading(false);
     };
 
@@ -65,15 +68,15 @@ export const ImportBlogs = () => {
 
   return (
     <div>
-      <h1 style={{ marginBottom: "20px" }}>WordPress Posts (XML)</h1>
-      <p style={{ marginBottom: "40px", maxWidth: "600px", color: "#888" }}>Upload a standard WordPress XML export file. This will import Categories first, then Posts, linking them together.</p>
+      <h1 style={{ marginBottom: "20px" }}>{t(adminKey("imports_wpTitle"))}</h1>
+      <p style={{ marginBottom: "40px", maxWidth: "600px", color: "#888" }}>{t(adminKey("imports_wpText"))}</p>
 
       <input type="file" accept=".xml" onChange={handleUpload} style={{ display: "none" }} id="wp-file-upload" disabled={loading} />
 
       <div style={{ display: "flex", alignItems: "center", gap: "20px", marginBottom: "20px" }}>
         <label htmlFor="wp-file-upload">
           <Button size="large" onClick={() => document.getElementById("wp-file-upload")?.click()} disabled={loading}>
-            {loading ? "Processing..." : "Select XML File"}
+            {loading ? t(adminKey("imports_processing")) : t(adminKey("imports_selectXml"))}
           </Button>
         </label>
 
@@ -89,7 +92,7 @@ export const ImportBlogs = () => {
                 color: "#888",
               }}
             >
-              <span>{uploadProgress < 100 ? "Uploading..." : "Processing..."}</span>
+              <span>{uploadProgress < 100 ? t(adminKey("imports_uploadingShort")) : t(adminKey("imports_processing"))}</span>
               <span>{uploadProgress}%</span>
             </div>
             <div

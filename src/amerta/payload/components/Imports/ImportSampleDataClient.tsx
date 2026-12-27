@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
-import { Button } from "@payloadcms/ui";
+import { Button, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { getAdminApiURL } from "@/amerta/utilities/getAdminURL";
 
 export const ImportSampleDataClient = () => {
@@ -10,12 +11,13 @@ export const ImportSampleDataClient = () => {
   const [logs, setLogs] = useState<string[]>([]);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const { t } = useTranslation();
 
   const handleImport = async () => {
     setImporting(true);
     setProgress(0);
     setLogs([]);
-    setMessage("Starting...");
+    setMessage(t(adminKey("imports_starting")));
 
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
@@ -26,7 +28,7 @@ export const ImportSampleDataClient = () => {
         signal: abortController.signal,
       });
 
-      if (!response.body) throw new Error("No response body");
+      if (!response.body) throw new Error(t(adminKey("imports_cannotConnect")));
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -47,7 +49,7 @@ export const ImportSampleDataClient = () => {
 
               if (data.error) throw new Error(data.error);
               if (data.done) {
-                setMessage("Import Complete!");
+                setMessage(t(adminKey("imports_complete")));
                 setProgress(100);
                 setImporting(false);
                 return;
@@ -64,9 +66,9 @@ export const ImportSampleDataClient = () => {
       }
     } catch (error: any) {
       if (error.name === "AbortError") {
-        setMessage("❌ Import Cancelled");
+        setMessage(t(adminKey("imports_cancelled")));
       } else {
-        setMessage(`❌ Error: ${error.message}`);
+        setMessage(t(adminKey("imports_error"), { error: error.message }));
       }
       setImporting(false);
     }
@@ -111,11 +113,11 @@ export const ImportSampleDataClient = () => {
       <div style={{ display: "flex", gap: "10px" }}>
         {!importing ? (
           <Button onClick={handleImport} size="large">
-            Run Import
+            {t(adminKey("imports_run"))}
           </Button>
         ) : (
           <Button onClick={handleCancel} buttonStyle="secondary" size="large">
-            Cancel
+            {t("general:cancel")}
           </Button>
         )}
       </div>

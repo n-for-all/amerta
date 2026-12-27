@@ -7,6 +7,7 @@
 import { customerOrAnonymous } from "@/amerta/access/customerOrAnonymous";
 import { CollectionConfig } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const Wishlist: CollectionConfig = {
   slug: "wishlist",
   admin: {
@@ -23,13 +24,14 @@ export const Wishlist: CollectionConfig = {
   fields: [
     {
       name: "wishlistId",
+      label: L("label_wishlistId"),
       type: "text",
       required: true,
       unique: true,
       index: true,
       admin: {
         readOnly: true,
-        description: "Unique wishlist identifier for anonymous users",
+        description: L("wishlist_uniqueWishlistIdentifierForAnonymousUsers"),
       },
       hooks: {
         beforeValidate: [
@@ -44,31 +46,35 @@ export const Wishlist: CollectionConfig = {
     },
     {
       name: "customer",
+      label: L("label_customer"),
       type: "relationship",
       relationTo: "customers",
       required: false,
       index: true,
       admin: {
         position: "sidebar",
-        description: "Customer linked when logged in",
+        description: L("cart_customerLinkedWhenLoggedIn"),
       },
     },
     {
       name: "sessionId",
+      label: L("label_sessionId"),
       type: "text",
       required: false,
       index: true,
       admin: {
-        description: "Session identifier for anonymous wishlists",
+        description: L("wishlist_sessionIdentifierForAnonymousWishlists"),
       },
     },
     {
       name: "items",
+      label: L("label_items"),
       type: "array",
       required: false,
       fields: [
         {
           name: "product",
+          label: L("label_product"),
           type: "relationship",
           relationTo: "products",
           required: true,
@@ -76,6 +82,7 @@ export const Wishlist: CollectionConfig = {
         },
         {
           name: "addedAt",
+          label: L("label_addedAt"),
           type: "date",
           admin: {
             readOnly: true,

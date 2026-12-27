@@ -20,7 +20,7 @@
 
 
 .headerPrice {
-    text-align: right;
+    text-align: end;
 }
 
 .headerQty {
@@ -28,7 +28,7 @@
 }
 
 .headerTotal {
-    text-align: right;
+    text-align: end;
 }
 
 .line {
@@ -70,7 +70,7 @@
 
 .linePrice,
 .lineTotal {
-    text-align: right;
+    text-align: end;
     font-size: 1rem;
 }
 
@@ -100,12 +100,12 @@
 }
 
 .shippingAmount {
-    text-align: right;
+    text-align: end;
 }
 
 .totals {
     margin-top: 1.25rem;
-    margin-left: auto;
+    margin-inline-start: auto;
     max-width: 260px;
     font-size: 1rem;
 }
@@ -155,7 +155,7 @@
 }
 .freeTag {
     display: inline-block;
-    margin-left: 0.5rem;
+    margin-inline-start: 0.5rem;
     padding: 0.15rem 0.4rem;
     font-size: 0.7rem;
     font-weight: 600;
@@ -169,7 +169,7 @@
 .strikethrough {
     text-decoration: line-through;
     color: var(--theme-elevation-400);
-    margin-right: 0.25rem;
+    margin-inline-end: 0.25rem;
 }
 
 .freeText {

@@ -90,7 +90,7 @@ export const getDashboardStats = async (request: PayloadRequest) => {
   const previous = summarise(previousOrders.docs);
 
   // 6. One row a day, with the same day of the period before beside it
-  const dateMap = new Map<string, { date: string; sales: number; unpaid: number; orders: number; prev_sales: number; prev_orders: number }>();
+  const dateMap = new Map<string, { date: string; day: string; sales: number; unpaid: number; orders: number; prev_sales: number; prev_orders: number }>();
   const previousByDay = new Map<string, { sales: number; orders: number }>();
   for (const order of previousOrders.docs as any[]) {
     if (!isPaid(order)) continue;
@@ -103,7 +103,7 @@ export const getDashboardStats = async (request: PayloadRequest) => {
   for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
     const key = dayKey(d);
     const before = previousByDay.get(dayKey(new Date(d.getTime() - days * DAY)));
-    dateMap.set(key, { date: key, sales: 0, unpaid: 0, orders: 0, prev_sales: before?.sales || 0, prev_orders: before?.orders || 0 });
+    dateMap.set(key, { date: key, day: d.toISOString().slice(0, 10), sales: 0, unpaid: 0, orders: 0, prev_sales: before?.sales || 0, prev_orders: before?.orders || 0 });
   }
   for (const order of orders.docs as any[]) {
     const day = dateMap.get(dayKey(order.createdAt));

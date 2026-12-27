@@ -14,6 +14,7 @@ import { getCategoriesEndpoint } from "./endpoints/getCategories";
 import { calculateShippingEndpoint } from "./endpoints/calculateShipping";
 import { importedProductsEndpoint } from "./endpoints/importedProducts";
 import { cjOrderEndpoints } from "./endpoints/orders";
+import { L } from "@/amerta/i18n/admin";
 
 const SLUG = "cj-dropshipping";
 const say = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value) }] });
@@ -253,8 +254,8 @@ export const cjDropshippingApp: AmertaApp = {
               name: "cjProductId",
               type: "text",
               index: true,
-              label: "CJ Product ID",
-              admin: { position: "sidebar", readOnly: true, description: "Dropshipped from CJ Dropshipping", condition: (data: any) => Boolean(data?.cjProductId) },
+              label: L("cj_productIdLabel"),
+              admin: { position: "sidebar", readOnly: true, description: L("cj_productIdDescription"), condition: (data: any) => Boolean(data?.cjProductId) },
             },
           ],
         } as typeof collection;
@@ -267,11 +268,10 @@ export const cjDropshippingApp: AmertaApp = {
             {
               name: "cjCategories",
               type: "textarea",
-              label: "CJ categories",
+              label: L("cj_categoriesLabel"),
               admin: {
                 position: "sidebar",
-                description:
-                  "CJ categories that import into this collection, one per line (e.g. Bags & Shoes). Everything under them lands here instead of creating new collections.",
+                description: L("cj_categoriesDescription"),
               },
             },
           ],

@@ -1,48 +1,49 @@
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const SocialMediaFields: Field[] = [
   {
     name: "twitterHandle",
     type: "text",
-    label: "Twitter Handle",
+    label: L("label_twitterHandle"),
     admin: {
-      description: "Your Twitter username (without @)",
+      description: L("settings_yourTwitterUsernameWithout"),
     },
   },
   {
     name: "facebookAppId",
     type: "text",
-    label: "Facebook App ID",
+    label: L("label_facebookAppId"),
     admin: {
-      description: "Facebook App ID for Open Graph",
+      description: L("settings_facebookAppIdForOpenGraph"),
     },
   },
   {
     name: "ogType",
     type: "select",
-    label: "Default Open Graph Type",
+    label: L("settings_defaultOpenGraphType"),
     defaultValue: "website",
     options: [
-      { label: "Website", value: "website" },
-      { label: "Article", value: "article" },
+      { label: L("label_website"), value: "website" },
+      { label: L("label_article"), value: "article" },
     ],
   },
   {
     name: "enableWhatsappChat",
     type: "checkbox",
-    label: "Enable WhatsApp Chat",
+    label: L("label_enableWhatsappChat"),
     defaultValue: false,
     admin: {
-      description: "Toggle to enable or disable WhatsApp chat support on the site",
+      description: L("settings_toggleToEnableOrDisableWhatsapp"),
     },
   },
   {
     name: "whatsappChatLink",
     type: "text",
-    label: "WhatsApp Chat Link",
+    label: L("label_whatsappChatLink"),
     defaultValue: "",
     admin: {
-      description: "Link to enable WhatsApp chat support on the site",
+      description: L("settings_linkToEnableWhatsappChatSupport"),
       condition: (data) => Boolean(data?.enableWhatsappChat),
     },
   },

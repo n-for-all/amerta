@@ -2,7 +2,8 @@
 import React, { useCallback, useEffect } from "react";
 import { TextFieldClientProps } from "payload";
 
-import { useField, Button, TextInput, FieldLabel, useFormFields, useForm, useLocale } from "@payloadcms/ui";
+import { useField, Button, TextInput, FieldLabel, useFormFields, useForm, useLocale, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
 import { formatSlug } from "./formatSlug";
 import "./index.scss";
@@ -26,6 +27,7 @@ export const SlugComponent: React.FC<SlugComponentProps> = ({ field, fieldToUse,
   const checkboxFieldPath = path?.includes(".") ? `${path}.${checkboxFieldPathFromProps}` : checkboxFieldPathFromProps;
 
   const { value, setValue } = useField<string>({ path: path || field.name });
+  const { t } = useTranslation();
 
   const { dispatchFields } = useForm();
 
@@ -85,7 +87,7 @@ export const SlugComponent: React.FC<SlugComponentProps> = ({ field, fieldToUse,
         <FieldLabel htmlFor={`field-${path}`} label={label} />
 
         <Button className="lock-button" buttonStyle="none" onClick={handleLock}>
-          {checkboxValue ? "Unlock" : "Lock"}
+          {checkboxValue ? t(adminKey("slug_unlock")) : t(adminKey("slug_lock"))}
         </Button>
       </div>
 

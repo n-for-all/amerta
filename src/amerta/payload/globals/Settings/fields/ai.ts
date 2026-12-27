@@ -1,10 +1,11 @@
 import { Field } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const AIFields: Field[] = [
   {
     name: "aiModel",
     type: "select",
-    label: "AI Model",
+    label: L("label_aiModel"),
     options: [
       {
         label: "Gemini 2.0 Flash",
@@ -29,15 +30,15 @@ export const AIFields: Field[] = [
     ],
     defaultValue: "gemini-2.0-flash-lite",
     admin: {
-      description: "Select the AI model to use for content generation",
+      description: L("settings_selectTheAiModelToUse"),
     },
   },
   {
     name: "geminiTranslateApiKey",
     type: "text",
-    label: "Gemini API Key",
+    label: L("label_geminiApiKey"),
     admin: {
-      description: "API key for the selected AI service",
+      description: L("settings_apiKeyForTheSelectedAi"),
     },
   },
 ];

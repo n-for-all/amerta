@@ -2,17 +2,20 @@
 import React, { useState } from "react";
 import { Button } from "@payloadcms/ui/elements/Button";
 import { getAdminApiURL } from "@/amerta/utilities/getAdminURL";
+import { useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 
 export const ImportProductsClient = () => {
   const [logs, setLogs] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const { t } = useTranslation();
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setLoading(true);
-    setLogs(["Uploading to server for processing..."]);
+    setLogs([t(adminKey("imports_uploading"))]);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -27,10 +30,10 @@ export const ImportProductsClient = () => {
       if (json.logs) {
         setLogs(json.logs);
       } else if (json.error) {
-        setLogs([`Error: ${json.error}`]);
+        setLogs([t(adminKey("imports_error"), { error: json.error })]);
       }
     } catch {
-      setLogs(["Failed to connect to server."]);
+      setLogs([t(adminKey("imports_cannotConnect"))]);
     } finally {
       setLoading(false);
     }
@@ -38,13 +41,13 @@ export const ImportProductsClient = () => {
 
   return (
     <div>
-      <h1 style={{ marginBottom: "20px" }}>Woocommerce Products (CSV)</h1>
-      <p style={{ marginBottom: "40px", maxWidth: "600px", color: "#888" }}>Upload a CSV file from Woocommerce to bulk import products into your store.</p>
+      <h1 style={{ marginBottom: "20px" }}>{t(adminKey("imports_wooTitle"))}</h1>
+      <p style={{ marginBottom: "40px", maxWidth: "600px", color: "#888" }}>{t(adminKey("imports_wooText"))}</p>
 
       <input type="file" accept=".csv" onChange={handleUpload} style={{ display: "none" }} id="file-upload" disabled={loading} />
       <label htmlFor="file-upload">
         <Button size="large" onClick={() => document.getElementById("file-upload")?.click()} disabled={loading}>
-          {loading ? "Processing on Server..." : "Select CSV File"}
+          {loading ? t(adminKey("imports_processingOnServer")) : t(adminKey("imports_selectCsv"))}
         </Button>
       </label>
 

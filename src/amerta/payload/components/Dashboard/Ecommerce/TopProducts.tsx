@@ -3,7 +3,7 @@
 import React from "react";
 import { Package } from "lucide-react";
 import styles from "./index.module.scss";
-import { formatPrice } from "./Dashboard"; // Import helper from main file
+import { formatPrice, useAdminText } from "./Dashboard";
 import { Currency } from "@/payload-types";
 
 type Props = {
@@ -12,16 +12,17 @@ type Props = {
 };
 
 export const TopProducts: React.FC<Props> = ({ products, currency }) => {
+  const { tr } = useAdminText();
   return (
     <div className={styles.statCard}>
       <div className={styles.cardHeader}>
-        <span className={styles.cardTitle}>Top Selling Products</span>
+        <span className={styles.cardTitle}>{tr("dash_topProducts")}</span>
         <Package className={styles.iconTiny} />
       </div>
 
       <div className={styles.productList}>
         {products.length === 0 ? (
-          <div className={styles.emptyState}>No sales in this period</div>
+          <div className={styles.emptyState}>{tr("dash_noSales")}</div>
         ) : (
           products.map((product, index) => (
             <div key={index} className={styles.productRow}>
@@ -31,7 +32,7 @@ export const TopProducts: React.FC<Props> = ({ products, currency }) => {
               </div>
               <div className={styles.productStats}>
                 <span className={styles.productRevenue}>{formatPrice(product.revenue, currency)}</span>
-                <span className={styles.productQty}>{product.quantity} sold</span>
+                <span className={styles.productQty}>{tr("dash_sold", { count: product.quantity })}</span>
               </div>
             </div>
           ))

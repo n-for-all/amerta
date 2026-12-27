@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Gutter, toast, Button, TextInput, TextareaInput, SelectInput } from "@payloadcms/ui";
+import { Gutter, toast, Button, TextInput, TextareaInput, SelectInput, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import './index.scss';
 
 export const SettingsClient = () => {
+  const { t } = useTranslation();
   const [currentStep, setCurrentStep] = useState(1);
   const [merchantId, setMerchantId] = useState("");
   const [serviceAccountJson, setServiceAccountJson] = useState("");
@@ -113,16 +115,16 @@ export const SettingsClient = () => {
         }),
       });
 
-      if (!saveRes.ok) throw new Error("Failed to save settings");
+      if (!saveRes.ok) throw new Error(t(adminKey("gmc_saveFailed")));
       
       if (serviceAccountJson) {
         setKeySaved(true);
         setServiceAccountJson("");
       }
-      if (showToast) toast.success("Settings saved successfully.");
+      if (showToast) toast.success(t(adminKey("gmc_settingsSaved")));
       return true;
     } catch (err: any) {
-      toast.error(err.message || "An error occurred while saving.");
+      toast.error(err.message || t(adminKey("gmc_saveFailed")));
       return false;
     } finally {
       setSaving(false);
@@ -132,18 +134,18 @@ export const SettingsClient = () => {
   const validateStep1 = async () => {
     setErrorMsg(null);
     if (!merchantId) {
-      toast.error("Merchant ID is required.");
+      toast.error(t(adminKey("gmc_merchantIdRequired")));
       return;
     }
     if (!serviceAccountJson && !keySaved) {
-      toast.error("Service Account JSON is required.");
+      toast.error(t(adminKey("gmc_keyRequired")));
       return;
     }
     if (serviceAccountJson) {
       try {
         JSON.parse(serviceAccountJson);
       } catch (e) {
-        toast.error("Invalid Service Account JSON format.");
+        toast.error(t(adminKey("gmc_keyInvalid")));
         return;
       }
     }
@@ -156,7 +158,7 @@ export const SettingsClient = () => {
   const validateStep2 = async () => {
     setErrorMsg(null);
     if (!dataSourceId) {
-      toast.error("Data Source ID is required.");
+      toast.error(t(adminKey("gmc_dataSourceRequired")));
       return;
     }
     const saved = await handleSave(false);
@@ -170,19 +172,19 @@ export const SettingsClient = () => {
       const res = await fetch("/api/google-merchant/sources");
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.error || "Failed to fetch sources");
+        throw new Error(errorData.error || t(adminKey("gmc_fetchSourcesFailed")));
       }
       
       const data = await res.json();
       if (data.sources && data.sources.length > 0) {
         setSources(data.sources);
-        toast.success(`Found ${data.sources.length} data sources`);
+        toast.success(t(adminKey("gmc_foundSources"), { n: data.sources.length }));
       } else {
-        toast.info("No data sources found.");
+        toast.info(t(adminKey("gmc_noSources")));
         setSources([]);
       }
     } catch (err: any) {
-      const msg = err.message || "An error occurred";
+      const msg = err.message || t(adminKey("gmc_errorOccurred"));
       toast.error(msg);
       setErrorMsg(msg);
     } finally {
@@ -192,7 +194,7 @@ export const SettingsClient = () => {
 
   const registerDeveloper = async () => {
     if (!developerEmail) {
-      toast.error("Please enter a Developer Email.");
+      toast.error(t(adminKey("gmc_enterDeveloperEmail")));
       return;
     }
     setRegistering(true);
@@ -204,10 +206,10 @@ export const SettingsClient = () => {
         body: JSON.stringify({ developerEmail, merchantId: registerMerchantId || merchantId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to register developer");
-      toast.success("Successfully registered Developer API!");
+      if (!res.ok) throw new Error(data.error || t(adminKey("gmc_registerFailed")));
+      toast.success(t(adminKey("gmc_registered")));
     } catch (err: any) {
-      const msg = err.message || "An error occurred";
+      const msg = err.message || t(adminKey("gmc_errorOccurred"));
       toast.error(msg);
       setErrorMsg(msg);
     } finally {
@@ -217,7 +219,7 @@ export const SettingsClient = () => {
 
   const grantAccess = async () => {
     if (!developerEmail) {
-      toast.error("Please enter a Developer Email.");
+      toast.error(t(adminKey("gmc_enterDeveloperEmail")));
       return;
     }
     setRegistering(true);
@@ -229,10 +231,10 @@ export const SettingsClient = () => {
         body: JSON.stringify({ developerEmail, merchantId: registerMerchantId || merchantId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to grant access");
-      toast.success("Successfully granted API_DEVELOPER access!");
+      if (!res.ok) throw new Error(data.error || t(adminKey("gmc_grantFailed")));
+      toast.success(t(adminKey("gmc_granted")));
     } catch (err: any) {
-      const msg = err.message || "An error occurred";
+      const msg = err.message || t(adminKey("gmc_errorOccurred"));
       toast.error(msg);
       setErrorMsg(msg);
     } finally {
@@ -243,7 +245,7 @@ export const SettingsClient = () => {
   const syncProducts = async () => {
     setSyncing(true);
     setErrorMsg(null);
-    toast.info("Starting sync process...");
+    toast.info(t(adminKey("gmc_syncStarting")));
     try {
       const res = await fetch("/api/google-merchant/sync", {
         method: "POST",
@@ -251,12 +253,12 @@ export const SettingsClient = () => {
       const data = await res.json();
       
       if (!res.ok) {
-        throw new Error(data.error || "Sync failed");
+        throw new Error(data.error || t(adminKey("gmc_syncFailed")));
       }
-      toast.success(`Sync successful! Sent ${data.count || 0} products.`);
+      toast.success(t(adminKey("gmc_syncDone"), { n: data.count || 0 }));
     } catch (err: any) {
-      const msg = err.message || "An error occurred";
-      toast.error(`Sync Error: ${msg}`);
+      const msg = err.message || t(adminKey("gmc_errorOccurred"));
+      toast.error(t(adminKey("gmc_syncError"), { message: msg }));
       setErrorMsg(msg);
     } finally {
       setSyncing(false);
@@ -266,7 +268,7 @@ export const SettingsClient = () => {
   const clearProducts = async () => {
     setClearing(true);
     setErrorMsg(null);
-    toast.info("Clearing products from Merchant Center...");
+    toast.info(t(adminKey("gmc_clearing")));
     try {
       const res = await fetch("/api/google-merchant/clear", {
         method: "POST",
@@ -274,11 +276,11 @@ export const SettingsClient = () => {
       const data = await res.json();
       
       if (!res.ok) {
-        throw new Error(data.error || "Clear failed");
+        throw new Error(data.error || t(adminKey("gmc_clearFailed")));
       }
-      toast.success(`Clear successful! Deleted ${data.count || 0} products.`);
+      toast.success(t(adminKey("gmc_clearDone"), { n: data.count || 0 }));
     } catch (err: any) {
-      const msg = err.message || "An error occurred";
+      const msg = err.message || t(adminKey("gmc_errorOccurred"));
       toast.error(msg);
       setErrorMsg(msg);
     } finally {
@@ -287,14 +289,14 @@ export const SettingsClient = () => {
   };
 
   if (isInitializing) {
-    return <Gutter className="gm-settings"><p>Loading...</p></Gutter>;
+    return <Gutter className="gm-settings"><p>{t(adminKey("gmc_loading"))}</p></Gutter>;
   }
 
   return (
     <Gutter className="gm-settings">
       <div>
-        <h1 className="gm-settings__title">Google Merchant Integration</h1>
-        <p className="gm-settings__subtitle">Follow the steps below to configure your product syndication.</p>
+        <h1 className="gm-settings__title">{t(adminKey("gmc_title"))}</h1>
+        <p className="gm-settings__subtitle">{t(adminKey("gmc_subtitle"))}</p>
 
         {/* Stepper Indicator */}
         <div className="gm-settings__stepper">
@@ -314,7 +316,7 @@ export const SettingsClient = () => {
 
         {errorMsg && (
           <div style={{ backgroundColor: 'rgba(220, 38, 38, 0.1)', border: '1px solid #dc2626', color: '#dc2626', padding: '16px', borderRadius: '4px', marginBottom: '24px', userSelect: 'text' }}>
-            <strong>Error:</strong>
+            <strong>{t(adminKey("gmc_error"))}</strong>
             <p style={{ marginTop: '8px', wordBreak: 'break-word', lineHeight: '1.5' }}>{errorMsg}</p>
           </div>
         )}
@@ -322,31 +324,31 @@ export const SettingsClient = () => {
         {/* Step 1: Credentials */}
         {currentStep === 1 && (
           <div className="gm-settings__panel">
-            <h2>Step 1: Credentials</h2>
-            <p>Provide your Google Merchant ID and the Service Account JSON key to authenticate API requests.</p>
+            <h2>{t(adminKey("gmc_step1Title"))}</h2>
+            <p>{t(adminKey("gmc_step1Text"))}</p>
             
             <div className="gm-settings__field">
-              <label>Merchant ID</label>
+              <label>{t(adminKey("gmc_merchantId"))}</label>
               <TextInput
                 path="merchantId"
                 value={merchantId}
                 onChange={(e) => setMerchantId(e.target.value)}
-                placeholder="e.g. 123456789"
+                placeholder={t(adminKey("gmc_merchantIdPlaceholder"))}
               />
             </div>
 
             <div className="gm-settings__field">
-              <label>Service Account JSON</label>
+              <label>{t(adminKey("gmc_keyLabel"))}</label>
               
               <details style={{ fontSize: '13px', color: 'var(--theme-elevation-500)', marginBottom: '16px' }}>
-                <summary style={{ cursor: 'pointer', fontWeight: 500, color: 'var(--theme-elevation-800)' }}>How to generate and connect a Service Account?</summary>
+                <summary style={{ cursor: 'pointer', fontWeight: 500, color: 'var(--theme-elevation-800)' }}>{t(adminKey("gmc_howTo"))}</summary>
                 <ol style={{ marginTop: '8px', paddingLeft: '20px', lineHeight: '1.6' }}>
-                  <li>Go to the <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', color: 'inherit' }}>Google Cloud Console</a> and create a new project.</li>
-                  <li>In your project, go to <strong>APIs &amp; Services &gt; Library</strong>, search for <strong>Merchant API</strong> (or Content API for Shopping), and click <strong>Enable</strong>.</li>
-                  <li>Create a new Service Account in your GCP project and give it a recognizable name.</li>
-                  <li>Open the Service Account, go to the <strong>Keys</strong> tab, and click <strong>Add Key &gt; Create new key</strong> (JSON).</li>
-                  <li>Open the downloaded JSON file and paste its entire contents into the field below.</li>
-                  <li>Finally, copy the Service Account's <strong>email address</strong>, go to your <a href="https://merchants.google.com/" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', color: 'inherit' }}>Google Merchant Center</a> &gt; <strong>Settings &gt; People &amp; access</strong>, and add that email address with <strong>Admin</strong> access.</li>
+                  <li>{t(adminKey("gmc_how1"))} <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', color: 'inherit' }}>Google Cloud Console</a></li>
+                  <li>{t(adminKey("gmc_how2"))}</li>
+                  <li>{t(adminKey("gmc_how3"))}</li>
+                  <li>{t(adminKey("gmc_how4"))}</li>
+                  <li>{t(adminKey("gmc_how5"))}</li>
+                  <li>{t(adminKey("gmc_how6"))} <a href="https://merchants.google.com/" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline', color: 'inherit' }}>Google Merchant Center</a></li>
                 </ol>
               </details>
 
@@ -356,13 +358,13 @@ export const SettingsClient = () => {
                 rows={10}
                 onChange={(e) => setServiceAccountJson(e.target.value)}
                 style={{ minHeight: '200px', fontFamily: 'monospace' }}
-                placeholder={keySaved ? "A key is saved and kept hidden. Paste a new JSON key here only to replace it." : '{ "type": "service_account", "project_id": "..." }'}
+                placeholder={keySaved ? t(adminKey("gmc_keySavedPlaceholder")) : '{ "type": "service_account", "project_id": "..." }'}
               />
             </div>
 
             <div className="gm-settings__actions">
               <Button onClick={validateStep1} disabled={saving} buttonStyle="primary">
-                {saving ? "Validating & Saving..." : "Next Step"}
+                {saving ? t(adminKey("gmc_validating")) : t(adminKey("gmc_nextStep"))}
               </Button>
             </div>
           </div>
@@ -371,18 +373,18 @@ export const SettingsClient = () => {
         {/* Step 2: Data Source Configuration */}
         {currentStep === 2 && (
           <div className="gm-settings__panel">
-            <h2>Step 2: Data Source</h2>
-            <p>Fetch your available data sources from Google Merchant or enter the ID manually.</p>
+            <h2>{t(adminKey("gmc_step2Title"))}</h2>
+            <p>{t(adminKey("gmc_step2Text"))}</p>
             
             <div className="gm-settings__field" style={{ paddingBottom: '24px', marginBottom: '24px', borderBottom: '1px solid var(--theme-elevation-150)' }}>
-              <label>1. Register Developer Email</label>
+              <label>{t(adminKey("gmc_registerEmail"))}</label>
               <div className="gm-settings__input-row" style={{ marginBottom: '8px' }}>
                 <div>
                   <TextInput
                     path="developerEmail"
                     value={developerEmail}
                     onChange={(e) => setDeveloperEmail(e.target.value)}
-                    placeholder="Enter your real Google Account Email"
+                    placeholder={t(adminKey("gmc_developerEmailPlaceholder"))}
                   />
                 </div>
               </div>
@@ -392,23 +394,23 @@ export const SettingsClient = () => {
                     path="registerMerchantId"
                     value={registerMerchantId || merchantId}
                     onChange={(e) => setRegisterMerchantId(e.target.value)}
-                    placeholder="Merchant ID (Defaults to Step 1)"
+                    placeholder={t(adminKey("gmc_registerMerchantPlaceholder"))}
                   />
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
                   <Button onClick={registerDeveloper as any} disabled={registering} buttonStyle="secondary">
-                    {registering ? "Processing..." : "Register API"}
+                    {registering ? t(adminKey("gmc_processing")) : t(adminKey("gmc_registerApi"))}
                   </Button>
                   <Button onClick={grantAccess as any} disabled={registering} buttonStyle="secondary">
-                    {registering ? "Processing..." : "Grant Access"}
+                    {registering ? t(adminKey("gmc_processing")) : t(adminKey("gmc_grantAccess"))}
                   </Button>
                 </div>
               </div>
-              <p className="field-note">Required once per Google Cloud Project before fetching sources.</p>
+              <p className="field-note">{t(adminKey("gmc_registerNote"))}</p>
             </div>
 
             <div className="gm-settings__field">
-              <label>2. Fetch Data Source ID</label>
+              <label>{t(adminKey("gmc_fetchSourceId"))}</label>
               <div className="gm-settings__input-row">
                 <div>
                   {sources.length > 0 ? (
@@ -424,20 +426,20 @@ export const SettingsClient = () => {
                       path="dataSourceId"
                       value={dataSourceId}
                       onChange={(e) => setDataSourceId(e.target.value)}
-                      placeholder="Enter Data Source ID manually or click Fetch"
+                      placeholder={t(adminKey("gmc_dataSourcePlaceholder"))}
                     />
                   )}
                 </div>
                 <Button onClick={fetchSources as any} disabled={loading} buttonStyle="secondary">
-                  {loading ? "Fetching..." : "Fetch Sources"}
+                  {loading ? t(adminKey("gmc_fetching")) : t(adminKey("gmc_fetchSources"))}
                 </Button>
               </div>
             </div>
 
             <div className="gm-settings__actions gm-settings__actions--between">
-              <Button onClick={() => setCurrentStep(1)} buttonStyle="secondary">Back</Button>
+              <Button onClick={() => setCurrentStep(1)} buttonStyle="secondary">{t(adminKey("gmc_back"))}</Button>
               <Button onClick={validateStep2} disabled={saving} buttonStyle="primary">
-                {saving ? "Saving..." : "Next Step"}
+                {saving ? t(adminKey("gmc_saving")) : t(adminKey("gmc_nextStep"))}
               </Button>
             </div>
           </div>
@@ -450,12 +452,12 @@ export const SettingsClient = () => {
               <div className="gm-settings__success-icon">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>
               </div>
-              <h2>Ready to Sync</h2>
-              <p>Your credentials and data source are properly configured.</p>
+              <h2>{t(adminKey("gmc_readyTitle"))}</h2>
+              <p>{t(adminKey("gmc_readyText"))}</p>
             </div>
             
             <div className="gm-settings__field" style={{ paddingBottom: '24px', marginBottom: '24px', borderBottom: '1px solid var(--theme-elevation-150)', marginTop: '24px' }}>
-              <label>Select Sales Channel</label>
+              <label>{t(adminKey("gmc_salesChannel"))}</label>
               <SelectInput
                 path="salesChannelId"
                 name="salesChannelId"
@@ -467,11 +469,11 @@ export const SettingsClient = () => {
                   setTimeout(() => handleSave(false, { salesChannelId: newSalesChannelId }), 100);
                 }}
               />
-              <p className="field-note">Products associated with this Sales Channel will be pushed to Google Merchant.</p>
+              <p className="field-note">{t(adminKey("gmc_salesChannelNote"))}</p>
             </div>
 
             <div className="gm-settings__field" style={{ paddingBottom: '24px', marginBottom: '24px', borderBottom: '1px solid var(--theme-elevation-150)' }}>
-              <label>Select Target Country (Feed Label)</label>
+              <label>{t(adminKey("gmc_targetCountry"))}</label>
               <SelectInput
                 path="targetCountryId"
                 name="targetCountryId"
@@ -483,16 +485,16 @@ export const SettingsClient = () => {
                   setTimeout(() => handleSave(false, { targetCountryId: newTargetCountryId }), 100);
                 }}
               />
-              <p className="field-note">The target country (feed label) where the products will be sold (e.g., US, AE).</p>
+              <p className="field-note">{t(adminKey("gmc_targetCountryNote"))}</p>
             </div>
 
             <div className="gm-settings__actions gm-settings__actions--center" style={{ gap: '12px' }}>
-              <Button onClick={() => setCurrentStep(2)} buttonStyle="secondary">Back</Button>
+              <Button onClick={() => setCurrentStep(2)} buttonStyle="secondary">{t(adminKey("gmc_back"))}</Button>
               <Button onClick={clearProducts as any} disabled={clearing || syncing || !dataSourceId} buttonStyle="secondary">
-                {clearing ? "Clearing..." : "Clear Merchant Center"}
+                {clearing ? t(adminKey("gmc_clearingBtn")) : t(adminKey("gmc_clearBtn"))}
               </Button>
               <Button onClick={syncProducts as any} disabled={syncing || clearing || !salesChannelId || !targetCountryId} buttonStyle="primary">
-                {syncing ? "Syncing to Google..." : "Start Full Sync"}
+                {syncing ? t(adminKey("gmc_syncing")) : t(adminKey("gmc_startSync"))}
               </Button>
             </div>
           </div>

@@ -18,6 +18,7 @@ import { isInStock } from "@/amerta/core/utilities/is-in-stock";
 import { NextResponse } from "next/server";
 import { Config, PayloadRequest } from "payload";
 import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
+import { addActivity } from "@/amerta/fields/activity";
 import { cookies } from "next/headers";
 import { SOURCE_COOKIE, cleanSource } from "@/amerta/apps/catalog/settings";
 
@@ -380,6 +381,12 @@ export const createOrder = async (req: PayloadRequest) => {
         billingAddress,
       },
     });
+
+    // The cart's timeline shows the order it became
+    try {
+      const { docs: cartDocs } = await payload.find({ collection: "cart", where: { cartId: { equals: cartId.value } }, limit: 1, depth: 0, select: { id: true } as any });
+      if (cartDocs[0]) await addActivity(payload, "cart", cartDocs[0].id, { kind: "placed", key: "activity_cartOrderPlaced", values: { orderId: order.orderId ?? "" }, by: customerId && !validationData.guest ? "@common_customer" : "@common_guest" });
+    } catch {}
 
     return NextResponse.json({ success: true, id: order.id });
   } catch (error) {

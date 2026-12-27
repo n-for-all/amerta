@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import {
   getLoyaltySettings,
   getCustomerLoyaltyAccount,
@@ -228,7 +229,7 @@ export const adminAdjustPointsEndpoint: Endpoint = {
 
       if (!customerId || pointsDelta === undefined || typeof pointsDelta !== "number") {
         return Response.json(
-          { error: "customerId and numeric pointsDelta are required." },
+          { error: at("loyalty_adjustNeedsFields", null, req) },
           { status: 400 }
         );
       }
@@ -260,7 +261,7 @@ export const adminUpdateCustomerEndpoint: Endpoint = {
       const { customerId, firstName, lastName, displayName } = body || {};
 
       if (!customerId) {
-        return Response.json({ error: "customerId is required." }, { status: 400 });
+        return Response.json({ error: at("loyalty_customerIdRequired", null, req) }, { status: 400 });
       }
 
       const updatedCustomer = await req.payload.update({

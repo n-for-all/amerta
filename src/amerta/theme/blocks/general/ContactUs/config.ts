@@ -1,12 +1,13 @@
 import { socialLinksField } from "@/amerta/fields/socialLinks";
 import type { Block } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export const ThemeShopContactUsBlock: Block = {
   slug: "themeShopContactUs",
   interfaceName: "ThemeShopContactUsBlock",
   labels: {
-    singular: "Theme Shop Contact Us Block",
-    plural: "Theme Shop Contact Us Blocks",
+    singular: L("blocks_themeShopContactUsBlock"),
+    plural: L("blocks_themeShopContactUsBlocks"),
   },
   fields: [
     {
@@ -14,7 +15,7 @@ export const ThemeShopContactUsBlock: Block = {
       fields: [
         {
           name: "titlePrefix",
-          label: "Title Prefix (e.g., Contact)",
+          label: L("blocks_titlePrefixEGContact"),
           type: "text",
           required: true,
           localized: true,
@@ -22,7 +23,7 @@ export const ThemeShopContactUsBlock: Block = {
         },
         {
           name: "titleSuffix",
-          label: "Title Suffix (e.g., US)",
+          label: L("blocks_titleSuffixEGUs"),
           type: "text",
           required: true,
           localized: true,
@@ -34,27 +35,30 @@ export const ThemeShopContactUsBlock: Block = {
       name: "image",
       type: "upload",
       relationTo: "media",
-      label: "Feature Image",
+      label: L("label_featureImage"),
     },
     {
       type: "group",
       name: "contactDetails",
-      label: "Contact Information",
+      label: L("label_contactInformation"),
       fields: [
         {
           name: "email",
+          label: L("label_email"),
           type: "text",
           localized: true,
           required: false,
         },
         {
           name: "phone",
+          label: L("label_phone"),
           type: "text",
           localized: true,
           required: false,
         },
         {
           name: "address",
+          label: L("label_address"),
           type: "textarea",
           localized: true,
           required: false,
@@ -66,11 +70,11 @@ export const ThemeShopContactUsBlock: Block = {
     },
     {
       name: "form",
-      label: "Select Form",
+      label: L("label_selectForm"),
       type: "relationship",
       relationTo: "forms",
       admin: {
-        description: "Select the form to display in the contact section",
+        description: L("blocks_selectTheFormToDisplayIn"),
       },
     },
   ],

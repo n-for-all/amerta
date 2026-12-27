@@ -1,31 +1,32 @@
 import deepmerge from "deepmerge";
 import type { CollapsibleField, Field, GroupField } from "payload";
 
+import { L } from "@/amerta/i18n/admin";
 export type LinkAppearances = "default" | "outline" | "destructive" | "ghost" | "link" | "secondary";
 
 export const appearanceOptions: Record<LinkAppearances, { label: string; value: string }> = {
   default: {
-    label: "Default",
+    label: L("label_default"),
     value: "default",
   },
   outline: {
-    label: "Outline",
+    label: L("label_outline"),
     value: "outline",
   },
   destructive: {
-    label: "Destructive",
+    label: L("label_destructive"),
     value: "destructive",
   },
   ghost: {
-    label: "Ghost",
+    label: L("label_ghost"),
     value: "ghost",
   },
   link: {
-    label: "Link",
+    label: L("label_link"),
     value: "link",
   },
   secondary: {
-    label: "Secondary",
+    label: L("label_secondary"),
     value: "secondary",
   },
 };
@@ -35,7 +36,7 @@ type LinkType = (options?: { appearances?: LinkAppearances[] | false; required?:
 export const link: LinkType = ({ appearances, disableLabel = false, required = true, overrides = {} } = {}) => {
   const linkCollapsableResult: CollapsibleField = {
     type: "collapsible",
-    label: "Link Options",
+    label: L("label_linkOptions"),
     admin: {
       initCollapsed: true,
       components: {
@@ -46,6 +47,7 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
   };
   const linkResult: GroupField = {
     name: "link",
+    label: L("label_link"),
     type: "group",
     admin: {
       hideGutter: true,
@@ -56,6 +58,7 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
         fields: [
           {
             name: "type",
+            label: L("label_type"),
             type: "radio",
             admin: {
               layout: "horizontal",
@@ -64,11 +67,11 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
             defaultValue: "reference",
             options: [
               {
-                label: "Internal link",
+                label: L("label_internalLink"),
                 value: "reference",
               },
               {
-                label: "Custom URL",
+                label: L("label_customUrl"),
                 value: "custom",
               },
             ],
@@ -85,7 +88,7 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
       admin: {
         condition: (_, siblingData) => siblingData?.type === "reference",
       },
-      label: "Document to link to",
+      label: L("fields_documentToLinkTo"),
       relationTo: ["pages", "posts", "categories", "products", "collections", "product-brands"],
       required: required,
     },
@@ -94,9 +97,9 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
       type: "text",
       admin: {
         condition: (_, siblingData) => siblingData?.type === "custom",
-        description: "use {locale} to insert the current locale code into the URL",
+        description: L("fields_useLocaleToInsertTheCurrent"),
       },
-      label: "Custom URL",
+      label: L("label_customUrl"),
       required: required,
     },
     {
@@ -108,7 +111,7 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
         },
         width: "25%",
       },
-      label: "Open in new tab",
+      label: L("fields_openInNewTab"),
     },
   ];
 
@@ -134,7 +137,7 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
                Field: "@/amerta/fields/link/AutoLabel#AutoLabel", 
             }
           },
-          label: "Label",
+          label: L("label_label"),
           localized: true,
           required: required,
         },
@@ -154,24 +157,26 @@ export const link: LinkType = ({ appearances, disableLabel = false, required = t
     const row: Field[] = [
       {
         name: "size",
+        label: L("label_size"),
         type: "select",
         admin: {
-          description: "Choose how the link size.",
+          description: L("fields_chooseHowTheLinkSize"),
         },
         defaultValue: "default",
         options: [
-          { label: "X Small", value: "xs" },
-          { label: "Small", value: "sm" },
-          { label: "Default", value: "default" },
-          { label: "Large", value: "lg" },
+          { label: L("label_xSmall"), value: "xs" },
+          { label: L("label_small"), value: "sm" },
+          { label: L("label_default"), value: "default" },
+          { label: L("label_large"), value: "lg" },
         ],
       },
     ];
     row.push({
       name: "appearance",
+      label: L("label_appearance"),
       type: "select",
       admin: {
-        description: "Choose how the link should be rendered.",
+        description: L("fields_chooseHowTheLinkShouldBe"),
       },
       defaultValue: "default",
       options: appearanceOptionsToUse,

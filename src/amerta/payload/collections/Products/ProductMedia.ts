@@ -18,6 +18,7 @@ import { getServerSideURL } from "@/amerta/utilities/getURL";
 import fs from "fs";
 import path from "path";
 
+import { L } from "@/amerta/i18n/admin";
 function generateFilePathOrURL({ collectionSlug, config, filename, relative, serverURL, urlOrPath }) {
   if (urlOrPath) {
     if (!urlOrPath.startsWith("/") && !urlOrPath.startsWith(serverURL || "")) {
@@ -88,16 +89,19 @@ export const ProductMedia: CollectionConfig = {
   fields: [
     {
       name: "title",
+      label: L("label_title"),
       type: "text",
       localized: true,
     },
     {
       name: "alt",
+      label: L("label_alt"),
       type: "text",
       localized: true,
     },
     {
       name: "caption",
+      label: L("label_caption"),
       type: "richText",
       localized: true,
       editor: lexicalEditor({

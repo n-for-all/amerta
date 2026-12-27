@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useForm, Button, useDocumentInfo, useConfig, useModal, Modal, toast } from "@payloadcms/ui";
+import { useForm, Button, useDocumentInfo, useConfig, useModal, Modal, toast, useTranslation } from "@payloadcms/ui";
+import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
 
 const modalSlug = "unsaved-order-warning";
 
@@ -10,6 +11,8 @@ export const OrderActions: React.FC = () => {
   const { config } = useConfig();
   const { fields } = useForm();
   const { toggleModal } = useModal();
+  const { t } = useTranslation();
+  const tr = (key: AdminKey, values?: Record<string, unknown>) => t(adminKey(key), values as any) as string;
 
   const [isOpen, setIsOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -22,8 +25,7 @@ export const OrderActions: React.FC = () => {
     });
   }, [fields]);
 
-  const serverURL = config.serverURL || "";
-  const apiRoute = `${serverURL}/api/orders/${id}/send-email`;
+  const apiRoute = `${config.routes.api}/orders/${id}/send-email`;
 
   const handleAction = async (actionValue: string, label: string) => {
     if (isModified) {
@@ -33,14 +35,14 @@ export const OrderActions: React.FC = () => {
     }
 
     if (!id) {
-      toast.error("Please create and save the order first.");
+      toast.error(tr("orderActions_saveFirst"));
       return;
     }
 
     setIsProcessing(true);
     setIsOpen(false);
 
-    const toastId = toast.loading(`Sending: ${label}...`);
+    const toastId = toast.loading(tr("orderActions_sending", { label }));
 
     try {
       const res = await fetch(apiRoute, {
@@ -54,13 +56,13 @@ export const OrderActions: React.FC = () => {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to send email");
+        throw new Error(data.error || tr("orderActions_sendFailed"));
       }
 
-      toast.success(`Email Sent: ${label}`, { id: toastId });
+      toast.success(data.message ? `${label}: ${data.message}` : tr("orderActions_emailSent", { label }), { id: toastId });
     } catch (error) {
       console.error(error);
-      toast.error(error instanceof Error ? error.message : "Error sending email", { id: toastId });
+      toast.error(error instanceof Error ? error.message : tr("orderActions_sendFailed"), { id: toastId });
     } finally {
       setIsProcessing(false);
     }
@@ -76,10 +78,10 @@ export const OrderActions: React.FC = () => {
           setIsOpen(!isOpen);
         }}
         disabled={isProcessing}
-        style={{ marginRight: "8px", display: "flex", alignItems: "center", gap: "8px" }}
+        style={{ marginInlineEnd: "8px", display: "flex", alignItems: "center", gap: "8px" }}
       >
         <span className="btn__content">
-          {isProcessing ? "Sending..." : "Email Actions"}{" "}
+          {isProcessing ? tr("orderActions_sendingShort") : tr("orderActions_menu")}{" "}
           <svg className="icon icon--chevron" height="100%" viewBox="0 0 20 20" width="100%" xmlns="http://www.w3.org/2000/svg">
             <path className="stroke" d="M14 8L10 12L6 8" strokeLinecap="square" />
           </svg>
@@ -94,7 +96,7 @@ export const OrderActions: React.FC = () => {
             style={{
               position: "absolute",
               top: "calc(100% + 5px)",
-              right: 0,
+              insetInlineEnd: 0,
               backgroundColor: "var(--theme-elevation-100)",
               border: "1px solid var(--theme-elevation-200)",
               borderRadius: "4px",
@@ -106,23 +108,24 @@ export const OrderActions: React.FC = () => {
               overflow: "hidden",
             }}
           >
-            <MenuOption label="Send Status Notification" desc="Sends email to customer for CURRENT saved status" onClick={() => handleAction("send_status_email", "Status Email")} />
-            <MenuOption label="Resend Receipt" desc="Resend 'New Order' confirmation to customer" onClick={() => handleAction("resend_receipt", "Receipt")} />
-            <MenuOption label="Resend Order Details/Invoice" desc="Resend Order Details/Invoice to customer" onClick={() => handleAction("resend_invoice", "Invoice")} />
+            <MenuOption label={tr("orderActions_status")} desc={tr("orderActions_statusDescription")} onClick={() => handleAction("send_status_email", tr("orderActions_statusShort"))} />
+            <MenuOption label={tr("orderActions_receipt")} desc={tr("orderActions_receiptDescription")} onClick={() => handleAction("resend_receipt", tr("orderActions_receiptShort"))} />
+            <MenuOption label={tr("orderActions_invoice")} desc={tr("orderActions_invoiceDescription")} onClick={() => handleAction("resend_invoice", tr("orderActions_invoiceShort"))} />
+            <MenuOption label={tr("orderActions_abandoned")} desc={tr("orderActions_abandonedDescription")} onClick={() => handleAction("send_abandoned_order", tr("orderActions_abandonedShort"))} />
           </div>
         </>
       )}
 
       <Modal slug={modalSlug} className="modal-dialog" style={{ display: "flex", alignItems: "center", justifyContent: "center", backgroundColor: "rgba(0,0,0,0.5)" }}>
         <div style={{ padding: "40px", maxWidth: "500px", backgroundColor: "var(--theme-elevation-100)", boxShadow: "0 5px 15px rgba(0,0,0,0.1)" }}>
-          <h2 style={{ marginBottom: "20px" }}>Unsaved Changes</h2>
+          <h2 style={{ marginBottom: "20px" }}>{tr("orderActions_unsavedTitle")}</h2>
           <p style={{ marginBottom: "30px", lineHeight: "1.6" }}>
-            You have unsaved changes. <br />
-            Please <strong>Save</strong> the order first so we don't send outdated information to the customer.
+            {tr("orderActions_unsavedText")} <br />
+            {tr("orderActions_unsavedSaveFirst")}
           </p>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
             <Button buttonStyle="secondary" onClick={() => toggleModal(modalSlug)}>
-              Cancel
+              {tr("orderActions_cancel")}
             </Button>
             <Button
               buttonStyle="primary"
@@ -130,7 +133,7 @@ export const OrderActions: React.FC = () => {
                 toggleModal(modalSlug);
               }}
             >
-              OK, I will Save
+              {tr("orderActions_willSave")}
             </Button>
           </div>
         </div>
@@ -147,7 +150,7 @@ const MenuOption = ({ label, desc, onClick }: any) => (
       onClick();
     }}
     style={{
-      textAlign: "left",
+      textAlign: "start",
       background: "none",
       border: "none",
       padding: "10px 12px",

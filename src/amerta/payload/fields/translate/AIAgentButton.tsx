@@ -7,7 +7,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useDocumentInfo, Drawer, DrawerToggler, useConfig, useModal } from "@payloadcms/ui";
+import { useDocumentInfo, Drawer, DrawerToggler, useConfig, useModal, useTranslation } from "@payloadcms/ui";
+import { adminKey } from "@/amerta/i18n/admin";
 import { DEFAULT_LOCALE } from "@/amerta/localization/locales";
 import { TranslateTab } from "./tabs/TranslateTab";
 import { CreateTab } from "./tabs/CreateTab";
@@ -121,6 +122,7 @@ export const getLocalizedValue = (obj: any, path: string, locale: string) => {
 };
 
 export const AIAgentButton: React.FC = () => {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<"translate" | "create">("translate");
   const [allLocalesData, setAllLocalesData] = useState<any>(null);
   const [availableFields, setAvailableFields] = useState<FieldDef[]>([]);
@@ -132,7 +134,7 @@ export const AIAgentButton: React.FC = () => {
     if (!id || !config) return;
     const fetchDocument = async () => {
       try {
-        const response = await fetch(`${config.serverURL}${config.routes.api}/${collectionSlug}/${id}?locale=*&depth=1`);
+        const response = await fetch(`${config.routes.api}/${collectionSlug}/${id}?locale=*&depth=1`);
         const data = await response.json();
         setAllLocalesData(data);
       } catch (e) {
@@ -151,20 +153,20 @@ export const AIAgentButton: React.FC = () => {
     setAvailableFields(foundFields);
   }, [config, collectionSlug, allLocalesData]);
 
-  if (!allLocalesData) return <div className="btn btn--style-secondary btn--size-medium">Loading AI...</div>;
+  if (!allLocalesData) return <div className="btn btn--style-secondary btn--size-medium">{t(adminKey("ai_loadingAi"))}</div>;
 
   return (
     <>
       <DrawerToggler slug={drawerSlug} className="btn btn--style-primary btn--size-medium">
-        ✨ AI Studio
+        ✨ {t(adminKey("ai_studio"))}
       </DrawerToggler>
 
-      <Drawer slug={drawerSlug} title="AI Content Studio">
+      <Drawer slug={drawerSlug} title={t(adminKey("ai_contentStudio"))}>
         <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
           {}
           <div style={{ display: "flex", borderBottom: "1px solid #e5e7eb", gap: "15px", padding: "0 20px" }}>
-            <TabButton label="Translate" isActive={activeTab === "translate"} onClick={() => setActiveTab("translate")} />
-            <TabButton label="Remix & Create" isActive={activeTab === "create"} onClick={() => setActiveTab("create")} />
+            <TabButton label={t(adminKey("ai_translate"))} isActive={activeTab === "translate"} onClick={() => setActiveTab("translate")} />
+            <TabButton label={t(adminKey("ai_remixCreate"))} isActive={activeTab === "create"} onClick={() => setActiveTab("create")} />
           </div>
 
           {}

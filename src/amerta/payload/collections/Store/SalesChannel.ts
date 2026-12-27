@@ -6,6 +6,7 @@
 
 import { CollectionConfig } from "payload";
 
+import { L, at } from "@/amerta/i18n/admin";
 export const SalesChannel: CollectionConfig = {
   slug: "sales-channel",
   labels: {
@@ -25,20 +26,22 @@ export const SalesChannel: CollectionConfig = {
       fields: [
         {
           name: "name",
+          label: L("cron_name"),
           type: "text",
           required: true,
         },
         {
           name: "enabled",
+          label: L("label_enabled"),
           type: "select",
           required: true,
           options: [
             {
-              label: "Enabled",
+              label: L("label_enabled"),
               value: "1",
             },
             {
-              label: "Disabled",
+              label: L("label_disabled"),
               value: "0",
             },
           ],
@@ -47,23 +50,24 @@ export const SalesChannel: CollectionConfig = {
     },
     {
       name: "currencies",
+      label: L("collection_currency"),
       type: "array",
       required: true,
       maxRows: 6,
       hooks: {
         beforeChange: [
-          ({ value }) => {
+          ({ value, req }) => {
             if (!value || !Array.isArray(value)) return value;
 
             // Count how many currencies are marked as default
             const defaultCount = value.filter((currency) => currency.isDefault === true).length;
 
             if (defaultCount > 1) {
-              throw new Error("Only one currency can be marked as default");
+              throw new Error(at("store_onlyOneDefaultCurrency", null, req));
             }
 
             if (defaultCount === 0 && value.length > 0) {
-              throw new Error("At least one currency must be marked as default");
+              throw new Error(at("store_needDefaultCurrency", null, req));
             }
 
             return value;
@@ -76,20 +80,21 @@ export const SalesChannel: CollectionConfig = {
           fields: [
             {
               name: "currency",
-              label: "Currency",
+              label: L("collection_currency_one"),
               type: "relationship",
               relationTo: "currency",
             },
             {
               name: "exchangeRate",
-              label: "Exchange Rate",
+              label: L("label_exchangeRate"),
               type: "number",
               admin: {
-                description: "Exchange rate relative to USD (Important), it will automatically convert the price in the frontend. E.g., 1 USD = 0.85 EUR, so for EUR enter 0.85, for USD enter 1, for AED enter 3.67 etc...",
+                description: L("store_exchangeRateRelativeToUsdImportant"),
               },
             },
             {
               name: "isDefault",
+              label: L("label_isDefault"),
               type: "checkbox",
               admin: {
                 style: {
@@ -103,21 +108,23 @@ export const SalesChannel: CollectionConfig = {
     },
     {
       name: "description",
+      label: L("cron_jobDescription"),
       type: "textarea",
       localized: true,
     },
     {
       name: "isDefault",
+      label: L("label_isDefault"),
       type: "checkbox",
       unique: true,
       admin: {
-        description: "Only one sales channel can be marked as default",
+        description: L("store_onlyOneSalesChannelCanBe"),
         position: "sidebar",
       },
     },
     {
       name: "createdAt",
-      label: "Created At",
+      label: L("label_createdAt"),
       type: "date",
       admin: {
         readOnly: true,
@@ -126,7 +133,7 @@ export const SalesChannel: CollectionConfig = {
     },
     {
       name: "updatedAt",
-      label: "Updated At",
+      label: L("label_updatedAt"),
       type: "date",
       admin: {
         readOnly: true,

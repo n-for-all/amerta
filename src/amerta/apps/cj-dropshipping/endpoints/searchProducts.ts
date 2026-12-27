@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { CJClient } from "../services/cjClient";
 import { CJImporter } from "../services/cjImporter";
 import { getAppSettings } from "@/amerta/core/utilities/get-app-settings";
@@ -92,7 +93,8 @@ export const searchProductsEndpoint: Endpoint = {
             variantsCount: item.variants?.length || 0,
             variants: item.variants,
           },
-          settings?.shippingImportRules
+          settings?.shippingImportRules,
+          req
         );
 
         const isBlocked = !ruleEval.allowed;
@@ -126,7 +128,7 @@ export const searchProductsEndpoint: Endpoint = {
       console.error("[CJ Search Endpoint Error]:", err);
       return Response.json(
         {
-          error: err.message || "Failed to search CJ catalog.",
+          error: err.message || at("cj_ep_searchFailed", null, req),
         },
         { status: 400 },
       );

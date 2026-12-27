@@ -1,5 +1,6 @@
 import { Endpoint, PayloadRequest } from "payload";
 import { withGuard } from "@/amerta/utilities/withGuard";
+import { at } from "@/amerta/i18n/admin";
 import { CJClient } from "../services/cjClient";
 
 export const connectAuthEndpoint: Endpoint = {
@@ -12,7 +13,7 @@ export const connectAuthEndpoint: Endpoint = {
       const { email, apiKey } = body || {};
 
       if (!email || !apiKey) {
-        return Response.json({ error: "Email and API Key are required." }, { status: 400 });
+        return Response.json({ error: at("cj_ep_emailKeyRequired", null, req) }, { status: 400 });
       }
 
       // Test authentication against CJ Dropshipping API
@@ -43,14 +44,14 @@ export const connectAuthEndpoint: Endpoint = {
 
       return Response.json({
         success: true,
-        message: "Successfully connected to CJ Dropshipping!",
+        message: at("cj_ep_connected", null, req),
         tokenExpiryDate: authData.accessTokenExpiryDate,
       });
     } catch (err: any) {
       console.error("[CJ Auth Endpoint Error]:", err);
       return Response.json(
         {
-          error: err.message || "Failed to authenticate with CJ Dropshipping.",
+          error: err.message || at("cj_ep_authFailed", null, req),
         },
         { status: 400 },
       );

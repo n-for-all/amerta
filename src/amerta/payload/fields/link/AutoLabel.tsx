@@ -13,7 +13,6 @@ export const AutoLabel: React.FC<Props> = (props) => {
   const {
     config: {
       routes: { api },
-      serverURL,
     },
   } = useConfig();
 
@@ -49,7 +48,7 @@ export const AutoLabel: React.FC<Props> = (props) => {
           const fetchTitle = async () => {
             try {
               // 3. Add locale query param to the fetch
-              const res = await fetch(`${serverURL}${api}/${relationTo}/${currentId}?locale=${localeCode}`);
+              const res = await fetch(`${api}/${relationTo}/${currentId}?locale=${localeCode}`);
               const doc = await res.json();
 
               const title = doc.title || doc.name || doc.slug;
@@ -64,7 +63,7 @@ export const AutoLabel: React.FC<Props> = (props) => {
     } else {
       prevRequestKey.current = undefined;
     }
-  }, [referenceValue, value, setValue, api, serverURL, localeCode]); // Added localeCode to dependencies
+  }, [referenceValue, value, setValue, api, localeCode]); // Added localeCode to dependencies
 
   return <TextField field={field} {...props} />;
 };

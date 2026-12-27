@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import { Drawer, DrawerToggler, useModal } from "@payloadcms/ui"; // Native Drawer
-import { useListDrawerContext } from "@payloadcms/ui";
+import { useListDrawerContext, useTranslation } from "@payloadcms/ui";
+import { Plus } from "lucide-react";
+import { adminKey } from "@/amerta/i18n/admin";
 import { getAdminApiURL } from "@/amerta/utilities/getAdminURL";
 
 const DRAWER_SLUG = "unsplash-import-drawer";
@@ -13,6 +15,7 @@ export const UnsplashImport = ({ collection }: { collection?: string }) => {
   const [isLoading, setIsLoading] = useState(false);
   const { closeModal } = useModal();
   const { refresh } = useListDrawerContext();
+  const { t } = useTranslation();
   // --- 1. DEBOUNCED SEARCH ---
   useEffect(() => {
     // Don't search if empty
@@ -74,19 +77,20 @@ export const UnsplashImport = ({ collection }: { collection?: string }) => {
     <div style={{ marginBottom: "20px" }}>
       {/* 3. TRIGGER BUTTON */}
       <DrawerToggler slug={DRAWER_SLUG} className="btn btn--style-secondary btn--size-small">
-        + Import Stock Photo
+        <Plus size={14} aria-hidden style={{ verticalAlign: "-2px", marginInlineEnd: 4 }} />
+        {t(adminKey("unsplash_button"))}
       </DrawerToggler>
 
       {/* 4. THE DRAWER UI */}
-      <Drawer slug={DRAWER_SLUG} title="Search Unsplash" className="unsplash-drawer">
+      <Drawer slug={DRAWER_SLUG} title={t(adminKey("unsplash_title"))} className="unsplash-drawer">
         <div style={{ padding: "0 0px 40px" }}>
           {/* Search Input */}
           <div style={{ marginBottom: "20px" }}>
-            <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", fontWeight: "bold" }}>Search Query</label>
+            <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", fontWeight: "bold" }}>{t(adminKey("unsplash_query"))}</label>
             <input
               autoFocus
               type="text"
-              placeholder="Type to search (e.g. 'Coffee')..."
+              placeholder={t(adminKey("unsplash_placeholder"))}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="form-control" // Uses Payload's default input style class if available
@@ -103,7 +107,7 @@ export const UnsplashImport = ({ collection }: { collection?: string }) => {
           </div>
 
           {/* Loading State */}
-          {isLoading && <p style={{ color: "#888" }}>Loading...</p>}
+          {isLoading && <p style={{ color: "#888" }}>{t(adminKey("ui_loading"))}</p>}
 
           {/* Results Grid */}
           <div
@@ -163,7 +167,7 @@ export const UnsplashImport = ({ collection }: { collection?: string }) => {
             ))}
           </div>
 
-          {!isLoading && query && images.length === 0 && <p style={{ marginTop: "20px", color: "#666" }}>No results found.</p>}
+          {!isLoading && query && images.length === 0 && <p style={{ marginTop: "20px", color: "#666" }}>{t(adminKey("unsplash_noResults"))}</p>}
         </div>
       </Drawer>
     </div>

@@ -1,6 +1,7 @@
 import type { CheckboxField, TextField } from 'payload'
 
 import { formatSlugHook } from './formatSlug'
+import { L } from "@/amerta/i18n/admin";
 
 type Overrides = {
   slugOverrides?: Partial<TextField>
@@ -29,7 +30,7 @@ export const slugField: Slug = (fieldToUse = 'title', overrides = {}) => {
     name: 'slug',
     type: 'text',
     index: true,
-    label: 'Slug',
+    label: L("label_slug"),
     ...(slugOverrides || {}),
     hooks: {
       // Kept this in for hook or API based updates
