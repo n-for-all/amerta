@@ -280,8 +280,16 @@ const compactMcpKeys = (collection: CollectionConfig): CollectionConfig => {
     { label: L("mcpKeys_tabSettings"), fields: rows.global.length ? [columnSelectAll("settings", names(rows.global)), ...rows.global] : [] },
     { label: L("mcpKeys_tabTools"), fields: rows.tool.length ? [columnSelectAll("tools", names(rows.tool), true), ...rows.tool] : [] },
   ].filter((tab) => tab.fields.length);
+  // Administrators only (each still to their own keys, as the plugin has it). A key's tools act for the shop: the
+  // custom ones below (uploadMedia, updateLayout, replaceText) save with overrideAccess, so a staff account that is
+  // not an admin could make itself a key and change products and pages it may not change through /api.
+  const isAdmin = (req: { user?: any }) => req.user?.collection === "users" && (req.user?.roles || []).includes("admin");
+  const access = Object.fromEntries(
+    Object.entries(collection.access || {}).map(([operation, rule]) => [operation, (args: any) => (isAdmin(args.req) ? (rule as any)(args) : false)]),
+  );
   return {
     ...collection,
+    access,
     labels: { singular: L("mcpKeys_singular"), plural: L("mcpKeys_plural") },
     admin: { ...collection.admin, group: S("nav_manage"), description: L("mcpKeys_pageDescription") },
     fields: [...rest, { type: "row", fields: labelRow }, { type: "tabs", tabs }] as Field[],

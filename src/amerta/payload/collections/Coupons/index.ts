@@ -7,8 +7,12 @@
 import { CollectionConfig } from "payload";
 
 import { L } from "@/amerta/i18n/admin";
+import { admins } from "@/amerta/access/admins";
+
 export const Coupons: CollectionConfig = {
   slug: "coupons",
+  // Administrators only, like products and orders: the shop applies coupons through the cart (local API), never /api
+  access: { read: admins, create: admins, update: admins, delete: admins, readVersions: admins },
   admin: {
     useAsTitle: "code",
     defaultColumns: ["code", "discountType", "discountValue", "status", "expiryDate"],
@@ -91,7 +95,8 @@ export const Coupons: CollectionConfig = {
       name: "customers",
       label: L("collection_customers"),
       type: "relationship",
-      relationTo: "users",
+      // The shop's customers (it pointed at staff accounts, so no customer could ever be chosen)
+      relationTo: "customers",
       hasMany: true,
       required: false,
       admin: {

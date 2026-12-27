@@ -15,7 +15,7 @@ export const getOrders = async (req: PayloadRequest) => {
     const customerId = req.user.id;
     const url = new URL(req.url || "");
     const page = parseInt(url.searchParams.get("page") || "1");
-    const limit = parseInt(url.searchParams.get("limit") || "10");
+    const limit = Math.min(Math.max(parseInt(url.searchParams.get("limit") || "10") || 10, 1), 100);
     const status = url.searchParams.get("status");
 
     const whereQuery: any = {

@@ -1,4 +1,5 @@
 import { AUTH_PROVIDERS } from "@/amerta/auth";
+import { admins } from "@/amerta/access/admins";
 import { camelSlug } from "@/amerta/utilities/camelSlug";
 import { Field, Tab } from "payload";
 import { L } from "@/amerta/i18n/admin";
@@ -27,6 +28,9 @@ export const AuthenticationFields: Field[] = [
                 ...adapter.settingsFields.map((field: Field): Field => {
                   return {
                     ...field,
+                    // A method's settings (client secrets, private keys, PubSub and Twilio keys): administrators only,
+                    // for reading too. The settings are public to read; the shop's own code uses the local API.
+                    access: { ...(field as { access?: Record<string, unknown> }).access, read: admins },
                     admin: {
                       ...field.admin,
                       // Shown once the method is on, and then only when its own condition says so

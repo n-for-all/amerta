@@ -11,6 +11,8 @@ import { MetaTitleField } from "@payloadcms/plugin-seo/dist/fields/MetaTitle";
 import { OverviewField } from "@payloadcms/plugin-seo/dist/fields/Overview";
 import { PreviewField } from "@payloadcms/plugin-seo/dist/fields/Preview";
 import { CollectionConfig } from "payload";
+import { admins } from "@/amerta/access/admins";
+import { adminsOrPublished } from "@/amerta/access/adminsOrPublished";
 import { FixedToolbarFeature, HeadingFeature, InlineToolbarFeature, lexicalEditor } from "@payloadcms/richtext-lexical/dist";
 import { SlateToLexicalFeature } from "@payloadcms/richtext-lexical/dist/exports/server/migrate";
 import { slugField } from "@/amerta/fields/slug";
@@ -21,7 +23,9 @@ export const ProductCollections: CollectionConfig = {
   slug: "collections",
   custom: { search: { order: 4 } },
   access: {
-    read: () => true,
+    // Unpublished (draft) ones are for admins only, like products: a visitor listed them through /api
+    read: adminsOrPublished,
+    readVersions: admins,
   },
   versions: {
     drafts: true,

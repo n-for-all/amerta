@@ -1,8 +1,7 @@
-"use server";
-
+// Not a server action: the shop's own code sends these emails (see generateEmailTemplate)
 import { getPayload } from "payload";
 import configPromise from "@payload-config";
-import { getDefaultEmailTemplateSettings } from "./getDefaultEmailTemplateSettings";
+import { emailTemplateDefaults } from "./generateEmailTemplate";
 import nunjucks from "nunjucks";
 import { lockDownNunjucks } from "./safeTemplates";
 import { withPrintableCountries } from "@/amerta/core/utilities/address-rules";
@@ -29,7 +28,7 @@ async function staffAddresses(payload: any, templateDoc: any): Promise<string> {
 type AdminEmail = typeof ADMIN_EMAILS[number];
 export async function generateAdminEmailTemplate(name: AdminEmail) {
   const payload = await getPayload({ config: configPromise });
-  const defaultTemplateSettings = await getDefaultEmailTemplateSettings();
+  const defaultTemplateSettings = await emailTemplateDefaults();
   const emailTemplateQuery = await payload.find({
     collection: "email-templates",
     where: {

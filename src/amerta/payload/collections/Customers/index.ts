@@ -52,10 +52,11 @@ const CustomerTags: CollectionConfig = {
     group: "Ecommerce",
     hidden: true,
   },
+  // Staff only: anyone could add one through /api. Staff give them to customers; cart rules and coupons use them.
   access: {
-    read: adminsAndCustomer,
-    create: anyone,
-    update: adminsAndCustomer,
+    read: staffOnly,
+    create: staffOnly,
+    update: staffOnly,
     delete: admins,
   },
   fields: [
@@ -80,10 +81,11 @@ const CustomerGroups: CollectionConfig = {
     group: "Ecommerce",
     hidden: true,
   },
+  // Staff only: anyone could add one through /api. Staff give them to customers; cart rules and coupons use them.
   access: {
-    read: adminsAndCustomer,
-    create: anyone,
-    update: adminsAndCustomer,
+    read: staffOnly,
+    create: staffOnly,
+    update: staffOnly,
     delete: admins,
   },
   fields: [
@@ -113,7 +115,9 @@ const Customers: CollectionConfig = {
           if (!token) return { user: null };
 
           try {
-            const decoded = jwt.verify(token, payload.secret) as { id: string };
+            const decoded = jwt.verify(token, payload.secret) as { id: string; collection?: string };
+            // Only a customer's own token: other tokens signed with the same secret (staff) carry another collection's ids
+            if (decoded.collection !== "customers") return { user: null };
 
             const user = await payload.findByID({
               collection: "customers",

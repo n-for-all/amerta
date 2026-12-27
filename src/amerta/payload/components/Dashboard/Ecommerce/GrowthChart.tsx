@@ -37,7 +37,7 @@ export const GrowthChart: React.FC<Props> = ({ data, currency }) => {
         <div className={styles.sparkline}>
           <ResponsiveContainer width="100%" height={80}>
             <LineChart data={data}>
-              <Tooltip contentStyle={{ borderRadius: "4px", border: "none", boxShadow: "0 2px 5px rgba(0,0,0,0.1)", fontSize: "12px" }} formatter={(val?: number) => formatPrice(val || 0, currency)} labelStyle={{ display: "none" }} />
+              <Tooltip contentStyle={{ borderRadius: "4px", border: "none", background: "var(--theme-elevation-0)", color: "var(--theme-text)", boxShadow: "0 2px 5px rgba(0,0,0,0.1)", fontSize: "12px" }} formatter={(val?: number) => formatPrice(val || 0, currency)} labelStyle={{ display: "none" }} />
               <Line
                 type="monotone"
                 dataKey="sales" // Using Sales trend for now

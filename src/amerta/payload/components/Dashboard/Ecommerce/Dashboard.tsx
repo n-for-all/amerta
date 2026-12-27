@@ -6,7 +6,7 @@ import { ArrowDownRight, ArrowUpRight, Calendar, Loader2, ChevronDown, Store } f
 import styles from "./index.module.scss";
 import { useTranslation } from "@payloadcms/ui";
 import { rtlLanguages } from "@payloadcms/translations";
-import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
+import { adminKey, formatAdminMoney, type AdminKey } from "@/amerta/i18n/admin";
 
 import { Currency, SalesChannel } from "@/payload-types";
 import { DashboardEmptyState } from "./DashboardEmpty";
@@ -14,19 +14,8 @@ import { TopProducts } from "./TopProducts";
 import { GrowthChart } from "./GrowthChart";
 import { GoogleListCards, dayLabel, searchOf, useGoogleReport, visitsOf } from "./GoogleReports";
 
-/** Money in the staff member's language: "AED 130.00" in English, "130.00 د.إ.‏" in Arabic (digits stay Latin). */
-export const formatPrice = (price: number, currency: Currency | null): string => {
-  const finalPrice = price || 0;
-  const language = typeof document !== "undefined" ? document.documentElement.lang || "en" : "en";
-  if (currency?.code) {
-    try {
-      return new Intl.NumberFormat(language, { style: "currency", currency: currency.code, numberingSystem: "latn" }).format(finalPrice);
-    } catch {
-      /* a code the browser does not know: the stored symbol below */
-    }
-  }
-  return (currency?.symbol || "$") + " " + finalPrice.toFixed(2);
-};
+/** Money in the staff member's language (kept under this name for the dashboard's other files) */
+export const formatPrice = (price: number, currency: Currency | null): string => formatAdminMoney(price, currency);
 export const formatNumber = (value: number) => (value || 0).toLocaleString("en-US", { maximumFractionDigits: 1 });
 
 /** The admin's text for a key, in the staff member's language: const tr = useAdminText(); tr("dash_today") */
@@ -335,14 +324,16 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
                 </linearGradient>
               </defs>
 
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E1E3E5" />
-              <XAxis dataKey="day" tickFormatter={(day) => shortDay(day, language)} axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} dy={10} minTickGap={30} reversed={rtl} />
-              <YAxis yAxisId="sales" orientation={rtl ? "right" : "left"} axisLine={false} tickLine={false} tick={{ fill: "#6D7175", fontSize: 12 }} tickFormatter={(value) => `${(value / 1000).toFixed(2)}k`} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--theme-elevation-150)" />
+              <XAxis dataKey="day" tickFormatter={(day) => shortDay(day, language)} axisLine={false} tickLine={false} tick={{ fill: "var(--theme-elevation-500)", fontSize: 12 }} dy={10} minTickGap={30} reversed={rtl} />
+              <YAxis yAxisId="sales" orientation={rtl ? "right" : "left"} axisLine={false} tickLine={false} tick={{ fill: "var(--theme-elevation-500)", fontSize: 12 }} tickFormatter={(value) => `${(value / 1000).toFixed(2)}k`} />
               {/* Visits and search clicks are counts, not money: their own scale, on the other side */}
-              {(visits || search) && <YAxis yAxisId="visits" orientation={rtl ? "left" : "right"} axisLine={false} tickLine={false} allowDecimals={false} tick={{ fill: "#6D7175", fontSize: 12 }} />}
+              {(visits || search) && <YAxis yAxisId="visits" orientation={rtl ? "left" : "right"} axisLine={false} tickLine={false} allowDecimals={false} tick={{ fill: "var(--theme-elevation-500)", fontSize: 12 }} />}
               <Tooltip
                 contentStyle={{
                   direction: rtl ? "rtl" : "ltr",
+                  background: "var(--theme-elevation-0)",
+                  color: "var(--theme-text)",
                   borderRadius: "8px",
                   border: "none",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
@@ -350,7 +341,7 @@ const DashboardStats: React.FC<{ salesChannels: SalesChannel[] }> = ({ salesChan
                 labelFormatter={(day: any) => shortDay(String(day), language)}
                 formatter={(value: any, name: any) => [name === tr("dash_visits") || name === tr("dash_searchClicks") ? formatNumber(Number(value) || 0) : formatPrice(Number(value) || 0, currency), name]}
               />
-              <Line yAxisId="sales" hide={hidden.includes("prev_sales")} type="monotone" dataKey="prev_sales" stroke="#8C9196" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} name={tr("dash_periodBefore")} />
+              <Line yAxisId="sales" hide={hidden.includes("prev_sales")} type="monotone" dataKey="prev_sales" stroke="var(--theme-elevation-400)" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} name={tr("dash_periodBefore")} />
               <Area yAxisId="sales" hide={hidden.includes("sales")} type="monotone" dataKey="sales" stroke="#3b82f6" fill="url(#colorSales)" strokeWidth={2} activeDot={{ r: 6, strokeWidth: 0 }} name={tr("dash_paidSales")} />
               <Line yAxisId="sales" hide={hidden.includes("unpaid")} type="monotone" dataKey="unpaid" stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 5" dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name={tr("dash_unpaidOrders")} />
               {visits && <Line yAxisId="visits" hide={hidden.includes("sessions")} type="monotone" dataKey="sessions" stroke="#8b5cf6" strokeWidth={2} dot={false} activeDot={{ r: 5, strokeWidth: 0 }} name={tr("dash_visits")} />}

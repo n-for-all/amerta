@@ -4,7 +4,8 @@
  * @description This module defines the handler for executing payment method actions in the Payment Methods collection in Amerta, including settings, confirmation, and execution of payment actions.
  */
 
-import { Currency, PaymentMethod } from "@/payload-types";
+import { Currency, Order, PaymentMethod } from "@/payload-types";
+import { getServerSideURL } from "@/amerta/utilities/getURL";
 import { getPaymentAdapter, isTestPayment } from "@/amerta/payments";
 import { getCurrencyByCode } from "@/amerta/core/utilities/get-currency-by-code";
 import { getDefaultCurrency } from "@/amerta/core/utilities/get-default-currency";
@@ -77,17 +78,41 @@ export const executePaymentMethodAction = async (req) => {
     orderAmount = (amount * exchangeRate).toFixed(2);
 
     // Test mode is decided here, server-side, from the order (or the logged-in test customer)
-    let order: { isTest?: boolean | null } | null = null;
+    let order: Order | null = null;
     if (orderId) {
       try {
-        order = await payload.findByID({ collection: "orders", id: String(orderId), depth: 0 });
+        order = await payload.findByID({ collection: "orders", id: String(orderId), depth: 1 });
       } catch {
         order = null;
+      }
+      if (!order) {
+        return sendUncachedResponse(404, { success: false, error: "Order not found" });
+      }
+      // Once there is an order, what is charged is the order's total, worked out here like at confirm: the amount the
+      // browser sends is only for showing the card form before the order exists
+      const customerCurrency = order.customerCurrency as Currency | null;
+      if (!order.customerTotal || !customerCurrency || typeof customerCurrency !== "object") {
+        return sendUncachedResponse(400, { success: false, error: "Payment amount or currency is missing from the order." });
+      }
+      const supported = supportedCurrencies.find((c) => c.code?.toLowerCase() === customerCurrency.code?.toLowerCase());
+      if (supported) {
+        exchangeRate = 1;
+        orderCurrency = customerCurrency.code!;
+        orderAmount = Number(order.customerTotal).toFixed(2);
+      } else {
+        const firstSupportedCurrency = supportedCurrencies[0]!;
+        exchangeRate = getExchangeRate(customerCurrency, firstSupportedCurrency, salesChannel!);
+        orderCurrency = firstSupportedCurrency.code!.toUpperCase();
+        orderAmount = (order.customerTotal * exchangeRate).toFixed(2);
       }
     }
     const context = { isTest: isTestPayment(order, req.user) };
 
-    const result = await adapter.executeAction(action, { amount: orderAmount, orderId, currencyCode: orderCurrency, paymentIntentId, redirectTo }, paymentMethod, context);
+    // Where a payment page sends the shopper back: this store only
+    const base = getServerSideURL().replace(/\/$/, "");
+    const safeRedirect = typeof redirectTo === "string" && (redirectTo === base || redirectTo.startsWith(`${base}/`)) ? redirectTo : base;
+
+    const result = await adapter.executeAction(action, { amount: orderAmount, orderId, currencyCode: orderCurrency, paymentIntentId, redirectTo: safeRedirect }, paymentMethod, context);
     return sendUncachedResponse(200, {
       success: true,
       result,

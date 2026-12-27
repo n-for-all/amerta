@@ -1,3 +1,4 @@
+import { admins } from "@/amerta/access/admins";
 import { Field } from "payload";
 
 import { L } from "@/amerta/i18n/admin";
@@ -36,6 +37,8 @@ export const AIFields: Field[] = [
   {
     name: "geminiTranslateApiKey",
     type: "text",
+    // Administrators only, for reading too: the settings are public to read (the storefront needs them)
+    access: { read: admins },
     label: L("label_geminiApiKey"),
     admin: {
       description: L("settings_apiKeyForTheSelectedAi"),

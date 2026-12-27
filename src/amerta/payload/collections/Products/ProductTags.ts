@@ -6,6 +6,8 @@
 
 import { slugField } from "@/amerta/fields/slug";
 import { CollectionConfig } from "payload";
+import { admins } from "@/amerta/access/admins";
+import { adminsOrPublished } from "@/amerta/access/adminsOrPublished";
 
 import { L } from "@/amerta/i18n/admin";
 export const ProductTags: CollectionConfig = {
@@ -16,7 +18,9 @@ export const ProductTags: CollectionConfig = {
     group: "Products",
   },
   access: {
-    read: () => true,
+    // Unpublished (draft) ones are for admins only, like products: a visitor listed them through /api
+    read: adminsOrPublished,
+    readVersions: admins,
   },
   versions: {
     drafts: true,

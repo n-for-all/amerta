@@ -2,7 +2,8 @@ import type { Field, GlobalBeforeChangeHook, GlobalConfig, PayloadRequest, Tab }
 import { availableApps } from "./index";
 import { L, S } from "@/amerta/i18n/admin";
 
-const isStaff = ({ req: { user } }: { req: PayloadRequest }) => user?.collection === "users";
+/** Administrators only: a staff account that is not an admin cannot open the admin, and must not change or read the apps' keys through /api */
+const isAdmin = ({ req: { user } }: { req: PayloadRequest }) => user?.collection === "users" && ((user as { roles?: string[] }).roles || []).includes("admin");
 
 /**
  * Where the apps are turned on and keep their settings. Its page is no longer in the admin: the same fields are
@@ -17,11 +18,11 @@ export const AppSettings: GlobalConfig = {
     hidden: true,
     description: S("apps_manageInstalledAppsAndFeatures"),
   },
-  // Admin-panel users only: the settings hold the apps' keys, and a signed-in shop customer is a user too.
+  // Administrators only (who can open the admin): the settings hold the apps' keys, and a signed-in shop customer is a user too.
   // The shop's own server code reads them through the local API, which does not ask.
   access: {
-    read: isStaff,
-    update: isStaff,
+    read: isAdmin,
+    update: isAdmin,
   },
   fields: [
     {
@@ -61,7 +62,7 @@ const fromAppsGlobal = (field: Field & { name: "activeApps" | "appSettings" }): 
   ({
     ...field,
     // Not virtual: Payload shows virtual fields read-only. saveAppsSettingsTab keeps the values out of this document.
-    access: { read: isStaff, update: isStaff },
+    access: { read: isAdmin, update: isAdmin },
     hooks: {
       afterRead: [async ({ req }) => (await readAppsGlobal(req))?.[field.name] ?? undefined],
     },

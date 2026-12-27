@@ -24,7 +24,8 @@ export const generateContentAction = async (
   const payload = await getPayload({ config: configPromise });
   const requestHeaders = await headers();
   const { user } = await payload.auth({ headers: requestHeaders });
-  if (!user) throw new Error(at("common_unauthorized"));
+  // Staff only: a signed-in shop customer is a user too, and this calls the shop's paid AI model
+  if (!user || (user as { collection?: string }).collection !== "users") throw new Error(at("common_unauthorized"));
 
   const { apiKey, model: modelName } = await getAiSettings();
   const genAI = new GoogleGenerativeAI(apiKey);

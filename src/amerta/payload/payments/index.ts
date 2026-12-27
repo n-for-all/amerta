@@ -33,3 +33,13 @@ export const isTestPayment = (order?: { isTest?: boolean | null } | null, user?:
   if (order) return !!order.isTest;
   return !!(user && user.collection === "customers" && user.isTestCustomer);
 };
+
+/**
+ * Whether a payment covers the order: `paid` in the store's main currency, against the order's total (also in it).
+ * Gateways are told the amount by the browser, or a shopper can pay a link they changed, so a confirmed payment
+ * alone does not make an order paid. A little is allowed for rounding between currencies.
+ */
+export const coversOrder = (order: { total?: number | null } | null | undefined, paid: number): boolean => {
+  const due = Number(order?.total) || 0;
+  return Number.isFinite(paid) && paid + 0.05 + due * 0.005 >= due;
+};

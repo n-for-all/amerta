@@ -11,6 +11,7 @@ import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
 import { getURL } from "@/amerta/utilities/getURL";
 import { createOrderKey } from "@/amerta/core/utilities/create-order-key";
 import { sendUncachedResponse } from "@/amerta/utilities/sendUncachedResponse";
+import { mayPayOrder } from "@/amerta/collections/Orders/handlers/create-order";
 
 export type ExecutePaymentMethodConfirmRequest = {
   orderId: string;
@@ -28,15 +29,23 @@ export const executePaymentMethodConfirm = async (req): Promise<Response> => {
 
   try {
     const { orderId, locale } = (await req.json!()) as ExecutePaymentMethodConfirmRequest;
-    const order: Order = await payload.findByID({
+    const order: Order | null = await payload.findByID({
       collection: "orders",
-      id: orderId,
-    });
+      id: String(orderId || ""),
+    }).catch(() => null);
 
-    if (!order) {
+    // Only the browser that placed the order, its signed-in owner or staff: the answer carries the billing address
+    if (!order || !mayPayOrder(req, order)) {
       return sendUncachedResponse(404, {
         success: false,
         error: "Order not found",
+      });
+    }
+    // A paid order is not paid again (Cash on Delivery would record a second payment)
+    if (order.status !== "pending") {
+      return sendUncachedResponse(400, {
+        success: false,
+        error: "This order has already been placed.",
       });
     }
 

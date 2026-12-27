@@ -2737,7 +2737,7 @@ export interface Coupon {
   discountType: 'fixed' | 'percentage';
   discountValue: number;
   applicability: 'all' | 'specific_customers' | 'customer_groups';
-  customers?: (string | User)[] | null;
+  customers?: (string | Customer)[] | null;
   customerGroups?: (string | CustomerGroup)[] | null;
   minimumPurchase?: number | null;
   canCombineWithProductDiscounts: boolean;

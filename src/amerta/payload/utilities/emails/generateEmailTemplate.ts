@@ -1,8 +1,13 @@
-"use server";
-
+// Not a server action: the shop's own code sends these emails. A server action can be called by anyone who has its
+// id, and so could read the shop's settings through it.
 import { getPayload } from "payload";
 import configPromise from "@payload-config";
-import { getDefaultEmailTemplateSettings } from "./getDefaultEmailTemplateSettings";
+import { Config } from "payload";
+import { getGlobal } from "@/amerta/utilities/getGlobals";
+import { Settings } from "@/payload-types";
+import { convertLexicalToHTML } from "@payloadcms/richtext-lexical/html";
+import { getURL } from "@/amerta/utilities/getURL";
+import { getAdminURL } from "../getAdminURL";
 import nunjucks from "nunjucks";
 import { lockDownNunjucks } from "./safeTemplates";
 import { withPrintableCountries } from "@/amerta/core/utilities/address-rules";
@@ -24,6 +29,46 @@ async function staffAddresses(payload: any, templateDoc: any): Promise<string> {
 }
 
 
+/** Settings that are keys and passwords: never part of what a template can print. The mail transport and the
+ *  AI and sign-in code read them from the settings themselves. */
+const SECRET_SETTING = /password|secret|apikey|api_key|token|smtpusername|smtphost/i;
+const withoutSecrets = (value: any): any => {
+  if (Array.isArray(value)) return value.map(withoutSecrets);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !SECRET_SETTING.test(key)).map(([key, inner]) => [key, withoutSecrets(inner)]));
+};
+
+/** What every email template can use: the shop's addresses, logo, colours, sender and footer, and its settings
+ *  (without keys and passwords). For the admin's email editor, getDefaultEmailTemplateSettings gives it to staff. */
+export async function emailTemplateDefaults() {
+  const settings: Settings = await getGlobal("settings" as keyof Config["globals"], 1);
+  let content = "";
+  try {
+    content = convertLexicalToHTML({ data: settings.emailFooterHtml || { root: { children: [], direction: "ltr", format: "", indent: 0, type: "root", version: 1 } } });
+  } catch {}
+
+  const defaultDateFormat = settings.dateFormat || "MMM dd, yyyy";
+
+  return {
+    url: getURL("/"),
+    verify_url: getURL(`/verify-email`),
+    reset_password_url: getURL(`/reset-password`),
+    admin_user_url: getAdminURL(`/collections/users`),
+    logo: settings.emailLogo || null,
+    color: settings.emailThemeColor || null,
+    fromName: settings.fromName || null,
+    fromEmail: settings.fromEmail || null,
+    siteName: settings.siteTitle || new URL(getURL("/")).hostname || null, // a store without a title is still named in its emails
+    siteDescription: settings.siteDescription || null,
+    footerAddress: settings.emailFooterAddress || null,
+    footerEmail: settings.emailFooterEmail || null,
+    footerPhone: settings.emailFooterPhone || null,
+    footerHtml: content,
+    defaultDateFormat: defaultDateFormat,
+    settings: withoutSecrets(settings) as Settings,
+  };
+}
+
 /** Subjects are plain text: undo the HTML escaping nunjucks applies (autoescape is for the HTML body). */
 const decodeSubject = (s: string) =>
   s.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -31,7 +76,7 @@ const decodeSubject = (s: string) =>
 type CustomerEmail = typeof CUSTOMER_EMAILS[number];
 export async function generateEmailTemplate(name: CustomerEmail) {
   const payload = await getPayload({ config: configPromise });
-  const defaultTemplateSettings = await getDefaultEmailTemplateSettings();
+  const defaultTemplateSettings = await emailTemplateDefaults();
   const emailTemplateQuery = await payload.find({
     collection: "email-templates",
     where: {

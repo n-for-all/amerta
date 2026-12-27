@@ -1,4 +1,5 @@
 import { colorPickerField } from "@/amerta/fields/color";
+import { admins } from "@/amerta/access/admins";
 import { Field } from "payload";
 
 import { L } from "@/amerta/i18n/admin";
@@ -40,6 +41,8 @@ export const EmailFields: Field[] = [
       {
         name: "smtpHost",
         type: "text",
+        // Administrators only, for reading too: the settings are public to read (the storefront needs them)
+        access: { read: admins },
         label: L("label_smtpHost"),
         admin: {
           condition: (data) => data.smtpEnabled,
@@ -69,6 +72,7 @@ export const EmailFields: Field[] = [
       {
         name: "smtpUsername",
         type: "text",
+        access: { read: admins },
         label: L("label_smtpUsername"),
         admin: {
           condition: (data) => data.smtpEnabled,
@@ -78,6 +82,7 @@ export const EmailFields: Field[] = [
       {
         name: "smtpPassword",
         type: "text",
+        access: { read: admins },
         label: L("label_smtpPassword"),
         admin: {
           condition: (data) => data.smtpEnabled,

@@ -29,6 +29,8 @@ export const Posts: CollectionConfig<"posts"> = {
     create: admins,
     delete: admins,
     read: adminsOrPublished,
+    // Their saved versions (drafts included) too: staff who are not admins could read them through /api
+    readVersions: admins,
     update: admins,
   },
   defaultPopulate: {

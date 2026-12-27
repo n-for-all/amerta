@@ -33,6 +33,8 @@ const Categories: CollectionConfig = {
   },
   access: {
     read: adminsOrPublished,
+    // Their saved versions (drafts included) too: staff who are not admins could read them through /api
+    readVersions: admins,
     create: admins,
     update: admins,
     delete: admins,

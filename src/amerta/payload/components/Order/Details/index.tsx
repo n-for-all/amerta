@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import type { Order, Customer } from "@/payload-types";
 import { useDocumentInfo, useFormFields, useTranslation } from "@payloadcms/ui";
-import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
+import { adminKey, en as adminEn, type AdminKey } from "@/amerta/i18n/admin";
 import styles from "./index.module.scss";
 import { getAdminRelativeURL } from "@/amerta/utilities/getAdminURL";
 
@@ -75,6 +75,8 @@ export const OrderDetails: React.FC = () => {
   type Lookup = {
     state: "paid" | "failed" | "processing" | "abandoned" | "not_started";
     summary: string;
+    summaryKey?: string;
+    summaryValues?: Record<string, string | number | undefined>;
     testMode: boolean;
     attempts: { id: string; status: string; amount: number; currencyCode: string; date: string | null; error?: string | null; card?: string | null }[];
     paymentUrl?: string | null;
@@ -242,13 +244,13 @@ export const OrderDetails: React.FC = () => {
                     {{ paid: `✅ ${tr("orderView_paid")}`, failed: `❌ ${tr("orderView_declined")}`, processing: `⏳ ${tr("orderStatus_processing")}`, abandoned: `🛒 ${tr("orderView_abandoned")}`, not_started: `🛒 ${tr("orderView_neverReachedPayment")}` }[lookup.state]}
                     {lookup.testMode && <span className={styles.lookupTest}> {tr("orderView_testMode")}</span>}
                   </p>
-                  <p className={styles.lookupSummary}>{lookup.summary}</p>
+                  <p className={styles.lookupSummary}>{lookup.summaryKey && lookup.summaryKey in adminEn ? tr(lookup.summaryKey as AdminKey, lookup.summaryValues) : lookup.summary}</p>
                   {lookup.recorded && <p className={styles.lookupSummary}><strong>{tr("orderView_paymentRecorded")}</strong></p>}
                   {lookup.attempts.length > 0 && (
                     <ul className={styles.attempts}>
                       {lookup.attempts.map((a) => (
                         <li key={a.id}>
-                          <strong>{a.status}</strong> · {a.amount.toFixed(2)} {a.currencyCode}
+                          <strong>{`paymentAttempt_${a.status}` in adminEn ? tr(`paymentAttempt_${a.status}` as AdminKey) : a.status}</strong> · {a.amount.toFixed(2)} {a.currencyCode}
                           {a.card && ` · ${a.card}`}
                           {a.date && ` · ${new Date(a.date).toLocaleString()}`}
                           {a.error && <div className={styles.lookupError}>{a.error}</div>}

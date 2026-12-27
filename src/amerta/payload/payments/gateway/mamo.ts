@@ -26,6 +26,7 @@
  */
 
 import { PaymentAdapter } from "../types";
+import { coversOrder } from "..";
 import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
 import { getExchangeRate } from "@/amerta/core/utilities/get-exchange-rate";
 import { getCurrencyByCode } from "@/amerta/core/utilities/get-currency-by-code";
@@ -296,7 +297,8 @@ export const MamoPayAdapter: PaymentAdapter = {
     }
 
     const verifiedOrderId = verified?.custom_data?.orderId;
-    const belongsToOrder = !verifiedOrderId || [order.orderId, order.id].map(String).includes(String(verifiedOrderId));
+    // Every link the store makes names its order; a charge naming none (a link made by hand in Mamo) pays no order
+    const belongsToOrder = !!verifiedOrderId && [order.orderId, order.id].map(String).includes(String(verifiedOrderId));
     if (verified?.status !== "captured" || !belongsToOrder) {
       console.error(`Mamo Webhook: charge ${transactionId} not captured or belongs to another order`, { status: verified?.status, verifiedOrderId });
       return new Response(JSON.stringify({ received: true, status: "not_verified" }), { status: 200 });
@@ -333,11 +335,21 @@ export const MamoPayAdapter: PaymentAdapter = {
         return new Response(JSON.stringify({ received: true, message: "Duplicate" }), { status: 200 });
       }
 
+      // The amount of a payment link can be chosen by the browser, so a payment short of the order's total doesn't
+      // make it paid: it is kept as pending for staff to look at
+      const enough = coversOrder(order, finalAmount);
+      if (!enough) console.error(`Mamo Webhook: ${transactionId} paid ${finalAmount}, less than order ${order.id}'s total ${order.total}; not marked paid`);
+      // ...and never turns a paid order's payment back to pending
+      if (!enough) {
+        const paid = await payload.find({ collection: "payments", where: { order: { equals: order.id }, status: { equals: "success" } }, limit: 1, depth: 0 });
+        if (paid.docs.length) return new Response(JSON.stringify({ received: true, status: "ignored" }), { status: 200 });
+      }
+
       await saveOrderPayment({
         orderId: order.id,
         transactionId: transactionId,
         gateway: "mamo-pay",
-        status: "success",
+        status: enough ? "success" : "pending",
         amount: finalAmount,
         currency: currencyDoc?.id,
         rawResponse: event,
@@ -398,10 +410,10 @@ export const MamoPayAdapter: PaymentAdapter = {
 
 
     let isVerified = false;
-    let gatewayResponse = {};
+    let gatewayResponse: any = {};
 
     try {
-      const verifyRes = await fetch(`${baseUrl}/charges/${transactionId}`, {
+      const verifyRes = await fetch(`${baseUrl}/charges/${encodeURIComponent(transactionId)}`, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -413,27 +425,54 @@ export const MamoPayAdapter: PaymentAdapter = {
         throw new Error(`Failed to verify charge: ${verifyRes.statusText}`);
       }
 
-      const verifyData = await verifyRes.json();
-      gatewayResponse = verifyData;
-
-      // CHECK THE REAL STATUS FROM THE SERVER RESPONSE
-      // Mamo's API returns the authoritative status here
-      if (verifyData.status === "captured") {
-        isVerified = true;
-      } else {
-        console.error(`Mamo Verification Failed. Expected 'captured', got '${verifyData.status}'`);
-      }
+      gatewayResponse = await verifyRes.json();
     } catch (error) {
       console.error("Mamo Verification Error:", error);
       return { success: false }; // Fail safe
     }
 
+    // Anyone can open this address with any charge of the store's Mamo account, so the charge must be for this
+    // order (each link the store makes names its order), not recorded already, and for the order's whole total
+    const chargeOrder = gatewayResponse?.custom_data?.orderId;
+    if (!chargeOrder || ![order.orderId, order.id].map(String).includes(String(chargeOrder))) {
+      console.error(`Mamo Callback: charge ${transactionId} is not for order ${order.id}`);
+      return { success: false };
+    }
+    const payload = req.payload;
+    const recorded = await payload.find({ collection: "payments", where: { transactionId: { equals: transactionId } }, limit: 1, depth: 0 });
+    if (recorded.docs[0]) {
+      const recordedFor = typeof recorded.docs[0].order === "object" ? recorded.docs[0].order?.id : recorded.docs[0].order;
+      return { success: String(recordedFor) === String(order.id) && recorded.docs[0].status === "success" };
+    }
+    // An order already paid stays paid, whatever another charge for it says
+    const paidAlready = await payload.find({ collection: "payments", where: { order: { equals: order.id }, status: { equals: "success" } }, limit: 1, depth: 0 });
+    if (paidAlready.docs.length) return { success: true };
+
+    let amount = 0;
+    let currencyId: string | undefined;
+    if (gatewayResponse.status === "captured") {
+      const salesChannel = await getSalesChannel();
+      const currencyDoc = await getCurrencyByCode(gatewayResponse.amount_currency ?? gatewayResponse.currency, salesChannel!);
+      if (currencyDoc) {
+        const rate = getExchangeRate(getDefaultCurrency(salesChannel!), currencyDoc, salesChannel!) || 1;
+        amount = Math.round((Number(gatewayResponse.amount) / rate) * 100) / 100;
+        currencyId = currencyDoc.id;
+        isVerified = coversOrder(order, amount);
+        if (!isVerified) console.error(`Mamo Callback: ${transactionId} paid ${amount}, less than order ${order.id}'s total ${order.total}`);
+      } else {
+        console.error("Mamo Callback: currency not found", gatewayResponse.amount_currency);
+      }
+    } else {
+      console.error(`Mamo Verification Failed. Expected 'captured', got '${gatewayResponse.status}'`);
+    }
+
     await saveOrderPayment({
       transactionId: transactionId,
       gateway: (order.paymentMethod as PaymentMethod).type,
-      amount: order.customerTotal || 0,
-      currency: order.customerCurrency,
-      status: isVerified ? "success": "failed",
+      amount: currencyId ? amount : order.customerTotal || 0,
+      currency: currencyId || order.customerCurrency,
+      // captured but short of the total: pending, for staff to look at
+      status: isVerified ? "success" : gatewayResponse.status === "captured" ? "pending" : "failed",
       orderId: order.id,
       rawResponse: gatewayResponse,
       paymentMethodId: (order.paymentMethod as PaymentMethod).id,
@@ -571,7 +610,7 @@ export const MamoPayAdapter: PaymentAdapter = {
     }
 
     if (!links.length) {
-      return { state: "not_started", summary: "No Mamo payment page was created for this order: the customer never reached the payment step.", testMode: isTestMode, attempts: [] };
+      return { state: "not_started", summary: "No Mamo payment page was created for this order: the customer never reached the payment step.", summaryKey: "payment_mamoNotStarted", testMode: isTestMode, attempts: [] };
     }
 
     const details = await Promise.all(links.map((l) => get(`/links/${encodeURIComponent(l.id)}`).catch(() => l)));
@@ -596,6 +635,8 @@ export const MamoPayAdapter: PaymentAdapter = {
       return {
         state: "paid",
         summary: `Paid on Mamo (${captured.id}).`,
+        summaryKey: "payment_paidOn",
+        summaryValues: { gateway: "Mamo", id: captured.id },
         testMode: isTestMode,
         attempts,
         paymentUrl,
@@ -604,11 +645,12 @@ export const MamoPayAdapter: PaymentAdapter = {
     }
     if (attempts.length) {
       const reason = attempts.find((a) => a.error)?.error;
-      return { state: "failed", summary: `The customer tried to pay ${attempts.length} time(s) and Mamo declined it${reason ? `: ${reason}` : "."}`, testMode: isTestMode, attempts, paymentUrl };
+      return { state: "failed", summary: `The customer tried to pay ${attempts.length} time(s) and Mamo declined it${reason ? `: ${reason}` : "."}`, summaryKey: reason ? "payment_mamoDeclinedReason" : "payment_mamoDeclined", summaryValues: { count: attempts.length, reason: reason || "" }, testMode: isTestMode, attempts, paymentUrl };
     }
     return {
       state: "abandoned",
       summary: "The Mamo payment page was created but no card was submitted: the customer left before paying.",
+      summaryKey: "payment_mamoNoCard",
       testMode: isTestMode,
       attempts,
       paymentUrl,

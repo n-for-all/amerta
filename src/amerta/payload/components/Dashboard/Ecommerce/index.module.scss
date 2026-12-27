@@ -1,11 +1,12 @@
 @import '~@payloadcms/ui/scss';
 
 
-$bg-surface: #ffffff;
-$bg-subdued: #f1f2f3;
-$border-color: #e1e3e5;
-$text-primary: #202223;
-$text-secondary: #6d7175;
+// Payload's theme colours, so the dashboard follows the admin's light or dark theme
+$bg-surface: var(--theme-elevation-0);
+$bg-subdued: var(--theme-elevation-50);
+$border-color: var(--theme-elevation-150);
+$text-primary: var(--theme-elevation-800);
+$text-secondary: var(--theme-elevation-500);
 $primary-action: #008060;
 $chart-blue: #3b82f6;
 
@@ -23,8 +24,8 @@ $chart-blue: #3b82f6;
     font-family: var(--font-body);
     color: $text-primary;
 
-    background: #f8f8f8;
-    border-top: 1px solid #eaeaea;
+    background: var(--theme-elevation-50);
+    border-top: 1px solid var(--theme-elevation-100);
     height: 100%;
 }
 
@@ -53,7 +54,7 @@ $chart-blue: #3b82f6;
 
     .controlBtn {
         background: $bg-surface;
-        border: 1px solid #babfc3;
+        border: 1px solid var(--theme-elevation-250);
         border-radius: 4px;
         padding: 6px 12px;
         font-size: 13px;
@@ -67,7 +68,7 @@ $chart-blue: #3b82f6;
         transition: background 0.15s ease;
 
         &:hover {
-            background: #f6f6f7;
+            background: var(--theme-elevation-50);
         }
 
         .icon {
@@ -342,10 +343,10 @@ $chart-blue: #3b82f6;
     }
 
     .dotPrevious {
-        background-color: #e1e3e5;
+        background-color: var(--theme-elevation-150);
         background: repeating-linear-gradient(90deg,
-                #8C9196,
-                #8C9196 2px,
+                var(--theme-elevation-400),
+                var(--theme-elevation-400) 2px,
                 transparent 2px,
                 transparent 4px);
     }

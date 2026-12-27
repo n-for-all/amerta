@@ -257,13 +257,14 @@ export function withAmerta(config: Config): Config {
       translations: adminTranslations as any,
     },
     admin: {
-      // The admin's pages name Amerta, never what it is built with: Payload's own title, description, icons and
-      // generated share picture are replaced
+      // The admin's pages are neutral: they name neither Amerta nor what it is built with (the sign-in page is
+      // public, and nobody needs to tell which software runs the store). Payload's own title, description, icons
+      // and generated share picture are replaced.
       meta: {
-        titleSuffix: "- Amerta",
+        titleSuffix: "- Admin",
         description: "The shop's admin",
         defaultOGImageType: "off",
-        openGraph: { siteName: "Amerta", title: "Amerta", description: "The shop's admin" },
+        openGraph: { siteName: "Admin", title: "Admin", description: "The shop's admin" },
         icons: [
           {
             rel: "icon",
@@ -427,6 +428,12 @@ export function withAmerta(config: Config): Config {
           payment: false,
         },
         formSubmissionOverrides: {
+          // What visitors send (names, emails, phone numbers, messages): administrators only, like orders and
+          // customers, and like the export below. Anyone may still send a form.
+          access: {
+            read: ({ req }) => checkRole(["admin"], req.user as User),
+            delete: ({ req }) => checkRole(["admin"], req.user as User),
+          },
           admin: {
             group: "Content",
             components: { views: { list: { actions: ["@/amerta/components/FormSubmissions/ExportButton#ExportSubmissionsButton"] } } },
@@ -508,6 +515,11 @@ export function withAmerta(config: Config): Config {
       translateAdminNames,
     ],
     onInit: async (payload) => {
+      // Payload adds its document locks after every plugin has run (so staffOnlyByDefault does not reach them), with
+      // "anyone signed in" for every operation: a shop customer could list which staff member edits what, lock any
+      // document or setting, or remove a staff member's lock. Staff only, like every collection without its own rule.
+      const locks = payload.collections["payload-locked-documents"]?.config;
+      if (locks) for (const operation of ["read", "create", "update", "delete"] as const) locks.access[operation] = staffOnly;
       // Cron jobs: added if missing, and the built-in timer started (it does nothing when the server cron is chosen)
       try {
         await ensureJobs(payload);

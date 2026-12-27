@@ -206,7 +206,11 @@ export interface PaymentLookup {
    * abandoned: payment page created but nothing submitted · not_started: the customer never reached payment
    */
   state: "paid" | "failed" | "processing" | "abandoned" | "not_started";
+  /** In English: shown when the admin has no translation for it (a gateway added by a theme or an app) */
   summary: string;
+  /** The admin dictionary's key for the summary, so staff read it in their language; {{values}} fill it in */
+  summaryKey?: string;
+  summaryValues?: Record<string, string | number | undefined>;
   testMode: boolean;
   attempts: PaymentAttempt[];
   /** Link the customer can use to finish paying (where the gateway has one) */

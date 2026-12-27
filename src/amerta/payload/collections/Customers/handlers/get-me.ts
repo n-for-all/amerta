@@ -24,6 +24,8 @@ export const getMeHandler = async (req: PayloadRequest) => {
     let userId: string;
     try {
       const decoded = jwt.verify(token, req.payload.secret) as { id: string; collection: string };
+      // Staff sign-in tokens are signed with the same secret: a staff account's id must not open the customer with that id
+      if (decoded.collection !== "customers") return Response.json({ message: "Invalid Token" }, { status: 403 });
       userId = decoded.id;
     } catch (err) {
       return Response.json({ message: "Invalid Token" }, { status: 403 });

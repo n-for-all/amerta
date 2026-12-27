@@ -45,6 +45,8 @@ export const Products: CollectionConfig = {
   access: {
     // Drafts are for admins only; everyone else sees published products
     read: adminsOrPublished,
+    // Their saved versions (drafts included) too: staff who are not admins could read them through /api
+    readVersions: admins,
     create: admins,
     update: admins,
     delete: admins,

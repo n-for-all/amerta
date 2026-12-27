@@ -1,3 +1,4 @@
+import { admins } from "@/amerta/access/admins";
 import { Field } from "payload";
 
 import { L } from "@/amerta/i18n/admin";
@@ -18,6 +19,8 @@ export const NotificationsFields: Field[] = [
       {
         name: "reviewNotificationEmails",
         type: "array",
+        // The staff addresses: administrators only, for reading too (the settings are public to read)
+        access: { read: admins },
         label: L("settings_reviewNotificationEmailAddresses"),
         admin: {
           condition: (data) => data.reviewNotificationsEnabled,

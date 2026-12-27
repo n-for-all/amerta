@@ -29,7 +29,8 @@ export const ar: Partial<Record<AdminKey, string>> = arText;
 /** For Payload's i18n (config.i18n.translations): the admin's components read these with t(adminKey(...)) */
 export const adminTranslations = {
   en: { amerta: en },
-  ar: { amerta: { ...en, ...ar } },
+  // Payload's own Arabic shows "false" as كاذب ("liar"); خطأ pairs with its صحيح for "true"
+  ar: { amerta: { ...en, ...ar }, general: { false: "خطأ" } },
 };
 
 /** The key as Payload's t() wants it, for admin components */
@@ -52,3 +53,18 @@ export const L = (key: AdminKey): any => ({ t }: { t: (key: any) => string }) =>
 
 /** For the few settings Payload only takes as fixed text (placeholders, menu groups): every language at once */
 export const S = (key: AdminKey): Record<string, string> => ({ en: en[key], ar: ar[key] || en[key] });
+
+/** Money in the staff member's language, for admin screens: "AED 130.00" in English, "130.00 د.إ.‏" in Arabic
+ *  (digits stay Latin). The shop's own pages use the store's currency format instead (core/utilities/format-price). */
+export const formatAdminMoney = (price: number, currency: { code?: string | null; symbol?: string | null } | null | undefined): string => {
+  const amount = price || 0;
+  const language = typeof document !== "undefined" ? document.documentElement.lang || "en" : "en";
+  if (currency?.code) {
+    try {
+      return new Intl.NumberFormat(language, { style: "currency", currency: currency.code, numberingSystem: "latn" }).format(amount);
+    } catch {
+      /* a code the browser does not know: the stored symbol below */
+    }
+  }
+  return (currency?.symbol || "$") + " " + amount.toFixed(2);
+};

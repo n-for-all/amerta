@@ -17,6 +17,10 @@ import { camelSlug } from "@/amerta/utilities/camelSlug";
 import { executePaymentMethodConfirm } from "./handlers/execute-payment-method-confirm";
 
 import { L } from "@/amerta/i18n/admin";
+
+/** A gateway's secret settings, by name (the same rule stripPaymentSecrets uses): secret and API keys, webhook secrets. */
+const SECRET_SETTING_FIELD = /(secret|apikey|webhook)/i;
+
 export const PaymentMethods: CollectionConfig = {
   slug: "payment-method",
   admin: {
@@ -79,7 +83,12 @@ export const PaymentMethods: CollectionConfig = {
       (adapter): Field => ({
         name: `${camelSlug(adapter.slug)}Settings`, // e.g. "stripeSettings"
         type: "group",
-        fields: adapter.settingsFields,
+        // Keys and webhook secrets: administrators only, for reading too. Removing them after reading (above) was not
+        // enough: anyone could still filter the public list by them (?where[stripeSettings.secretKey][like]=sk_live_a)
+        // and work a key out one character at a time. Payload refuses a filter on a field the reader may not read.
+        fields: adapter.settingsFields.map((field) =>
+          "name" in field && SECRET_SETTING_FIELD.test(field.name) ? ({ ...field, access: { ...field.access, read: admins } } as Field) : field,
+        ),
         admin: {
           // Only show this group if the 'type' dropdown matches this adapter
           condition: (data) => data?.type === adapter.slug,

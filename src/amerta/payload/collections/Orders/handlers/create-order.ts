@@ -10,6 +10,7 @@ import { orderSubmissionSchema } from "@/amerta/core/types/order-submission";
 import { calculateShippingById } from "@/amerta/core/utilities/calculate-shipping-by-id";
 import { calculateTax } from "@/amerta/core/utilities/calculate-tax";
 import { getCart } from "@/amerta/core/utilities/get-cart";
+import { ruleIsAvailable } from "@/amerta/core/utilities/cart";
 import { getCurrentCurrency } from "@/amerta/core/utilities/get-current-currency";
 import { getDefaultCurrency } from "@/amerta/core/utilities/get-default-currency";
 import { getExchangeRate } from "@/amerta/core/utilities/get-exchange-rate";
@@ -20,7 +21,27 @@ import { Config, PayloadRequest } from "payload";
 import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
 import { addActivity } from "@/amerta/fields/activity";
 import { cookies } from "next/headers";
+import crypto from "node:crypto";
+import { parse } from "cookie";
 import { SOURCE_COOKIE, cleanSource } from "@/amerta/apps/catalog/settings";
+
+// The browser that placed an order gets a signed cookie naming it. Paying for the order afterwards (the payment
+// step, and the gateway sending the shopper back) answers only that browser, the signed-in customer who owns the
+// order, or staff: order ids are easy to guess, and these answers carry the billing address and the order's link.
+const CHECKOUT_COOKIE = "amerta-checkout-order";
+const checkoutMac = (secret: string, orderId: string) => crypto.createHmac("sha256", secret).update(`checkout:${orderId}`).digest("base64url");
+
+export function mayPayOrder(req: PayloadRequest, order: any): boolean {
+  if (!order?.id) return false;
+  if (req.user?.collection === "users") return true;
+  const idOf = (value: any) => (value && typeof value === "object" ? value.id : value);
+  if (req.user?.collection === "customers" && [idOf(order.orderedBy), idOf(order.claimedBy)].includes(req.user.id)) return true;
+  const [id, mac] = String(parse(req.headers.get("cookie") || "")[CHECKOUT_COOKIE] || "").split(".");
+  if (id !== String(order.id) || !mac) return false;
+  const expected = Buffer.from(checkoutMac(req.payload.secret, id));
+  const given = Buffer.from(mac);
+  return expected.length === given.length && crypto.timingSafeEqual(expected, given);
+}
 
 function getActualComputedTotal(calculatedItems: Array<{ price: number; quantity: number }>, discount: number, shippingTotal: number, taxAmount: number): number {
   // 1. Loop through all items and sum up the actual item total
@@ -184,9 +205,20 @@ export const createOrder = async (req: PayloadRequest) => {
       return NextResponse.json({ error: "Your cart is empty" }, { status: 400 });
     }
 
-    const cart = await getCart(cartId.value, validationData.locale);
+    // Offers and the coupon are worked out for whoever places the order (a guest: nobody), not for the customer
+    // the cart was last saved with, who may have signed out since
+    const cart = await getCart(cartId.value, validationData.locale, { customerId: validationData.guest ? null : customerId });
     if (!cart || !cart.items || cart.items.length === 0) {
       return NextResponse.json({ error: "Your cart is empty" }, { status: 400 });
+    }
+    const appliedCouponId = typeof cart.appliedCoupon === "object" ? cart.appliedCoupon?.id : cart.appliedCoupon;
+    if (appliedCouponId) {
+      // The cart shows the coupon without its list of customers, so it is read again here
+      const coupon = await payload.findByID({ collection: "coupons", id: appliedCouponId, depth: 0 }).catch(() => null);
+      const buyer = customerId && !validationData.guest ? await payload.findByID({ collection: "customers", id: customerId, depth: 0, select: { groups: true } }).catch(() => null) : null;
+      if (coupon && !ruleIsAvailable(coupon, buyer as any)) {
+        return NextResponse.json({ error: "This coupon can't be used for this order. Please remove it, or sign in to the account it was given to." }, { status: 400 });
+      }
     }
 
     let shipping = await calculateShippingById(validationData.deliveryMethodId, address.country, address.city, cart.subtotal);
@@ -388,7 +420,15 @@ export const createOrder = async (req: PayloadRequest) => {
       if (cartDocs[0]) await addActivity(payload, "cart", cartDocs[0].id, { kind: "placed", key: "activity_cartOrderPlaced", values: { orderId: order.orderId ?? "" }, by: customerId && !validationData.guest ? "@common_customer" : "@common_guest" });
     } catch {}
 
-    return NextResponse.json({ success: true, id: order.id });
+    const response = NextResponse.json({ success: true, id: order.id });
+    response.cookies.set(CHECKOUT_COOKIE, `${order.id}.${checkoutMac(payload.secret, String(order.id))}`, {
+      path: "/api",
+      httpOnly: true,
+      sameSite: "lax", // sent when the payment gateway sends the shopper back
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24,
+    });
+    return response;
   } catch (error) {
     console.error("Error in /orders/create endpoint:", error);
     return NextResponse.json({ error: "An unexpected error occurred." }, { status: 500 });

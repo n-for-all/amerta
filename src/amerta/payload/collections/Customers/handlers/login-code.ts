@@ -6,8 +6,7 @@ import nunjucks from "nunjucks";
 import { lockDownNunjucks } from "@/amerta/utilities/emails/safeTemplates";
 import { CUSTOMER_AUTH_TOKEN } from "@/amerta/constants";
 import { getCachedGlobal } from "@/amerta/utilities/getGlobals";
-import { generateEmailTemplate } from "@/amerta/utilities/emails/generateEmailTemplate";
-import { getDefaultEmailTemplateSettings } from "@/amerta/utilities/emails/getDefaultEmailTemplateSettings";
+import { emailTemplateDefaults, generateEmailTemplate } from "@/amerta/utilities/emails/generateEmailTemplate";
 import emailTemplates from "@/amerta/core/data/email-templates.json";
 import { addActivity } from "@/amerta/fields/activity";
 
@@ -38,7 +37,10 @@ async function codeSettings(): Promise<any | null> {
 export const normalEmail = (value: unknown) => String(value || "").trim().toLowerCase();
 export const validEmail = (email: string) => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const digest = (secret: string, nonce: string, email: string, code: string) => crypto.createHmac("sha256", secret).update(`${nonce}:${email}:${code}`).digest("hex");
-export const clientIp = (req: PayloadRequest) => (req.headers.get("x-forwarded-for") || "").split(",")[0]!.trim() || req.headers.get("x-real-ip") || "unknown";
+// The visitor's address as the server in front of the store saw it (nginx sets X-Real-IP and adds it last to
+// X-Forwarded-For). The first X-Forwarded-For entry is whatever the visitor sent, so trusting it let anyone skip
+// the limits below by sending a new made-up address with each request.
+export const clientIp = (req: PayloadRequest) => req.headers.get("x-real-ip")?.trim() || (req.headers.get("x-forwarded-for") || "").split(",").pop()!.trim() || "unknown";
 
 // Limits, kept in this process: how often a code may be asked for, and how many tries each code has had
 const asked = new Map<string, number[]>();
@@ -77,7 +79,7 @@ async function codeEmail(payload: PayloadRequest["payload"], props: Record<strin
     return await getTemplate({ props });
   } catch {
     const fallback = (emailTemplates as any[]).find((template) => template.type === "customer_login_code");
-    const context = { ...(await getDefaultEmailTemplateSettings()), ...props };
+    const context = { ...(await emailTemplateDefaults()), ...props };
     return {
       subject: new nunjucks.Environment(null, { autoescape: false }).renderString(fallback.subject, context),
       html: new nunjucks.Environment(null, { autoescape: true }).renderString(fallback.body, context),
@@ -108,7 +110,7 @@ export async function sendLoginCode(req: PayloadRequest) {
   // Without an account, and with new accounts turned off, nothing is sent; the answer does not tell
   if (customer || settings.createAccounts !== false) {
     try {
-      const defaults = await getDefaultEmailTemplateSettings();
+      const defaults = await emailTemplateDefaults();
       const { subject, html } = await codeEmail(payload, { user: customer || { email }, code, minutes: TTL / 60 });
       await payload.sendEmail({ to: email, from: defaults.fromEmail || undefined, subject, html });
     } catch (error) {

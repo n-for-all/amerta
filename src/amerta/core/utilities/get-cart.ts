@@ -5,7 +5,7 @@ import { CartWithCalculations } from "../types";
 import { populateCartItems } from "./populate-cart-items";
 import { calculateSubtotal } from "./calculate-subtotal";
 import { calculateDiscount } from "./calculate-discount";
-import { evaluateCartRules } from "./cart";
+import { evaluateCartRules, ruleIsAvailable } from "./cart";
 import { LocaleCode } from "@/amerta/localization/locales";
 
 export function calculateTotal(subtotal: number, discount: number): number {
@@ -16,7 +16,11 @@ export const generateCartId = (): string => {
   return `cart_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 };
 
-export async function getCart(cartId?: string | null, locale?: string): Promise<CartWithCalculations> {
+/**
+ * @param options.customerId - Who is buying, when known (checkout): offers and the coupon are worked out for them,
+ *   not for the customer the cart was last saved with (who may have signed out since). null means a guest.
+ */
+export async function getCart(cartId?: string | null, locale?: string, options?: { customerId?: string | null }): Promise<CartWithCalculations> {
   let createNewCart = false;
   if (!cartId) {
     cartId = generateCartId();
@@ -97,7 +101,7 @@ export async function getCart(cartId?: string | null, locale?: string): Promise<
   // Automatic offers (cart rules)
   const payload = await getPayload({ config: configPromise });
   let customer: { id: string; groups?: any } | null = null;
-  const customerId = typeof cart!.customer === "object" ? cart!.customer?.id : cart!.customer;
+  const customerId = options && "customerId" in options ? options.customerId : typeof cart!.customer === "object" ? cart!.customer?.id : cart!.customer;
   if (customerId) {
     customer = await payload.findByID({ collection: "customers", id: customerId, depth: 0, select: { groups: true } }).catch(() => null);
   }
@@ -105,7 +109,9 @@ export async function getCart(cartId?: string | null, locale?: string): Promise<
 
   // The coupon applies to what is left after the offers. A coupon that can't be combined with other discounts
   // and an offer discount don't add up: the customer gets the larger of the two.
-  const coupon = cartWithConvertedPrices.appliedCoupon as Coupon | null | undefined;
+  // A coupon meant for some customers or groups only gives nothing to anyone else (or to a visitor not signed in)
+  const applied = cartWithConvertedPrices.appliedCoupon as Coupon | null | undefined;
+  const coupon = applied && typeof applied === "object" && !ruleIsAvailable(applied, customer) ? null : applied;
   let rulesDiscount = rules.discount;
   let couponDiscount = coupon && typeof coupon === "object" ? calculateDiscount(subtotal - rulesDiscount, coupon) : 0;
   let offers = rules.appliedRules;
@@ -122,8 +128,12 @@ export async function getCart(cartId?: string | null, locale?: string): Promise<
   const discount = Math.round(Math.min(subtotal, rulesDiscount + couponDiscount) * 100) / 100;
   const convertedTotal = calculateTotal(subtotal, discount);
 
+  // The cart goes to the browser: a coupon's list of the customers and groups it is for stays on the server
+  const shownCoupon = applied && typeof applied === "object" ? { ...applied, customers: undefined, customerGroups: undefined } : applied;
+
   return {
     ...cartWithConvertedPrices,
+    appliedCoupon: shownCoupon as any,
     subtotal: subtotal,
     discount: discount,
     couponDiscount,

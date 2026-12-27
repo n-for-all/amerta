@@ -108,7 +108,8 @@ const CreateAccountForm: React.FC<{ logo: React.ReactNode; innerClassName?: stri
           return;
         }
 
-        if (redirect) router.push(redirect as string);
+        // Only a page of this shop, never another site
+        if (redirect && /^\/(?![\/\\])/.test(redirect)) router.push(redirect);
         else router.push(getURL(`/account?success=${encodeURIComponent(__("Account created successfully"))}`, locale));
       } catch (e: any) {
         router.push(getURL(`/login?error=${encodeURIComponent(e.message)}${allParams.trim() !== "" ? "&" : ""}${allParams}`, locale));

@@ -7,12 +7,17 @@
 import { getURL } from "@/amerta/utilities/getURL";
 import { sendVerificationEmail } from "@/amerta/utilities/emails/sendVerificationEmail";
 import crypto from "crypto";
+import { clientIp, normalEmail, tooOften } from "./login-code";
 
 export const verifyEmail = async (req) => {
   const { email, triggerVerification } = req.json ? await req.json() : {};
 
-  if (!triggerVerification || !email) {
+  if (!triggerVerification || !email || typeof email !== "string") {
     return Response.json({ error: "Missing required fields" }, { status: 400 });
+  }
+  // Each call emails the address: a few an hour per address and per visitor, so it can't be used to flood an inbox
+  if (tooOften(`verify-ip:${clientIp(req)}`, 3, 20) || tooOften(`verify:${normalEmail(email)}`, 1, 5)) {
+    return Response.json({ error: "Please wait a minute before asking for another email." }, { status: 429 });
   }
 
   try {

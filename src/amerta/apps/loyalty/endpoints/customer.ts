@@ -11,11 +11,14 @@ export const getCustomerLoyaltyStatusEndpoint: Endpoint = {
   handler: async (req: PayloadRequest) => {
     try {
       const url = new URL(req.url || "", "http://localhost");
-      let customerId = url.searchParams.get("customerId");
-
-      if (!customerId && req.user && (req.user as any).collection === "customers") {
-        customerId = String(req.user.id);
-      }
+      // A customer sees only their own points and history; staff may look up any customer. Anyone else, and a
+      // customer asking about someone else, gets the programme's settings only (the customerId in the address
+      // was trusted before, so anyone could read any customer's points and history).
+      const collection = (req.user as { collection?: string } | null)?.collection;
+      const asked = url.searchParams.get("customerId");
+      let customerId: string | null = null;
+      if (collection === "users") customerId = asked;
+      else if (collection === "customers" && (!asked || asked === String(req.user!.id))) customerId = String(req.user!.id);
 
       const settings = await getLoyaltySettings(req.payload);
 

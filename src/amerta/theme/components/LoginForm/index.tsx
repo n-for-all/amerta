@@ -51,7 +51,9 @@ const LoginForm: React.FC<{
   params.delete("error");
   params.delete("code");
   const allParams = params.toString() ? `${params.toString()}` : "";
-  const redirect = useRef(searchParams.get("redirect"));
+  // Only a page of this shop: a link to the login page must not send the customer on to another site once signed in
+  const asked = searchParams.get("redirect");
+  const redirect = useRef(asked && /^\/(?![\/\\])/.test(asked) ? asked : null);
   const { login, setUser } = useAuth();
   const router = useRouter();
   const [error, setError] = React.useState<string | null>(null);

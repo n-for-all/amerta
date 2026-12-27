@@ -34,6 +34,7 @@
 
 import { getServerSideURL } from "@/amerta/utilities/getURL";
 import { PaymentAdapter } from "../types";
+import { coversOrder } from "..";
 import Stripe from "stripe";
 import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
 import { getExchangeRate } from "@/amerta/core/utilities/get-exchange-rate";
@@ -157,7 +158,7 @@ export const StripeAdapter: PaymentAdapter = {
     // Search is indexed within about a minute of a change
     const { data: intents } = await stripe.paymentIntents.search({ query: `metadata['orderId']:'${String(order.id).replace(/'/g, "")}'`, limit: 20 });
     if (!intents.length) {
-      return { state: "not_started", summary: "No Stripe payment was started for this order: the customer never submitted the card form (or it was less than a minute ago).", testMode: env.isTest, attempts: [] };
+      return { state: "not_started", summary: "No Stripe payment was started for this order: the customer never submitted the card form (or it was less than a minute ago).", summaryKey: "payment_stripeNotStarted", testMode: env.isTest, attempts: [] };
     }
 
     const toMain = (amount: number, currency: string) => (ZERO_DECIMAL_CURRENCIES.includes(currency.toLowerCase()) ? amount : amount / 100);
@@ -181,23 +182,25 @@ export const StripeAdapter: PaymentAdapter = {
       return {
         state: "paid",
         summary: `Paid on Stripe (${succeeded.id}).`,
+        summaryKey: "payment_paidOn",
+        summaryValues: { gateway: "Stripe", id: succeeded.id },
         testMode: env.isTest,
         attempts,
         paid: { transactionId: succeeded.id, amount: toMain(succeeded.amount_received || succeeded.amount, succeeded.currency), currencyCode: succeeded.currency.toUpperCase(), raw: succeeded },
       };
     }
     if (intents.some((pi) => pi.status === "processing")) {
-      return { state: "processing", summary: "Stripe is still confirming the payment (e.g. a bank transfer or a delayed card check).", testMode: env.isTest, attempts };
+      return { state: "processing", summary: "Stripe is still confirming the payment (e.g. a bank transfer or a delayed card check).", summaryKey: "payment_stripeProcessing", testMode: env.isTest, attempts };
     }
     const lastError = intents.map((pi) => pi.last_payment_error).find(Boolean);
     if (attempts.some((a) => a.status === "failed") || lastError) {
       const reason = lastError ? [lastError.message, lastError.decline_code && `(${lastError.decline_code})`].filter(Boolean).join(" ") : attempts.find((a) => a.error)?.error;
-      return { state: "failed", summary: `Stripe declined the payment${reason ? `: ${reason}` : "."}`, testMode: env.isTest, attempts };
+      return { state: "failed", summary: `Stripe declined the payment${reason ? `: ${reason}` : "."}`, summaryKey: reason ? "payment_declinedReason" : "payment_declined", summaryValues: { gateway: "Stripe", reason: reason || "" }, testMode: env.isTest, attempts };
     }
     if (intents.some((pi) => pi.status === "requires_action")) {
-      return { state: "abandoned", summary: "The customer started paying but didn't finish the bank's verification (3-D Secure).", testMode: env.isTest, attempts };
+      return { state: "abandoned", summary: "The customer started paying but didn't finish the bank's verification (3-D Secure).", summaryKey: "payment_stripe3ds", testMode: env.isTest, attempts };
     }
-    return { state: "abandoned", summary: "The card form was loaded but no card was submitted: the customer left before paying.", testMode: env.isTest, attempts };
+    return { state: "abandoned", summary: "The card form was loaded but no card was submitted: the customer left before paying.", summaryKey: "payment_stripeNoCard", testMode: env.isTest, attempts };
   },
 
   /**
@@ -373,12 +376,27 @@ export const StripeAdapter: PaymentAdapter = {
           return new Response(JSON.stringify({ received: true }), { status: 200 });
         }
 
+        // The browser tells Stripe the amount, so a payment that falls short of the order's total doesn't make it
+        // paid: it is kept as pending for staff to look at
+        const order = await payload.findByID({ collection: "orders", id: metadata.orderId, depth: 0 }).catch(() => null);
+        if (!order) {
+          console.error(`Stripe Webhook: order ${metadata.orderId} not found`);
+          return new Response(JSON.stringify({ received: true, status: "ignored" }), { status: 200 });
+        }
+        const enough = coversOrder(order, finalAmount);
+        if (!enough) console.error(`Stripe Webhook: ${paymentIntent.id} paid ${finalAmount}, less than order ${order.id}'s total ${order.total}; not marked paid`);
+        // ...and never turns a paid order's payment back to pending
+        if (!enough) {
+          const paid = await payload.find({ collection: "payments", where: { order: { equals: order.id }, status: { equals: "success" } }, limit: 1, depth: 0 });
+          if (paid.docs.length) return new Response(JSON.stringify({ received: true, status: "ignored" }), { status: 200 });
+        }
+
         await saveOrderPayment({
           transactionId: paymentIntent.id,
           gateway: "stripe",
           amount: finalAmount,
           currency: currencyDoc?.id,
-          status: "success",
+          status: enough ? "success" : "pending",
           orderId: metadata.orderId,
           rawResponse: paymentIntent,
           paymentMethodId: method.id,

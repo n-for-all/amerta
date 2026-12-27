@@ -7,9 +7,24 @@ import config from "@payload-config";
 import { revalidatePath } from "next/cache";
 import { LocaleCode } from "@/amerta/localization/locales";
 import { batchTranslate, translateString } from "@/amerta/core/utilities/ai-translate";
+import { headers } from "next/headers";
 
 const MAX_BATCH_SIZE = 30;
 const MAX_CHAR_COUNT = 3000;
+
+/** The only fields bulk translation reads and writes */
+const FIELDS_TO_TRANSLATE = ["title", "description", "content", "value"];
+
+/**
+ * A server action can be called by anyone who has its id (it is in the admin's scripts), so both actions check
+ * that a staff member is signed in, and then read and write as that staff member, within their access.
+ */
+async function signedInStaff() {
+  const payload = await getPayload({ config });
+  const { user } = await payload.auth({ headers: await headers() });
+  if (!user || (user as { collection?: string }).collection !== "users") throw new Error(at("ai_mustBeLoggedIn"));
+  return { payload, user };
+}
 
 /**
  * Generates translation previews for specified documents in a collection.
@@ -24,7 +39,7 @@ const MAX_CHAR_COUNT = 3000;
  * const result = await generateTranslationPreviews('products', ['doc1', 'doc2'], 'fr');
  */
 export async function generateTranslationPreviews(collectionSlug: string, ids: string[], targetLocale: string, sourceLocale: string = "en") {
-  const payload = await getPayload({ config });
+  const { payload, user } = await signedInStaff();
 
   const { docs } = await payload.find({
     collection: collectionSlug as any,
@@ -32,9 +47,11 @@ export async function generateTranslationPreviews(collectionSlug: string, ids: s
     locale: sourceLocale as LocaleCode,
     depth: 0,
     limit: 100,
+    user,
+    overrideAccess: false,
   });
 
-  const fieldsToTranslate = ["title", "description", "content", "value"];
+  const fieldsToTranslate = FIELDS_TO_TRANSLATE;
 
   let currentBatch: Record<string, string> = {};
   let currentBatchCharCount = 0;
@@ -118,14 +135,14 @@ export async function generateTranslationPreviews(collectionSlug: string, ids: s
  * const result = await applyTranslations('products', [{ id: 'doc1', fields: [...] }], 'fr');
  */
 export async function applyTranslations(collectionSlug: string, approvedData: any[], targetLocale: string) {
-  const payload = await getPayload({ config });
+  const { payload, user } = await signedInStaff();
 
   try {
     let count = 0;
 
     const updatePromises = approvedData.map(async (item) => {
       const updateData = item.fields.reduce((acc: any, field: any) => {
-        acc[field.key] = field.translated;
+        if (FIELDS_TO_TRANSLATE.includes(field.key) && typeof field.translated === "string") acc[field.key] = field.translated;
         return acc;
       }, {});
 
@@ -134,6 +151,8 @@ export async function applyTranslations(collectionSlug: string, approvedData: an
         id: item.id,
         data: updateData,
         locale: targetLocale as LocaleCode,
+        user,
+        overrideAccess: false,
       });
       count++;
     });

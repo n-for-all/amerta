@@ -11,7 +11,9 @@ export const Integrations: GlobalConfig = {
   typescript: {
     interface: "Integrations",
   },
-  access: { update: admins, read: () => true },
+  // Administrators only, for reading too: the n8n webhook address and secret token, and a test order. The store's own
+  // code (the order events sent to n8n) reads it with the local API, which does not ask.
+  access: { update: admins, read: admins },
   endpoints: [
     {
       path: "/test-n8n",

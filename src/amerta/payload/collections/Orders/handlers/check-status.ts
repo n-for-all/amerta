@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 import { getPayload, PayloadRequest } from "payload";
 import config from "@payload-config";
 import { decryptSignature } from "@/amerta/core/utilities/decrypt-signature";
-import { getPaymentAdapter } from "@/amerta/payments";
+import { coversOrder, getPaymentAdapter } from "@/amerta/payments";
 import type { PaymentLookup } from "@/amerta/payments/types";
 import { saveOrderPayment } from "@/amerta/core/utilities/save-order-payment";
 import { getSalesChannel } from "@/amerta/core/utilities/get-sales-channel";
@@ -107,12 +107,18 @@ export async function lookupAndRecordPayment(payload: any, order: any, req?: Pay
       const currencyDoc = await getCurrencyByCode(result.paid.currencyCode, salesChannel!);
       if (currencyDoc) {
         const rate = getExchangeRate(getDefaultCurrency(salesChannel!), currencyDoc, salesChannel!) || 1;
+        const amount = Math.round((result.paid.amount / rate) * 100) / 100;
+        // A payment the browser made smaller than the order's total doesn't make the order paid
+        if (!coversOrder(order, amount)) {
+          console.error(`Payment lookup: ${result.paid.transactionId} paid ${amount}, less than order ${order.id}'s total ${order.total}; not recorded`);
+          return { result, recorded: false };
+        }
         await saveOrderPayment({
           orderId: order.id,
           transactionId: result.paid.transactionId,
           gateway: method.type,
           status: "success",
-          amount: Math.round((result.paid.amount / rate) * 100) / 100,
+          amount,
           currency: currencyDoc.id,
           rawResponse: result.paid.raw,
           paymentMethodId: method.id,

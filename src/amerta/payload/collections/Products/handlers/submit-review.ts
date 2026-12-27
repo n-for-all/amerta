@@ -7,6 +7,7 @@
 import { getProductById } from "@/amerta/core/utilities/get-product-by-id";
 import { PayloadRequest } from "payload";
 import z from "zod";
+import { clientIp, tooOften } from "@/amerta/collections/Customers/handlers/login-code";
 
 const ReviewSubmissionSchema = z.object({
   submissionData: z.array(
@@ -17,8 +18,15 @@ const ReviewSubmissionSchema = z.object({
   ),
 });
 
+// What a visitor typed goes into the staff's email as text, never as HTML (links or forms made to look like the store's)
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
 export const submitReview = async (req: PayloadRequest) => {
   try {
+    // Each review emails the staff: a few a minute from one visitor at most
+    if (tooOften(`review:${clientIp(req)}`, 3, 20)) {
+      return Response.json({ success: false, error: "Please wait a minute before sending another review." }, { status: 429 });
+    }
     const body = await req.json!();
 
     // Validate base structure
@@ -108,18 +116,17 @@ export const submitReview = async (req: PayloadRequest) => {
 
       let emailContent = lexicalToText(settings.reviewNotificationTemplate);
       const placeholders: Record<string, string> = {
-        "{productName}": productName,
-        "{reviewAuthor}": author,
+        "{productName}": escapeHtml(String(productName)),
+        "{reviewAuthor}": escapeHtml(author),
         "{reviewRating}": String(rating),
-        "{reviewContent}": content,
+        "{reviewContent}": escapeHtml(content),
         "{timestamp}": new Date().toLocaleString(),
       };
 
       Object.entries(placeholders).forEach(([key, value]) => {
-        emailContent = emailContent.replace(new RegExp(key, "g"), value);
+        emailContent = emailContent.split(key).join(value);
       });
 
-      console.log(emailContent);
       if (settings.reviewNotificationEmails) {
         for (const recipient of settings.reviewNotificationEmails) {
           await req.payload.sendEmail({

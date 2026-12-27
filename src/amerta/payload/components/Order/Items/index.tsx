@@ -4,7 +4,10 @@ import type { Currency, Order } from "@/payload-types";
 import { useDocumentInfo, useFormFields, useTranslation } from "@payloadcms/ui";
 import { adminKey, type AdminKey } from "@/amerta/i18n/admin";
 import styles from "./index.module.scss";
-import { formatPrice } from "@/amerta/core/utilities/format-price";
+import { formatAdminMoney } from "@/amerta/i18n/admin";
+
+// The order's prices in the staff member's language (the shop's own format is for customers)
+const formatPrice = (price: number, currency: any, _rate: number) => formatAdminMoney(price, currency);
 
 export const OrderItems: React.FC<{ currency?: Currency }> = ({ currency }) => {
   // 1. Get the base saved data (good for ID, status, readonly fields)
