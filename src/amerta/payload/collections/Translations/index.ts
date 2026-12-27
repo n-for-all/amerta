@@ -6,14 +6,14 @@
 
 import { revalidateCacheTags } from "@/amerta/utilities/revalidate";
 import type { CollectionConfig } from "payload";
-import { L } from "@/amerta/i18n/admin";
+import { L, S } from "@/amerta/i18n/admin";
 
 export const Translations: CollectionConfig = {
   slug: "translations",
   admin: {
     useAsTitle: "key",
     defaultColumns: ["key", "value", "domain"],
-    group: "Settings",
+    group: S("nav_manage"),
     components: {
       edit: {
         beforeDocumentControls: ["@/amerta/fields/translate/AITranslateButton#AITranslateButton"],

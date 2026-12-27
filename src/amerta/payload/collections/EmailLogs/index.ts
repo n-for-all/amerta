@@ -1,11 +1,11 @@
 import { type CollectionConfig } from "payload";
 import { admins } from "../../access/admins";
-import { L } from "@/amerta/i18n/admin";
+import { L, S } from "@/amerta/i18n/admin";
 
 export const EmailLogs: CollectionConfig = {
   slug: "email-logs",
   admin: {
-    group: "Manage",
+    group: S("nav_manage"),
     useAsTitle: "subject",
     defaultColumns: ["to", "subject", "createdAt"],
   },

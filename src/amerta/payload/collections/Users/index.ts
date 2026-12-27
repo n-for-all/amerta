@@ -14,14 +14,14 @@ import { loginAfterCreate } from "./hooks/loginAfterCreate";
 import validateBeforeChange from "./hooks/validateBeforeChange";
 import { NextResponse } from "next/server";
 import { User } from "@/payload-types";
-import { L } from "@/amerta/i18n/admin";
+import { L, S } from "@/amerta/i18n/admin";
 
 const Users: CollectionConfig = {
   slug: "users",
   admin: {
     useAsTitle: "name",
     defaultColumns: ["name", "email"],
-    group: "Settings",
+    group: S("nav_manage"),
   },
   access: {
     read: adminsAndUser,
