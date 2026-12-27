@@ -5,6 +5,10 @@
  */
 
 import { type CollectionConfig } from "payload";
+
+/** Signed in to the admin. Fields below that decide what a customer may see or get are set by staff only through
+ *  /api (a customer editing their own account cannot); the shop's own code uses the local API, which does not ask. */
+const staffOnly = ({ req }: { req: { user?: { collection?: string } | null } }) => req.user?.collection === "users";
 import { admins } from "../../access/admins";
 import { anyone } from "../../access/anyone";
 import adminsAndCustomer from "./access/adminsAndCustomer";
@@ -206,6 +210,15 @@ const Customers: CollectionConfig = {
     },
   },
   hooks: {
+    beforeChange: [
+      // A customer who changes their email address has to verify the new one: being verified for one address
+      // must not carry over to another (guest orders follow a verified address)
+      ({ data, originalDoc, operation, req }) => {
+        if (operation !== "update" || req.user?.collection === "users" || !data?.email || !originalDoc?.email) return data;
+        if (String(data.email).trim().toLowerCase() !== String(originalDoc.email).trim().toLowerCase()) data._verified = false;
+        return data;
+      },
+    ],
     afterLogin: [
       async ({ user, token, req }) => {
         const cookieStore = await cookies();
@@ -249,6 +262,14 @@ const Customers: CollectionConfig = {
     },
   },
   fields: [
+    // Payload's own "email verified" flag, which by default anyone signed in may set, the customer on themselves
+    // included. Guest orders are linked to a verified account, so only staff may set it through /api; the shop's
+    // own code (verification link, email and phone codes) uses the local API, which does not ask.
+    {
+      name: "_verified",
+      type: "checkbox",
+      access: { create: staffOnly, update: staffOnly },
+    },
     {
       type: "row",
       fields: [
@@ -317,6 +338,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "groups",
+      access: { create: staffOnly, update: staffOnly },
       label: L("collection_customerGroups"),
       type: "relationship",
       relationTo: "customer-groups",
@@ -327,6 +349,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "tags",
+      access: { create: staffOnly, update: staffOnly },
       label: L("collection_customerTags"),
       type: "relationship",
       relationTo: "customer-tags",
@@ -380,6 +403,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "metafields",
+      access: { create: staffOnly, update: staffOnly },
       label: L("label_metafields"),
       type: "array",
       admin: {
@@ -450,6 +474,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "hasAccount",
+      access: { create: staffOnly, update: staffOnly },
       label: L("label_hasAccount"),
       type: "select",
       admin: {
@@ -480,6 +505,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "parentAccount",
+      access: { create: staffOnly, update: staffOnly },
       label: L("customers_linkedAccount"),
       type: "relationship",
       relationTo: "customers",
@@ -492,6 +518,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "lastLoginAt",
+      access: { create: staffOnly, update: staffOnly },
       label: L("customers_lastLogin"),
       type: "date",
       admin: {
@@ -519,6 +546,7 @@ const Customers: CollectionConfig = {
     },
     {
       name: "passkeys",
+      access: { create: staffOnly, update: staffOnly },
       type: "array",
       admin: { hidden: true },
       fields: [
@@ -533,21 +561,25 @@ const Customers: CollectionConfig = {
     },
     {
       name: "webauthnRegistrationChallenge",
+      access: { create: staffOnly, update: staffOnly },
       type: "text",
       admin: { hidden: true },
     },
     {
       name: "webauthnRegistrationChallengeCreatedAt",
+      access: { create: staffOnly, update: staffOnly },
       type: "date",
       admin: { hidden: true },
     },
     {
       name: "webauthnAuthenticationChallenge",
+      access: { create: staffOnly, update: staffOnly },
       type: "text",
       admin: { hidden: true },
     },
     {
       name: "webauthnAuthenticationChallengeCreatedAt",
+      access: { create: staffOnly, update: staffOnly },
       type: "date",
       admin: { hidden: true },
     },

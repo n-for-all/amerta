@@ -58,8 +58,11 @@ const ProductReviews: CollectionConfig = {
     group: "Products",
   },
   access: {
-    read: () => true,
-    create: () => true,
+    // Staff see every review; everyone else only approved ones (the shop reads reviews with the local API, and
+    // the review form posts to /submit below, which saves it as pending and unverified)
+    read: ({ req }) => (req.user?.collection === "users" ? true : { status: { equals: "approved" } }),
+    // Through /api only staff: a stranger could otherwise post an approved, "verified purchase" review
+    create: ({ req }) => req.user?.collection === "users",
     update: admins,
     delete: admins,
   },
@@ -102,6 +105,8 @@ const ProductReviews: CollectionConfig = {
                   name: "email",
                   label: L("label_email"),
                   type: "email",
+                  // The reviewer's address is for staff, never shown with the review
+                  access: { read: ({ req }) => req.user?.collection === "users" },
                   admin: {
                     placeholder: "reviewer@example.com",
                   },
