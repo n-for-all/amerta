@@ -131,8 +131,12 @@ export async function getCart(cartId?: string | null, locale?: string, options?:
   // The cart goes to the browser: a coupon's list of the customers and groups it is for stays on the server
   const shownCoupon = applied && typeof applied === "object" ? { ...applied, customers: undefined, customerGroups: undefined } : applied;
 
+  // The cart's customer stays on the server: read whole, it was the customer's full record (addresses, phone,
+  // sign-in data), sent to whoever holds the cart's cookie
+  const { customer: _customer, ...shownCart } = cartWithConvertedPrices as typeof cartWithConvertedPrices & { customer?: unknown };
+
   return {
-    ...cartWithConvertedPrices,
+    ...shownCart,
     appliedCoupon: shownCoupon as any,
     subtotal: subtotal,
     discount: discount,

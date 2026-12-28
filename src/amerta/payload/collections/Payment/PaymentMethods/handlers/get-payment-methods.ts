@@ -34,6 +34,34 @@ export function stripPaymentSecrets<T extends Record<string, any>>(doc: T): T {
   return clean as T;
 }
 
+/** Never for a browser, wherever they sit in a document: keys, secrets, passwords, sign-in data */
+const NOT_FOR_BROWSER = /secret|api_?key|webhook|password|^hash$|^salt$|token|passkey|webauthn|challenge|^sessions$|loginAttempts|lockUntil/i;
+
+/** All a shop page needs of a customer record */
+const CUSTOMER_FOR_BROWSER = ["id", "email", "contact_email", "hasAccount", "firstName", "lastName"];
+
+/**
+ * A copy of a document that is safe to hand to a client component (everything passed to one is written into the
+ * page's source). The local API returns documents whole, with gateway keys on a populated payment method and the
+ * whole customer on an order or cart, so anything read with it goes through here before it leaves the server:
+ * secret-named fields are dropped at any depth, and a populated customer is cut down to its name and emails.
+ */
+export function forBrowser<T>(value: T): T {
+  const walk = (item: any): any => {
+    if (Array.isArray(item)) return item.map(walk);
+    if (!item || typeof item !== "object" || item instanceof Date) return item;
+    const isCustomer = "hasAccount" in item && "email" in item;
+    const clean: Record<string, any> = {};
+    for (const [key, inner] of Object.entries(item)) {
+      if (NOT_FOR_BROWSER.test(key)) continue;
+      if (isCustomer && !CUSTOMER_FOR_BROWSER.includes(key)) continue;
+      clean[key] = walk(inner);
+    }
+    return clean;
+  };
+  return walk(value);
+}
+
 export const getPaymentMethods = async (req) => {
   const { payload } = req;
   try {

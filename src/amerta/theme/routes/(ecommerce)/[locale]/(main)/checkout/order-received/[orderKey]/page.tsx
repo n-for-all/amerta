@@ -1,3 +1,4 @@
+import { forBrowser } from "@/amerta/collections/Payment/PaymentMethods/handlers/get-payment-methods";
 import { notFound } from "next/navigation";
 import { getPayload } from "payload";
 import config from "@payload-config";
@@ -69,5 +70,6 @@ export default async function OrderReceivedPage({ params }: { params: Promise<{ 
   const isCOD = paymentGateway === "cod";
   const currency = getDefaultCurrency(salesChannel!);
 
-  return <OrderReceived initialOrder={order} initialPayment={payment} customerEmail={customerEmail} customerName={customerName} locale={locale} currency={currency} isCOD={isCOD} orderKey={orderKey} />;
+  // The order and payment were read whole (gateway keys, the full customer): only a cleaned copy goes to the browser
+  return <OrderReceived initialOrder={forBrowser(order)} initialPayment={forBrowser(payment)} customerEmail={customerEmail} customerName={customerName} locale={locale} currency={currency} isCOD={isCOD} orderKey={orderKey} />;
 }

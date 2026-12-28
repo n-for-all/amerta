@@ -12,7 +12,8 @@ export const testN8N = async (req) => {
   const order = await req.payload.findByID({
     collection: "orders",
     id: orderId,
-    depth: 2,
+    // As the real event sends it: not populated (a populated payment method carries the gateway's keys)
+    depth: 0,
   });
 
   try {

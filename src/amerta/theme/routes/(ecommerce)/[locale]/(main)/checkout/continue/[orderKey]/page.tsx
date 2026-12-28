@@ -1,3 +1,4 @@
+import { forBrowser } from "@/amerta/collections/Payment/PaymentMethods/handlers/get-payment-methods";
 import { notFound } from "next/navigation";
 import { getPayload } from "payload";
 import config from "@payload-config";
@@ -80,5 +81,6 @@ export default async function ContinueOrderPage({ params }: { params: Promise<{ 
   }
 
   const currency = order.customerCurrency as Currency;
-  return <ContinueOrder locale={locale} order={order} method={method} amount={Number(order.customerTotal || 0)} currency={currency} />;
+  // Read whole (gateway keys, the full customer): only a cleaned copy goes to the browser
+  return <ContinueOrder locale={locale} order={forBrowser(order)} method={forBrowser(method)} amount={Number(order.customerTotal || 0)} currency={currency} />;
 }
