@@ -92,6 +92,10 @@ const nextConfig = (phase, { defaultConfig }) => {
         output: "standalone",
         // Next 16.4+ writes an AGENTS.md into the project on every `next dev` unless this is off
         agentRules: false,
+        // The cache of what the shop has read from the database: Next.js's own file cache, or Redis when REDIS_URL is
+        // set where the shop runs (see the file). It is named here always, because this setting is fixed when the
+        // shop is compiled and REDIS_URL is only known where it runs.
+        cacheHandler: path.join(dirname, "src/amerta/core/cache-handler.cjs"),
         // In development the shop can be opened at another address than localhost (NEXT_PUBLIC_SERVER_URL, when
         // the dev server is shown through a tunnel). Next only serves its development files to addresses named here.
         allowedDevOrigins: [new URL(url).hostname],
