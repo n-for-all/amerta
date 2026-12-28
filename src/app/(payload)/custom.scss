@@ -24,16 +24,34 @@ html * {
 }
 
 // Right-to-left: scrollbars stay on the right. The browser puts a scrollbar on the left of anything laid out
-// right to left, so the scrolling box itself is left to right and its content right to left. The dir="rtl"
+// right to left, so each scrolling box itself is left to right and its content right to left. The dir="rtl"
 // attribute is untouched, so Payload's own [dir='rtl'] rules still apply.
+// The window is one such box (html); the others are Payload's own scrolling areas (the menu, a document's
+// sidebar, drawers, pop-ups, modals, select lists) and Amerta's (.amerta-scroll). A new scrolling area of the
+// admin gets class "amerta-scroll" to join them.
 html[dir="RTL" i] {
   direction: ltr;
-  body,
-  .amerta-scroll > * {
+  body {
     direction: rtl;
   }
-  .amerta-scroll {
+  :is(
+      .amerta-scroll,
+      .nav__scroll,
+      .document-fields__sidebar,
+      .edit-many__sidebar,
+      .edit-many-bulk-uploads__sidebar,
+      .drawer-content-container,
+      .drawer__content-children,
+      .popup__scroll-container,
+      .payload__modal-container,
+      .preview-sizes__listWrap,
+      .query-preset-bar__menu-items,
+      .rs__menu-list
+    ) {
     direction: ltr;
+    > * {
+      direction: rtl;
+    }
   }
 }
 
