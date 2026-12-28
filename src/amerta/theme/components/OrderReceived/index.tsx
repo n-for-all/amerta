@@ -200,11 +200,21 @@ export const OrderReceived: React.FC<Props> = ({ initialOrder, initialPayment, c
             <dd className="mt-2">
               <address className="not-italic uppercase">
                 <span className="block">{customerName}</span>
-                <span className="block">St. {initialOrder.address?.street}</span>
-                <span className="block">
-                  {initialOrder.address?.city}, {initialOrder.address?.state}
-                </span>
-                <span className="block">{country}</span>
+                {/* Everything the shopper typed, so they can see the whole address was received; empty parts are left out */}
+                {[
+                  initialOrder.address?.address,
+                  [initialOrder.address?.apartment, initialOrder.address?.floor, initialOrder.address?.building],
+                  initialOrder.address?.street,
+                  [initialOrder.address?.city, initialOrder.address?.state, initialOrder.address?.postalCode],
+                  country,
+                ]
+                  .map((line) => (Array.isArray(line) ? line : [line]).map((part) => String(part ?? "").trim()).filter(Boolean).join(", "))
+                  .filter(Boolean)
+                  .map((line, i) => (
+                    <span key={i} className="block">
+                      {line}
+                    </span>
+                  ))}
               </address>
             </dd>
           </div>
