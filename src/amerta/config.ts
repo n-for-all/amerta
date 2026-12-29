@@ -1,3 +1,4 @@
+import escapeHTML from "escape-html";
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from "@payloadcms/richtext-lexical";
 import { BlocksField, Config } from "payload";
 import { defaultLexical } from "@/amerta/fields/defaultLexical";
@@ -427,6 +428,17 @@ export function withAmerta(config: Config): Config {
       formBuilderPlugin({
         fields: {
           payment: false,
+        },
+        // A message typed on several lines arrives on several lines: the plugin puts each answer into the email
+        // as it was typed, and an email shows a line break only where it is written as <br />
+        beforeEmail: (emails, { data }) => {
+          const answers = ((data?.submissionData || []) as { value?: unknown }[]).map((item) => (typeof item?.value === "string" ? escapeHTML(item.value) : "")).filter((text) => /\r|\n/.test(text));
+          if (!answers.length) return emails;
+          return emails.map((email) => {
+            let html = String(email.html || "");
+            for (const answer of answers) html = html.split(answer).join(answer.replace(/\r\n|\r|\n/g, "<br />"));
+            return { ...email, html };
+          });
         },
         formSubmissionOverrides: {
           // What visitors send (names, emails, phone numbers, messages): administrators only, like orders and
