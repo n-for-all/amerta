@@ -20,8 +20,8 @@ import { L, S } from "@/amerta/i18n/admin";
 export const Settings: GlobalConfig = {
   slug: "settings",
   label: {
-    singular: "General",
-    plural: "General",
+    singular: "General settings",
+    plural: "General settings",
   },
   admin: {
     group: S("nav_manage"),
