@@ -141,7 +141,9 @@ function createRedis(address) {
         if (!socket) open();
       }
       const command = { resolve, reject };
-      command.timer = setTimeout(() => fail(new Error("no answer in time")), REPLY_WITHIN);
+      // When the shop itself was busy for that long (as it is while starting), the answer may have arrived and
+      // only not been read yet: what has arrived is read first, and Redis counts as down only if it is still missing
+      command.timer = setTimeout(() => setImmediate(() => waiting.includes(command) && fail(new Error("no answer in time"))), REPLY_WITHIN);
       waiting.push(command);
       // The connection keeps the process alive only while an answer is awaited: idle, it must not keep
       // `next build` or a script from ending
