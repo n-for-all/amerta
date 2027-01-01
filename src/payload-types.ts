@@ -3086,7 +3086,7 @@ export interface PayloadMcpApiKey {
   };
   'payload-mcp-tool'?: {
     /**
-     * Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url` or as `base64` file contents. Pictures can be at most 1.5 MB and are shown as uploaded (not resized), so send them at the size they will be displayed; videos at most 100 MB. Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).
+     * Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url`, as `base64` file contents, or, for a file on your machine that is too large to write out as base64, with `uploadLink: true`: the answer is then a one-time `uploadUrl` (valid 10 minutes) to send the file to yourself, e.g. `curl -T photo.jpg "<uploadUrl>"`, and that request answers with the document id. Pictures can be at most 1.5 MB and are shown as uploaded (not resized), so send them at the size they will be displayed; videos at most 100 MB. Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).
      */
     uploadMedia?: boolean | null;
     /**

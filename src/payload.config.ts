@@ -3,8 +3,9 @@ import { migrations } from "./migrations";
 import { mcpPlugin } from "@payloadcms/plugin-mcp";
 import { en as adminEn, L, S, type AdminKey } from "@/amerta/i18n/admin";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import crypto from "crypto";
 import path from "path";
-import { buildConfig, type CollectionConfig, type Config, type Field } from "payload";
+import { buildConfig, type CollectionConfig, type Config, type Endpoint, type Field, type PayloadRequest } from "payload";
 import { fileURLToPath } from "url";
 import sharp from "sharp";
 import { z } from "zod/v3"; // the MCP plugin expects zod v3 schemas
@@ -30,31 +31,120 @@ const sniffMime = (data: Buffer): string | undefined => {
   return undefined;
 };
 
+type UploadTarget = { collection: "media" | "product-media"; replaceId?: string; alt?: string; title?: string };
+
+/** Saves an uploaded file as a new document of the collection, or as the new file of `replaceId`. */
+const saveUpload = async (req: PayloadRequest, { collection, replaceId, alt, title }: UploadTarget, data: Buffer, mimetype: string, filename: string) => {
+  if (!ALLOWED_MIME.test(mimetype)) throw new Error(`unsupported content type "${mimetype}"`);
+  if (data.length > MAX_UPLOAD_BYTES) throw new Error("file is larger than 25 MB");
+  const file = { data, mimetype, name: filename.replace(/[/\\]+/g, "-").slice(0, 120), size: data.length };
+  const fields = { ...(alt && { alt }), ...(title && { title }) };
+  // Custom MCP tools don't receive the API key's user (built-in tools do), so collection access
+  // can't be evaluated here. Authorization is the API key's "uploadMedia" permission, which the
+  // plugin checks before the tool's handler can run (an upload link is only ever made by that handler).
+  const doc = replaceId
+    ? await req.payload.update({ collection, id: replaceId, data: fields, file, req, overrideAccess: true, overwriteExistingFiles: true })
+    : await req.payload.create({ collection, data: fields, file, req, overrideAccess: true });
+  return { id: doc.id, collection, replaced: !!replaceId, filename: (doc as any).filename, url: (doc as any).url, alt: (doc as any).alt ?? null };
+};
+
+// Upload links: for a file on the caller's machine that is too large to write out as base64 in a tool call.
+// uploadMedia answers with an address the file can be sent to once, within ten minutes. What the upload is for
+// (collection, file name, alt text, the document to replace) is written into the address and signed with the
+// shop's secret, so the address alone is the permission: it is made only for a key that may use uploadMedia.
+const UPLOAD_LINK_MINUTES = 10;
+const UPLOAD_LINK_PATH = "/mcp-upload";
+// The links already used by this process, until they would have run out anyway
+const usedUploadLinks = new Map<string, number>();
+const uploadLinkSignature = (secret: string, body: string) => crypto.createHmac("sha256", crypto.createHash("sha256").update(`upload-link:${secret}`).digest()).update(body).digest("base64url");
+
+const makeUploadLink = (req: PayloadRequest, target: UploadTarget & { filename: string; mimeType?: string }) => {
+  const body = Buffer.from(JSON.stringify({ ...target, until: Date.now() + UPLOAD_LINK_MINUTES * 60 * 1000, once: crypto.randomBytes(9).toString("base64url") })).toString("base64url");
+  const origin = (process.env.NEXT_PUBLIC_SERVER_URL || new URL(req.url || "http://localhost").origin).replace(/\/+$/, "");
+  return `${origin}${req.payload.config.routes.api}${UPLOAD_LINK_PATH}/${body}.${uploadLinkSignature(req.payload.secret, body)}`;
+};
+
+/** Where an upload link leads: PUT (or POST) the file itself as the request's body. */
+const uploadLinkEndpoint = (method: "put" | "post"): Endpoint => ({
+  path: `${UPLOAD_LINK_PATH}/:link`,
+  method,
+  handler: async (req) => {
+    const refuse = (status: number, error: string) => Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+    try {
+      const [body = "", signature = ""] = String(req.routeParams?.link || "").split(".");
+      const expected = uploadLinkSignature(req.payload.secret, body);
+      if (!body || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return refuse(403, "this upload link is not valid");
+      const { until, once, filename, mimeType, ...target } = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as UploadTarget & { until: number; once: string; filename: string; mimeType?: string };
+      const now = Date.now();
+      for (const [used, end] of usedUploadLinks) if (end < now) usedUploadLinks.delete(used);
+      if (!(until > now)) return refuse(410, "this upload link has expired; ask uploadMedia for a new one");
+      if (usedUploadLinks.has(once)) return refuse(410, "this upload link was already used; ask uploadMedia for a new one");
+      if (Number(req.headers.get("content-length") || 0) > MAX_UPLOAD_BYTES) return refuse(413, "file is larger than 25 MB");
+      if (/^multipart\//i.test(req.headers.get("content-type") || "")) return refuse(400, "send the file itself as the request's body (curl -T file), not as a form");
+
+      // Read in pieces, so a file over the limit is given up on before it is all in memory
+      const pieces: Buffer[] = [];
+      let size = 0;
+      const reader = (req as unknown as Request).body?.getReader();
+      if (!reader) return refuse(400, "the request has no file in it");
+      for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
+        size += piece.value.length;
+        if (size > MAX_UPLOAD_BYTES) {
+          await reader.cancel().catch(() => {});
+          return refuse(413, "file is larger than 25 MB");
+        }
+        pieces.push(Buffer.from(piece.value));
+      }
+      const data = Buffer.concat(pieces);
+      if (!data.length) return refuse(400, "the request has no file in it");
+
+      const sniffed = sniffMime(data);
+      const declared = (mimeType || "").trim().toLowerCase();
+      if (sniffed && declared && declared !== sniffed && !(declared === "image/jpg" && sniffed === "image/jpeg")) return refuse(400, `the file is ${sniffed}, not ${declared}`);
+      const sent = (req.headers.get("content-type") || "").split(";")[0]!.trim().toLowerCase();
+      const mimetype = sniffed || declared || (ALLOWED_MIME.test(sent) ? sent : "");
+      if (!mimetype) return refuse(400, "could not detect the file type; ask for the link again with mimeType");
+
+      usedUploadLinks.set(once, until);
+      try {
+        return Response.json(await saveUpload(req, target, data, mimetype, filename), { headers: { "Cache-Control": "no-store" } });
+      } catch (err: any) {
+        usedUploadLinks.delete(once); // nothing was saved: the same link may be tried again
+        return refuse(400, err?.message || String(err));
+      }
+    } catch {
+      return refuse(403, "this upload link is not valid");
+    }
+  },
+});
+
 /**
  * MCP tool: upload a file into `media` or `product-media` (the plugin's own create tool can't take files).
- * The file comes from a public https `url`, or directly as `base64` (for files that only exist on the
- * caller's machine). With `replaceId` it replaces the file of an existing document instead, keeping its id,
+ * The file comes from a public https `url`, directly as `base64` (for small files that only exist on the
+ * caller's machine), or through an upload link (`uploadLink: true`, for larger ones). With `replaceId` it replaces the file of an existing document instead, keeping its id,
  * so everything that uses that image (products, pages, posts) shows the new file.
  */
 const uploadMediaTool: MCPTool = {
   name: "uploadMedia",
   description:
-    "Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url` or as `base64` file contents. Pictures can be at most 1.5 MB and are shown as uploaded (not resized), so send them at the size they will be displayed; videos at most 100 MB. Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).",
+    "Upload an image/video/PDF into `media` (site/blog) or `product-media` (product images), from a public https `url`, as `base64` file contents, or, for a file on your machine that is too large to write out as base64, with `uploadLink: true`: the answer is then a one-time `uploadUrl` (valid 10 minutes) to send the file to yourself, e.g. `curl -T photo.jpg \"<uploadUrl>\"`, and that request answers with the document id. Pictures can be at most 1.5 MB and are shown as uploaded (not resized), so send them at the size they will be displayed; videos at most 100 MB. Returns the document id to use in products.images, posts, pages, etc. Pass `replaceId` to replace the file of an existing document instead (same id, so everything using it updates).",
   // Cast: zod v3 types from zod@4 vs the plugin's bundled zod@3.25 are runtime-compatible but too deep for tsc to compare
   parameters: {
-    url: z.string().url().optional().describe("Public https URL of the file (or use base64)"),
-    base64: z.string().optional().describe("File contents, base64-encoded (a data: URL prefix is allowed). Use instead of url for local files."),
-    mimeType: z.string().optional().describe("Content type for base64 uploads, e.g. image/png (detected from the file for PNG/JPEG/GIF/WebP/AVIF/PDF)"),
+    url: z.string().url().optional().describe("Public https URL of the file (or use base64 or uploadLink)"),
+    base64: z.string().optional().describe("File contents, base64-encoded (a data: URL prefix is allowed). For small local files; for larger ones use uploadLink."),
+    uploadLink: z.boolean().optional().describe("true = do not upload now: answer with a one-time uploadUrl to PUT the local file to (needs filename; alt, title, collection and replaceId are remembered by the link)"),
+    mimeType: z.string().optional().describe("Content type for base64 and uploadLink uploads, e.g. image/png (detected from the file for PNG/JPEG/GIF/WebP/AVIF/PDF)"),
     collection: z.enum(["media", "product-media"]).describe("media = site/blog media, product-media = product images"),
     replaceId: z.string().optional().describe("Id of an existing document in `collection` whose file should be replaced"),
     alt: z.string().optional().describe("Alt text (recommended for SEO/accessibility)"),
     title: z.string().optional(),
-    filename: z.string().optional().describe("File name, e.g. kopi-luwak-50g.jpg (required for base64 uploads)"),
+    filename: z.string().optional().describe("File name, e.g. kopi-luwak-50g.jpg (required for base64 and uploadLink uploads)"),
   } as unknown as MCPTool["parameters"],
   handler: async (args, req) => {
-    const { url, base64, mimeType, collection, replaceId, alt, title, filename } = args as {
+    const { url, base64, uploadLink, mimeType, collection, replaceId, alt, title, filename } = args as {
       url?: string;
       base64?: string;
+      uploadLink?: boolean;
       mimeType?: string;
       collection: "media" | "product-media";
       replaceId?: string;
@@ -64,7 +154,13 @@ const uploadMediaTool: MCPTool = {
     };
     const fail = (msg: string) => ({ content: [{ type: "text" as const, text: `uploadMedia failed: ${msg}` }] });
     try {
-      if (!url === !base64) return fail("pass exactly one of url or base64");
+      if ([url, base64, uploadLink].filter(Boolean).length !== 1) return fail("pass exactly one of url, base64 or uploadLink");
+      if (uploadLink) {
+        if (!filename) return fail("filename is required for an upload link");
+        const uploadUrl = makeUploadLink(req, { collection, filename, ...(replaceId && { replaceId }), ...(alt && { alt }), ...(title && { title }), ...(mimeType && { mimeType }) });
+        const text = JSON.stringify({ uploadUrl, method: "PUT", body: "the file itself, not a form", example: `curl -T "${filename}" "${uploadUrl}"`, expiresInMinutes: UPLOAD_LINK_MINUTES, uses: 1, answer: "JSON with the document id, like uploadMedia's own answer" });
+        return { content: [{ type: "text" as const, text }] };
+      }
       let data: Buffer;
       let mimetype: string;
       let name: string;
@@ -97,19 +193,7 @@ const uploadMediaTool: MCPTool = {
         name = filename || (fromUrl.includes(".") ? fromUrl : `${fromUrl || "upload"}.${ext}`);
       }
 
-      if (!ALLOWED_MIME.test(mimetype)) return fail(`unsupported content type "${mimetype}"`);
-      if (data.length > MAX_UPLOAD_BYTES) return fail("file is larger than 25 MB");
-      name = name.replace(/[/\\]+/g, "-").slice(0, 120);
-
-      const file = { data, mimetype, name, size: data.length };
-      const fields = { ...(alt && { alt }), ...(title && { title }) };
-      // Custom MCP tools don't receive the API key's user (built-in tools do), so collection access
-      // can't be evaluated here. Authorization is the API key's "uploadMedia" permission, which the
-      // plugin checks before this handler can run.
-      const doc = replaceId
-        ? await req.payload.update({ collection, id: replaceId, data: fields, file, req, overrideAccess: true, overwriteExistingFiles: true })
-        : await req.payload.create({ collection, data: fields, file, req, overrideAccess: true });
-      return { content: [{ type: "text" as const, text: JSON.stringify({ id: doc.id, collection, replaced: !!replaceId, filename: (doc as any).filename, url: (doc as any).url, alt: (doc as any).alt ?? null }) }] };
+      return { content: [{ type: "text" as const, text: JSON.stringify(await saveUpload(req, { collection, replaceId, alt, title }, data, mimetype, name)) }] };
     } catch (err: any) {
       return fail(err?.message || String(err));
     }
@@ -559,7 +643,7 @@ export default buildConfig(
             ...availableApps.flatMap((app) => (app.aiTools || []) as unknown as MCPTool[]),
           ],
         },
-        })(incoming);
+        })({ ...incoming, endpoints: [...(incoming.endpoints || []), uploadLinkEndpoint("put"), uploadLinkEndpoint("post")] });
       },
     ],
   })),
