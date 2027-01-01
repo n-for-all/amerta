@@ -181,8 +181,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         <div className="mx-auto w-full max-w-(--breakpoint-md) border-t py-5 border-zinc-100 dark:border-zinc-700">
           <Button variant="outline" asChild>
             <Link href={getURL(`/blog`, locale)}>
-              <ChevronLeftIcon className="w-4 h-4 me-2" />
-              Read More Articles
+              <ChevronLeftIcon className="w-4 h-4 me-2 rtl:rotate-180" />
+              {__("Read More Articles")}
             </Link>
           </Button>
         </div>
